@@ -223,11 +223,14 @@ fields.
   The **hit-stop** (hero-animation): every hit a hero lands
   (`on_attack_hit`, so swings, Big Swing extras, pebbles and bounces, in
   both roles) calls `hit_stop(true)` on the target's visual, which also
-  squashes it, and an attack's first hit calls `CharacterVisual.hit_stop()`
-  on the hero's (once per attack, however many mobs it strikes). The
+  squashes it. The hero's own visual stops once per attack
+  (`_stop_for_attack`, however many mobs it strikes): a melee hero's on
+  its first hit, a ranged hero's on its contact frame as the pebble
+  leaves, since the pebble lands later. The
   visual holds its pose for `CharacterHitStop.SECONDS` (0.05 game s, and at
   least two frames) by putting its animation mixers on manual
-  processing and skipping its turn, lean and look; `is_hit_stopped()`
+  processing and skipping its turn, lean and look; its spring chains
+  swing on through it. `is_hit_stopped()`
   tells tests. Nothing else slows: damage, knockback, the clock and
   every other character keep going (the old `Fx.hit_stop` time-scale
   freeze is gone).

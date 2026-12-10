@@ -7,8 +7,9 @@ extends RefCounted
 ## hero's hit lands (Hero.on_attack_hit), the attacker's and the target's
 ## visuals hold their pose for a blink, and the target squashes and
 ## springs back. Only the visual stops: its animation mixers go to manual
-## processing, its spring chains pause, and the visual skips its turn,
-## lean, look, face and fidgets while `tick` says it is held. The body,
+## processing and the visual skips its turn,
+## lean, look, face and fidgets while `tick` says it is held. Its spring
+## chains swing on, settling toward the held pose. The body,
 ## its damage and knockback, and every other character keep going.
 
 ## How long a hit-stop holds, game seconds.
@@ -24,7 +25,6 @@ const SQUASH_RECOVER_SECONDS: float = 0.14
 var _model: Node3D = null
 var _model_scale: float = 1.0
 var _mixers: Array[AnimationMixer] = []
-var _springs: SpringChainModifier = null
 var _stopped: bool = false
 var _left: float = 0.0
 var _frames: int = 0
@@ -35,13 +35,11 @@ var _squash_left: float = 0.0
 var count: int = 0
 
 
-## The stop for `model` (drawn at `model_scale`), freezing `mixers` and
-## pausing `springs` (null: none).
-func _init(model: Node3D, model_scale: float, mixers: Array[AnimationMixer], springs: SpringChainModifier) -> void:
+## The stop for `model` (drawn at `model_scale`), freezing `mixers`.
+func _init(model: Node3D, model_scale: float, mixers: Array[AnimationMixer]) -> void:
 	_model = model
 	_model_scale = model_scale
 	_mixers = mixers
-	_springs = springs
 
 
 ## Freezes the visual for a blink (SECONDS); with `squash`, it squashes
@@ -51,8 +49,6 @@ func stop(squash: bool) -> void:
 	_left = maxf(_left, SECONDS) if _stopped else SECONDS
 	_frames = 0
 	_stopped = true
-	if _springs != null:
-		_springs.paused = true
 	for mixer in _mixers:
 		if not _modes.has(mixer):
 			_modes[mixer] = mixer.callback_mode_process
@@ -74,8 +70,6 @@ func tick(delta: float) -> bool:
 		if _left > 0.0 or _frames < MIN_FRAMES:
 			return true
 		_stopped = false
-		if _springs != null:
-			_springs.paused = false
 		for mixer in _modes:
 			if is_instance_valid(mixer):
 				(mixer as AnimationMixer).callback_mode_process = _modes[mixer]

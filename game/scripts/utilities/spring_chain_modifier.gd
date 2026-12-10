@@ -25,9 +25,6 @@ const MAX_FRAME_SECONDS: float = 1.0
 const TELEPORT_DISTANCE: float = 2.0
 
 var chains: Array[SpringChain] = []
-## While true the chains hold where they are (the visual's hit-stop):
-## they pose as last simulated and do not move on.
-var paused: bool = false
 ## The largest distance (m) between a chain's tip and where the
 ## animation puts it, last frame (tests, through CharacterVisual).
 var swing: float = 0.0
@@ -35,6 +32,9 @@ var swing: float = 0.0
 ## `clear_peak()`: a long frame can swing a chain out and back before
 ## the frame ends, which `swing` alone would miss (tests).
 var peak_swing: float = 0.0
+## Simulation steps run so far (tests: the chains move through a
+## hit-stop).
+var steps_run: int = 0
 
 ## Per chain: bone indices (the last one the tip), and per swinging
 ## bone its simulated far end (world) and that point's velocity.
@@ -81,9 +81,10 @@ func _process_modification() -> void:
 		return
 	if not _started:
 		_start(skeleton)
-	var frame: float = 0.0 if paused else minf(get_process_delta_time(), MAX_FRAME_SECONDS)
+	var frame: float = minf(get_process_delta_time(), MAX_FRAME_SECONDS)
 	var steps: int = ceili(frame / STEP_SECONDS - 0.001) if frame > 0.0 else 0
 	var step: float = frame / steps if steps > 0 else 0.0
+	steps_run += steps
 	var to_world: Transform3D = skeleton.global_transform
 	var widest: float = 0.0
 	for c in chains.size():

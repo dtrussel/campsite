@@ -236,11 +236,21 @@ func _on_contact_frame(target: Node3D) -> void:
 	if _down or not is_instance_valid(target) or (target.has_method("is_alive") and not target.call("is_alive")):
 		return
 	if hero != null and hero.ranged:
+		# A ranged hero's hit-stop is its release: the pebble lands later,
+		# when the hero may already be moving on.
+		_stop_for_attack()
 		_shoot(target)
 		return
 	var slack: float = hero.contact_reach_slack if hero != null else 1.0
 	if _flat_distance(target.global_position) <= get_attack_range() * slack:
 		_swing(target)
+
+
+## The hero's hit-stop for the attack in flight, once per attack.
+func _stop_for_attack() -> void:
+	if not _attack_stopped:
+		_attack_stopped = true
+		_visual.hit_stop()
 
 
 ## True while an attack waits for its contact frame (tests).
@@ -371,13 +381,13 @@ func is_tool_light_on() -> bool:
 
 ## HeroHits.strike calls this for every hit the hero lands (a swing, a
 ## Big Swing extra, a pebble, a Ricochet bounce), after the damage: the
-## hit-stop on the target (which squashes), and on the hero for its
-## attack's first hit only, and the tool's on-hit effects (the Ember Stick's burn, the Blaze Stick's splash onto
-## the mobs beside the target, and the Glow Sling's glow).
+## hit-stop on the target (which squashes), and on a melee hero for its
+## attack's first hit only (a ranged hero stopped as it let go), and the
+## tool's on-hit effects (the Ember Stick's burn, the Blaze Stick's
+## splash onto the mobs beside the target, and the Glow Sling's glow).
 func on_attack_hit(target: Node, _damage: int) -> void:
-	if not _attack_stopped:
-		_attack_stopped = true
-		_visual.hit_stop()
+	if hero == null or not hero.ranged:
+		_stop_for_attack()
 	var target_visual: CharacterVisual = target.get_node_or_null("Visual") as CharacterVisual
 	if target_visual != null:
 		target_visual.hit_stop(true)

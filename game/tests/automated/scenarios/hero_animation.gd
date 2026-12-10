@@ -1,13 +1,15 @@
 extends "res://tests/automated/smoke_scenario.gd"
 
 ## Hero animation: a hero's attack lands on its contact frame, after a
-## short wind-up, in either role. As the hit lands the attacker and the
-## target freeze for a blink (the hit-stop) while the rest of the game
-## runs on. The head turns toward the attack target and the work. A hero
+## short wind-up, in either role. The attacker freezes for a blink (the
+## hit-stop) on its contact frame and the target as the hit lands (the
+## same moment for a swing; a pebble lands later), while the rest of the
+## game runs on. The head turns toward the attack target and the work. A hero
 ## left idle fidgets now and then, and moving cancels the fidget. A hero
 ## going down holds the down pose, and gets up from it. A hero's spring
 ## chains (hair, pack, lantern) swing out after a sudden turn and settle
-## back, in either role and on hero select, and so do Mum's, whose story
+## back, and keep swinging through a hit-stop, in either role and on
+## hero select, and so do Mum's, whose story
 ## clips still play. A kid's face blinks, winces at a hit, beams in a
 ## cheer and looks dazed while down; Mum blinks.
 
@@ -380,6 +382,17 @@ func _check_spring_turn(visual: CharacterVisual, label: String) -> void:
 		"%s: a sudden turn swings a chain out (peak %.3f m)" % [label, visual.spring_swing_peak()])
 	_check(await _wait_until(func() -> bool: return visual.spring_swing() < SPRING_SETTLED, SPRING_SETTLE_SECONDS),
 		"%s: and it settles back within %.1f s (%.3f m)" % [label, SPRING_SETTLE_SECONDS, visual.spring_swing()])
+	# Frozen: the pose holds and the chains simulate on.
+	visual.hit_stop()
+	var steps: int = visual.spring_steps()
+	var frames: int = 0
+	while frames <= 600:
+		await get_tree().process_frame
+		if not visual.is_hit_stopped():
+			break
+		frames += 1
+	_check(frames >= 1 and visual.spring_steps() > steps,
+		"%s: the chains keep swinging through a hit-stop (%d steps in %d frames)" % [label, visual.spring_steps() - steps, frames])
 
 
 ## For Leo and Nela, played and as the companion: a hit freezes the
@@ -420,47 +433,79 @@ func _check_hit_stop(who: Hero, bystander: Hero) -> void:
 	var target: CharacterVisual = _visual_of(mob)
 	var others: Array[CharacterVisual] = [_visual_of(bystander), _visual_of(walker)]
 	_check(not visual.is_hit_stopped() and not target.is_hit_stopped(), "%s: no hit-stop before the attack" % label)
+	var pebbles: int = _pebble_count()
 	who.attack(mob)
 	if not await _wait_until(func() -> bool: return visual.is_hit_stopped(), 2.0):
-		_fail("%s: the hit stops the attacker" % label)
+		_fail("%s: the attack stops the attacker" % label)
 		await _clear_staged_mobs()
 		return
-	_check(target.is_hit_stopped(), "%s: the hit stops the target too" % label)
+	var frozen: Array[CharacterVisual] = [target]
+	if who.hero.ranged:
+		# A ranged hero freezes on its own contact frame, as the pebble
+		# leaves the sling; the target freezes when the pebble lands.
+		_check(_pebble_count() > pebbles, "%s: the attacker freezes as the pebble leaves the sling" % label)
+		_check(not target.is_hit_stopped() and mob.current_hp == mob.definition.max_hp,
+			"%s: the target is not stopped while the pebble flies" % label)
+		var held: Array = await _hold_through_stop([visual], [])
+		_check(held[0] >= 1 and held[1], "%s: the attacker holds its pose through its hit-stop (%d frames)" % [label, held[0]])
+		if not await _wait_until(func() -> bool: return target.is_hit_stopped(), 2.0):
+			_fail("%s: the pebble landing stops the target" % label)
+			await _clear_staged_mobs()
+			return
+		_check(not visual.is_hit_stopped(), "%s: the attacker is not stopped again as the pebble lands" % label)
+	else:
+		_check(target.is_hit_stopped(), "%s: the hit stops the target too" % label)
+		frozen.append(visual)
 	_check(not others[0].is_hit_stopped() and not others[1].is_hit_stopped(), "%s: the bystanders are not stopped" % label)
 	_check(target.model.scale.y < target.model_scale * 0.97, "%s: the target squashes (%.3f)" % [label, target.model.scale.y / target.model_scale])
 	_check(mob.current_hp < mob.definition.max_hp, "%s: the damage applies as the hit lands" % label)
-	var frozen: Array = [_pose(visual), _pose(target)]
-	var others_before: Array = [_pose(others[0]), _pose(others[1])]
+	var poses_before: Array = frozen.map(_pose)
 	var walker_from: Vector3 = walker.global_position
-	var others_after: Array = others_before
-	var held: int = 0
-	var still: bool = true
-	var full_speed: bool = is_equal_approx(Engine.time_scale, SPEED)
-	while true:
-		await get_tree().process_frame
-		if not visual.is_hit_stopped():
-			break
-		held += 1
-		still = still and _pose(visual) == frozen[0] and _pose(target) == frozen[1]
-		full_speed = full_speed and is_equal_approx(Engine.time_scale, SPEED)
-		others_after = [_pose(others[0]), _pose(others[1])]
-		if held > 600:
-			break
-	_check(held >= 1 and still, "%s: the attacker and the target hold their pose through the hit-stop (%d frames)" % [label, held])
-	_check(full_speed, "%s: the game runs at full speed through the hit-stop" % label)
-	_check(others_after[0] != others_before[0], "%s: the other hero keeps animating" % label)
-	_check(others_after[1] != others_before[1], "%s: another mob keeps animating" % label)
+	var result: Array = await _hold_through_stop(frozen, others)
+	_check(result[0] >= 1 and result[1], "%s: the stopped visuals hold their pose through the hit-stop (%d frames)" % [label, result[0]])
+	_check(result[2], "%s: the game runs at full speed through the hit-stop" % label)
+	_check(result[3][0], "%s: the other hero keeps animating" % label)
+	_check(result[3][1], "%s: another mob keeps animating" % label)
 	# The stop is shorter than a physics tick here (60 per real second,
 	# the game at 4x), so the walk shows from the next tick.
 	_check(await _wait_until(func() -> bool: return walker.global_position.distance_to(walker_from) > 0.001, 0.2),
 		"%s: another mob keeps moving" % label)
 	_check(await _wait_until(func() -> bool: return not target.is_hit_stopped(), 1.0), "%s: the target's hit-stop ends" % label)
-	_check(await _wait_until(func() -> bool: return _pose(visual) != frozen[0] and _pose(target) != frozen[1], 1.0),
-		"%s: the attacker and the target animate again" % label)
+	_check(await _wait_until(func() -> bool:
+			for i in frozen.size():
+				if _pose(frozen[i]) == poses_before[i]:
+					return false
+			return true, 1.0),
+		"%s: the stopped visuals animate again" % label)
 	_check(await _wait_until(func() -> bool: return is_equal_approx(target.model.scale.y, target.model_scale), 1.0),
 		"%s: the target recovers from the squash" % label)
 	await _clear_staged_mobs()
 	await _wait_until(func() -> bool: return _pebble_count() == 0, 2.0)
+
+
+## Waits out the hit-stop on `stopped` (until none of them is held),
+## frame by frame. Returns [frames held, whether every one of them kept
+## its pose, whether the game stayed at full speed, and per visual in
+## `others` whether it moved meanwhile].
+func _hold_through_stop(stopped: Array[CharacterVisual], others: Array[CharacterVisual]) -> Array:
+	var frozen: Array = stopped.map(_pose)
+	var others_before: Array = others.map(_pose)
+	var others_moved: Array = others.map(func(_v: CharacterVisual) -> bool: return false)
+	var held: int = 0
+	var still: bool = true
+	var full_speed: bool = is_equal_approx(Engine.time_scale, SPEED)
+	while held <= 600:
+		await get_tree().process_frame
+		if not stopped.any(func(v: CharacterVisual) -> bool: return v.is_hit_stopped()):
+			break
+		held += 1
+		for i in stopped.size():
+			if stopped[i].is_hit_stopped():
+				still = still and _pose(stopped[i]) == frozen[i]
+		full_speed = full_speed and is_equal_approx(Engine.time_scale, SPEED)
+		for i in others.size():
+			others_moved[i] = others_moved[i] or _pose(others[i]) != others_before[i]
+	return [held, still, full_speed, others_moved]
 
 
 ## A target the hit kills is not left frozen: its death plays.
@@ -509,14 +554,20 @@ func _visual_of(node: Node) -> CharacterVisual:
 	return node.get_node("Visual") as CharacterVisual
 
 
-## Every bone's pose, as the animation leaves it this frame.
+## Every animated bone's pose, as the animation leaves it this frame.
+## Spring-chain bones are left out: they swing on through a hit-stop.
 func _pose(visual: CharacterVisual) -> Array:
 	var poses: Array = []
 	var skeleton: Skeleton3D = visual.model.find_child("Skeleton3D", true, false) as Skeleton3D
 	if skeleton == null:
 		return poses
+	var springing: Dictionary = {}
+	for chain in visual.spring_chains:
+		for bone in chain.bones:
+			springing[bone] = true
 	for bone in skeleton.get_bone_count():
-		poses.append(skeleton.get_bone_pose(bone))
+		if not springing.has(skeleton.get_bone_name(bone)):
+			poses.append(skeleton.get_bone_pose(bone))
 	return poses
 
 

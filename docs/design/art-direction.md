@@ -162,8 +162,10 @@ landing on the blow's impact frame; between blows the kid bends to
 wiggle a peg in and seats it with two light taps.
 
 The wind-up stays within 0.1 s at play speed, so attacks still feel
-instant. As a hit lands, the attacker and the target hold their pose
-for a blink (hit-stop) and the target squashes a little; the camera
+instant. On the attack's contact frame the attacker holds their pose
+for a blink (hit-stop), and so does the target as the hit lands, with
+a little squash: one moment for Leo's swing, while Nela freezes as
+she lets go and her target when the pebble lands. The camera
 never shakes. Each kid turns their head toward what they are dealing
 with: the mob they fight, the tree or building they work on, a mob
 nearby at night, or now and then the other kid.
@@ -173,8 +175,8 @@ fringe, nape and side tufts and his camo pack; Nela's fringe, locks and
 top bun, her pack with the bunny riding on it, her scarf tails and her
 lantern; Mum's long hair and her pack. Leo's springs are a little
 stiffer, so his tufts flick; Nela's hair and lantern are softer and
-sway longer. They hold still through a hit-stop, like the rest of the
-pose.
+sway longer. They keep swinging through a hit-stop while the rest of
+the pose holds, so a freeze still reads as alive.
 
 The faces stay painted, in the same hand-painted style as the head,
 and change by swapping the painted eyes and mouth:

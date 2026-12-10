@@ -609,7 +609,7 @@ func _add_parts() -> void:
 	for mixer in [_tree, _player]:
 		if mixer != null:
 			mixers.append(mixer)
-	_hit_stop = CharacterHitStop.new(model, model_scale, mixers, _springs)
+	_hit_stop = CharacterHitStop.new(model, model_scale, mixers)
 
 
 ## Looks at `node` from now on (null: straight ahead again).
@@ -651,6 +651,11 @@ func spring_swing() -> float:
 ## (tests: a long frame can swing a chain out and back within itself).
 func spring_swing_peak() -> float:
 	return _springs.peak_swing if _springs != null else 0.0
+
+
+## Simulation steps the spring chains have run so far (tests).
+func spring_steps() -> int:
+	return _springs.steps_run if _springs != null else 0
 
 
 ## Starts `spring_swing_peak()` again from nothing.
