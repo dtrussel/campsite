@@ -25,6 +25,10 @@ The words this project uses for its own concepts. Use them in code, tickets and 
 - **Continue:** resuming a run from its save.
 - **Run outcome:** how a run ended, as the profile hears it: the run config, whether it was won, the night it ended on and the run's stats.
 
+## On screen
+
+- **Announcement:** a message shown to the player about the run: a banner, a story card, a toast or the boss bar. The Announcements module decides when and whether one shows (first sightings, queueing, holding back during a restore); the HUD only draws it.
+
 ## Across runs
 
 - **Profile:** what a player keeps across runs, such as the story beats seen, chapters won, records, badges, journal pages and unlocks. It is never deleted when a run ends. *Not* device settings (audio, look, auto-attack), which live apart.
@@ -37,4 +41,5 @@ The words this project uses for its own concepts. Use them in code, tickets and 
 ## Building
 
 - **Blueprint:** a placed building that isn't finished yet. Heroes build it up, and refunds give back what was paid for it.
+- **Work site:** a blueprint being built, or a damaged building being repaired. A hero *works* a site the same way in either role; the role only chooses which site and walks the hero into reach.
 - **Shard:** the rare drop that feeds the Moon Lantern, Glow Lanterns and (later) tool tiers.
