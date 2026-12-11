@@ -69,11 +69,73 @@ func _role_step(_delta: float) -> void:
 	pass
 
 
-## The role calls this in `_role_step` for the site (a blueprint or a
-## damaged building) it works this frame: the hammer beat keeps going,
-## and the head looks at the site.
+## Marks `site` (a blueprint or a damaged building) as worked this frame:
+## the hammer beat keeps going, and the head looks at the site.
+## `work_site` calls it, and so does a role's own repair tick.
 func _work_site_this_frame(site: Node3D) -> void:
 	_worked_site = site
+
+
+# --- Work sites ----------------------------------------------------------
+# A hero works a work site (GLOSSARY) the same way in either role. The
+# role chooses the site and walks the hero into reach with its own
+# walker; once `in_work_reach`, it calls `work_site` each frame and acts
+# on the report. Building a blueprint: the hammer beat in time with the
+# build progress, facing the site, and the cheer when it is finished.
+
+## How `work_site` went this frame.
+enum WorkReport {
+	## Still at it.
+	WORKING,
+	## The blueprint is built (the hero cheers).
+	FINISHED,
+	## There is nothing here to work any more (freed, or already built).
+	GONE,
+}
+
+## How close to a blueprint's footprint edge either kid builds from.
+const BUILD_REACH: float = 0.75
+
+
+## True while `site` is still something to work: a blueprint not yet
+## built. Untyped, so a site freed since the role chose it (a role's
+## stored target) is just false.
+func can_work(site: Variant) -> bool:
+	return _blueprint_of(site) != null
+
+
+## True when the hero stands close enough to work `site`: for a
+## blueprint, within BUILD_REACH of its footprint.
+func in_work_reach(site: Node3D) -> bool:
+	var blueprint: Building = _blueprint_of(site)
+	return blueprint != null and blueprint.distance_to_footprint(global_position) <= BUILD_REACH
+
+
+## Works `site` for one frame (the hero should be in reach): advances the
+## build with the hammer beat, facing the site, and cheers when it is
+## finished. Down, or with nothing to work, it does nothing.
+func work_site(site: Node3D, delta: float) -> WorkReport:
+	var blueprint: Building = _blueprint_of(site)
+	if blueprint == null or _down:
+		return WorkReport.GONE
+	_work_site_this_frame(blueprint)
+	if _build_beat.tick(delta, _visual, blueprint):
+		_visual.face_instantly(blueprint.global_position - global_position)
+	if not blueprint.add_build_progress(delta, self):
+		return WorkReport.WORKING
+	_build_beat.stop(_visual)
+	_visual.play_action(&"cheer", hero.cheer_play_speed if hero != null else 1.0)
+	return WorkReport.FINISHED
+
+
+## `site` as a live blueprint, or null (freed, or not a blueprint).
+static func _blueprint_of(site: Variant) -> Building:
+	if not is_instance_valid(site):
+		return null
+	var building: Building = site as Building
+	if building == null or building.is_queued_for_deletion() or not building.is_blueprint():
+		return null
+	return building
 
 
 ## The visual's locomotion speed and facing: toward the motion, or toward
@@ -199,6 +261,10 @@ func _set_down(value: bool) -> void:
 	if value:
 		velocity = Vector3.ZERO
 		_cancel_wind_up()
+		# The work stops at once, not on the next frame (which a run
+		# ending this frame pauses).
+		_worked_site = null
+		_build_beat.stop(_visual)
 		_visual.play_final(&"death")
 	else:
 		_visual.unlock(&"getup")

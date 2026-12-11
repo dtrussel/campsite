@@ -212,6 +212,19 @@ fields.
   (`gather_animation`: chop, pick or gather) at the role's gather speed
   (`HeroDefinition.gather_speed(companion)`). `_role_step` is the only
   per-frame thing a role defines.
+- **Work sites** (hero-work-sites): Hero owns building a site, the same
+  way in both roles. The role chooses the **Work site** and walks the
+  hero into reach with its own walker; then it asks
+  `in_work_reach(site)` and calls `work_site(site, delta)` each frame
+  it is in reach. `can_work(site)` says whether the site is still
+  something to work. For a blueprint the reach is `Hero.BUILD_REACH`
+  (0.75 m from the footprint) for both kids, and working it runs the
+  hammer beat in time with the build progress, faces the site, and
+  plays the cheer when it is finished. `work_site` reports a
+  `WorkReport`: `WORKING`, `FINISHED` or `GONE` (freed or already
+  built); the role drops the site on anything but `WORKING`. Going
+  Down stops the work at once (`_set_down` puts the hammer away).
+  Repairing still runs in each role.
 - **Health:** `take_damage(amount, source)`, `heal(amount)`, `is_down()`,
   `revive(hp)`, `max_hp` / `current_hp`, `is_invulnerable()`,
   `clear_invulnerability()` and `health_bar()`. Regen and the
@@ -293,15 +306,17 @@ fields.
 **The player's hero** (`player_controller.gd`) adds input, the pointer
 commands (`command_move/attack/gather/campfire/repair/build`,
 `stop_commands()`, `has_command()`, `is_building()`; the hit-stop,
-the wind-up and the x1.4 reach re-check are Hero's now), the build and repair
-ticks, auto-attack scanning, and in its `_role_step` the acceleration,
+the wind-up and the x1.4 reach re-check are Hero's now), choosing and
+walking to a build site (Hero builds it), the repair tick, auto-attack
+scanning, and in its `_role_step` the acceleration,
 friction and play-area limit, and the hero's actions (`try_place_torch()`,
 `try_eat_berries()`, `try_use_bandage()`, `try_feed_lantern()`). When it
 is down, GameManager ends the run.
 
 **The companion** (`Companion`, `companion_controller.gd`) adds the task
-AI (`set_task(Companion.Task.…)`, run from its `_role_step`), the repair
-and build ticks with its own constants, its nav walker with the stuck
+AI (`set_task(Companion.Task.…)`, run from its `_role_step`; its Repair
+task walks to waiting blueprints first and Hero builds them), the repair
+tick with its own constants, its nav walker with the stuck
 watchdog and the quick sparkle hit. When it is down,
 it revives at dawn. Its sparkle hit lands at the contact frame too.
 

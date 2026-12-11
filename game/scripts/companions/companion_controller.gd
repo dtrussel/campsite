@@ -254,15 +254,11 @@ func _tick_repair(delta: float) -> void:
 	var mob: Node3D = nearest_mob(get_attack_range())
 	var site: Building = BuildManager.next_blueprint() if mob == null else null
 	if site != null:
-		if site.distance_to_footprint(global_position) > REPAIR_REACH - 0.6:
+		if not in_work_reach(site):
 			_walk_to(site.global_position)
 			return
 		_stop()
-		_work_site_this_frame(site)
-		if _build_beat.tick(delta, _visual, site):
-			_visual.face_instantly(site.global_position - global_position)
-		if site.add_build_progress(delta, self):
-			_build_beat.stop(_visual)
+		work_site(site, delta)
 		return
 	var target: Node3D = Repair.most_damaged(get_tree())
 	if mob != null or target == null or not ResourceManager.has(Repair.WOOD_ID, Repair.WOOD_PER_TAP):

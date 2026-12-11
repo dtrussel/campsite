@@ -42,8 +42,6 @@ const GATHER_REACH: float = 1.5
 const CAMPFIRE_REACH: float = 2.6
 ## Distance (plus the target's radius) at which a repair command hammers.
 const REPAIR_REACH: float = 1.4
-## How close to a blueprint's footprint edge the hero hammers from.
-const BUILD_REACH: float = 0.75
 const REPATH_SECONDS: float = 0.25
 ## How often an idle hero looks for a mob to auto-attack.
 const AUTO_ATTACK_SCAN_SECONDS: float = 0.2
@@ -320,20 +318,14 @@ func _tick_command(delta: float) -> Vector3:
 				return Vector3.ZERO
 			return _path_velocity(command_target.global_position)
 		Command.BUILD:
-			var site: Building = command_target as Building if is_instance_valid(command_target) else null
-			if site == null or site.is_queued_for_deletion() or not site.is_blueprint():
+			if not can_work(command_target):
 				_set_command(Command.NONE, null)
 				return Vector3.ZERO
-			if site.distance_to_footprint(global_position) <= BUILD_REACH:
-				_work_site_this_frame(site)
-				if _build_beat.tick(delta, _visual, site):
-					_visual.face_instantly(site.global_position - global_position)
-				if site.add_build_progress(delta, self):
+			if in_work_reach(command_target):
+				if work_site(command_target, delta) != WorkReport.WORKING:
 					_set_command(Command.NONE, null)
-					_build_beat.stop(_visual)
-					_visual.play_action(&"cheer", hero.cheer_play_speed)
 				return Vector3.ZERO
-			return _path_velocity(site.global_position)
+			return _path_velocity(command_target.global_position)
 	return Vector3.ZERO
 
 
