@@ -92,6 +92,15 @@ For the player, both kids now stand in the same place at the work, both cheer wh
 - **A default the grilling didn't ask about:** the shared frame makes the companion play the node's own gather clip (chopping a tree, picking a bush) instead of the generic gather. It follows from "a role adds only what differs", and the clips exist since the hero animation work. If the user prefers the companion's generic gather, the role can keep that one difference through the hero data.
 - **Balance check:** the companion's shorter repair and build reach means it walks slightly closer before working. Watch the companion's Repair task in the hand-play backlog for any new stuck spots by buildings.
 
+## Tickets
+
+In `issues/`, a chain, since each rewrites the same per-frame work code:
+
+1. `01-hero-shared-frame.md`: Hero runs the shared per-frame step (prefactor).
+2. `02-hero-works-a-blueprint.md`: building in Hero, both roles; starts the `hero_work_sites` smoke scenario.
+3. `03-hero-repairs-a-building.md`: repairing in Hero, both roles; the companion's repair pace as hero data.
+
 ## Comments
 
 - **2026-12-10, grilling:** the user agreed: roles walk, Hero works (Q1); one reach per job at the player's values (Q2); the companion's slower taps kept as hero data (Q3); both kids cheer (Q4); out of wood reported by Hero, with each role choosing what next (Q5); Hero runs the shared frame through one role hook (Q11); **Work site** in the glossary (Q12); one smoke scenario for both roles (Q13). Delivery as two specs, this one first (Q10).
+- **2026-12-11, to-tickets:** the user approved three chained tickets (01 → 02 → 03), keeping building and repairing separate.
