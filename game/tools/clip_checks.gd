@@ -34,21 +34,20 @@ const DURATION_SECONDS: float = 0.05
 ## its length (stride_problems).
 const STRIDE_SPEED_TOLERANCE: float = 0.01
 ## Each action is measured at the speed gameplay plays it as the
-## player's hero (HeroDefinition.action_play_speeds). The generic gather
-## state is measured at the companion's gather speed; chop and pick, the
-## gathers at a node, at the player's.
+## player's hero (HeroDefinition.action_play_speeds), the gathers at a
+## node (chop, pick or the generic gather) at the player's gather speed.
 ## Each action's gameplay length (s, at its play speed): the stock
 ## clips' lengths, which new clips keep. The idle fidgets have none to
 ## keep; theirs are the lengths they were authored at.
 const ACTION_SECONDS: Dictionary = {
 	&"leo": {
 		&"attack": 0.694, &"hit": 0.476, &"death": 0.792, &"getup": 2.333, &"cheer": 1.389,
-		&"gather": 0.994, &"chop": 0.694, &"pick": 0.861, &"tinker": 0.990, &"hammer": 0.903,
+		&"gather": 0.861, &"chop": 0.694, &"pick": 0.861, &"tinker": 0.990, &"hammer": 0.903,
 		&"fidget_look": 2.5, &"fidget_scratch": 2.083, &"fidget_stick": 2.208,
 	},
 	&"nela": {
 		&"attack": 0.611, &"hit": 0.476, &"death": 0.792, &"getup": 2.333, &"cheer": 1.389,
-		&"gather": 0.994, &"chop": 0.694, &"pick": 0.861, &"tinker": 0.990, &"hammer": 0.903,
+		&"gather": 0.861, &"chop": 0.694, &"pick": 0.861, &"tinker": 0.990, &"hammer": 0.903,
 		&"fidget_look": 2.75, &"fidget_stretch": 2.375, &"fidget_hair": 1.917,
 	},
 }

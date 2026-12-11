@@ -31,9 +31,11 @@ var current_task: int = Task.IDLE
 
 var _player: Node3D = null
 var _base_core: Node3D = null
-## The building the Repair task repaired last frame (it carries on
-## without a wood check until Hero reports anything but WORKING).
-var _repairing: Node3D = null
+## The building the Repair task chose to repair and was still repairing
+## last frame: it carries on without a wood check until Hero reports
+## anything but WORKING. Cleared whenever the repair breaks off (a
+## blueprint, a new task, Down, a fresh run).
+var _chosen_repair: Node3D = null
 var move_speed: float = 4.8
 
 const BANDAGE_HEAL: int = 25
@@ -104,6 +106,7 @@ func _show_hurt(amount: int) -> void:
 func _on_down_changed(down: bool) -> void:
 	if down:
 		cancel_gather()
+		_chosen_repair = null
 		PlaytestLog.write("companion_knocked_out day=%d" % TimeManager.day_number)
 	_update_task_label()
 
@@ -119,6 +122,7 @@ func set_task(task: int) -> void:
 	if task == current_task:
 		return
 	cancel_gather()
+	_chosen_repair = null
 	current_task = task
 	task_changed.emit(current_task)
 	_update_task_label()
@@ -138,6 +142,7 @@ func _load_entry(entry: Dictionary) -> void:
 ## A fresh run's companion also starts idle.
 func reset() -> void:
 	super()
+	_chosen_repair = null
 	set_task(Task.IDLE)
 
 
@@ -252,6 +257,7 @@ func _tick_repair(delta: float) -> void:
 	var mob: Node3D = nearest_mob(get_attack_range())
 	var site: Building = BuildManager.next_blueprint() if mob == null else null
 	if site != null:
+		_chosen_repair = null
 		if not in_work_reach(site):
 			_walk_to(site.global_position)
 			return
@@ -261,9 +267,9 @@ func _tick_repair(delta: float) -> void:
 	var target: Node3D = Repair.most_damaged(get_tree())
 	# Wood is checked when choosing a building, not mid-repair: a repair
 	# that runs out of wood ends with Hero's wood popup.
-	var choosing: bool = target != _repairing
-	_repairing = null
-	if mob != null or target == null or (choosing and not ResourceManager.has(Repair.WOOD_ID, Repair.WOOD_PER_TAP)):
+	var is_new_choice: bool = target != _chosen_repair
+	_chosen_repair = null
+	if mob != null or target == null or (is_new_choice and not ResourceManager.has(Repair.WOOD_ID, Repair.WOOD_PER_TAP)):
 		_tick_guard_base()
 		return
 	if not in_work_reach(target):
@@ -273,7 +279,7 @@ func _tick_repair(delta: float) -> void:
 	# Out of wood, the wood check above sends the companion to guard from
 	# the next frame.
 	if work_site(target, delta) == WorkReport.WORKING:
-		_repairing = target
+		_chosen_repair = target
 
 
 # --- Walking (nav paths and a stuck watchdog) -------------------------

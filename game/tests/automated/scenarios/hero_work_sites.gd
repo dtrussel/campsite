@@ -12,7 +12,7 @@ extends "res://tests/automated/smoke_scenario.gd"
 ## the camp); going Down mid-work stops the work at once.
 
 ## How close to a blueprint's footprint either kid builds from
-## (Hero.BUILD_REACH, written out: the test's own source of truth).
+## (Hero.build_reach, written out: the test's own source of truth).
 const BUILD_REACH: float = 0.75
 ## Slack over the reach for the frame between the work and the sample.
 const REACH_SLACK: float = 0.05
@@ -42,6 +42,10 @@ const REPAIR_SECONDS: float = 15.0
 const POPUP_OVER_HEAD: float = 0.5
 ## Game seconds a popup floats before it goes.
 const POPUP_SECONDS: float = 2.0
+## Game seconds the player's hero may take to stand idle once out of
+## wood, and the ground speed (m/s) below which it counts as standing.
+const STOP_SECONDS: float = 1.0
+const IDLE_SPEED: float = 0.05
 ## Game seconds the companion may take to walk back within its guard
 ## radius of the campfire once out of wood.
 const GUARD_SECONDS: float = 8.0
@@ -62,6 +66,7 @@ func run() -> void:
 		await _check_repairs_building(who)
 	for who in [player, companion]:
 		await _check_out_of_wood(who)
+	await _check_back_on_repair_checks_wood(companion as Companion)
 	# The player's hero last: its going Down ends the run.
 	for who in [companion, player]:
 		await _check_down_stops_build(who)
@@ -75,7 +80,7 @@ func _check_builds_blueprint(who: Hero) -> void:
 	var label: String = _label(who)
 	var visual: CharacterVisual = who.get_node("Visual") as CharacterVisual
 	var site: Building = _place_fence(who)
-	_send_to_build(who, site)
+	_send_to_work(who, site)
 	var worst_reach: float = 0.0
 	var worked: bool = false
 	var looked: bool = false
@@ -107,26 +112,46 @@ func _check_builds_blueprint(who: Hero) -> void:
 ## `who` building a fence goes Down mid-build: the hammer goes away at
 ## once and the site gets no more progress.
 func _check_down_stops_build(who: Hero) -> void:
+	var site: Building = _place_fence(who)
+	await _check_down_stops_work(who, site, "mid-build",
+		func() -> bool: return site.build_progress > 0.1,
+		func() -> Variant: return site.build_progress, DOWN_WATCH_SECONDS)
+
+
+## `who` repairing a fence goes Down mid-repair: the hammer goes away at
+## once and the fence gets no more taps (no HP, no wood spent).
+func _check_down_stops_repair(who: Hero) -> void:
+	var fence: Building = _damaged_fence(who)
+	_set_wood(20)
+	await _check_down_stops_work(who, fence, "mid-repair",
+		func() -> bool: return ResourceManager.get_count(&"wood") < 20,
+		func() -> Variant: return [fence.current_hp, ResourceManager.get_count(&"wood")],
+		DOWN_WATCH_SECONDS + COMPANION_TAP_SECONDS)
+
+
+## `who` sent to work `site` goes Down once `started` holds and the
+## hammer is out: the hammer goes away at once, and `work_done` (the
+## site's progress) stays the same for `watch_seconds` while Down.
+func _check_down_stops_work(who: Hero, site: Building, when: String, started: Callable,
+		work_done: Callable, watch_seconds: float) -> void:
 	var label: String = _label(who)
 	var visual: CharacterVisual = who.get_node("Visual") as CharacterVisual
-	var site: Building = _place_fence(who)
-	_send_to_build(who, site)
-	if not await _wait_until(func() -> bool: return site.build_progress > 0.1 and visual.tool_shown() == &"hammer",
-			BUILD_SECONDS):
-		_fail("%s: starts building before going Down" % label)
+	_send_to_work(who, site)
+	if not await _wait_until(func() -> bool: return started.call() and visual.tool_shown() == &"hammer",
+			maxf(BUILD_SECONDS, REPAIR_SECONDS)):
+		_fail("%s: starts working %s before going Down" % [label, when])
 		return
 	who.clear_invulnerability()
 	who.take_damage(who.max_hp + 10)
 	_check(who.is_down() and visual.tool_shown() == &"",
-		"%s: going Down mid-build puts the hammer away at once (%s)" % [label, visual.tool_shown()])
+		"%s: going Down %s puts the hammer away at once (%s)" % [label, when, visual.tool_shown()])
 	# The player's hero going Down ends the run, which pauses the camp;
 	# run it on so only the hero itself can stop the work.
 	get_tree().paused = false
-	var progress: float = site.build_progress
-	await _wait(DOWN_WATCH_SECONDS)
-	_check(is_instance_valid(site) and is_equal_approx(site.build_progress, progress),
-		"%s: and the site gets no more progress while Down (%.2f -> %.2f)"
-		% [label, progress, site.build_progress if is_instance_valid(site) else -1.0])
+	var before: Variant = work_done.call()
+	await _wait(watch_seconds)
+	var after: Variant = work_done.call() if is_instance_valid(site) else null
+	_check(after == before, "%s: and the site gets no more work while Down (%s -> %s)" % [label, before, after])
 	if is_instance_valid(site):
 		site.queue_free()
 	await get_tree().process_frame
@@ -139,7 +164,7 @@ func _check_repairs_building(who: Hero) -> void:
 	var visual: CharacterVisual = who.get_node("Visual") as CharacterVisual
 	var fence: Building = _damaged_fence(who)
 	_set_wood(20)
-	_send_to_repair(who, fence)
+	_send_to_work(who, fence)
 	# Sampled each physics step, where the taps land, in physics time: a
 	# long (stalled) frame runs several steps at once.
 	var elapsed: float = 0.0
@@ -189,7 +214,7 @@ func _check_out_of_wood(who: Hero) -> void:
 	_set_wood(2)
 	# The last kid's popup may still float nearby.
 	await _wait_until(func() -> bool: return _wood_popups() == 0, POPUP_SECONDS)
-	_send_to_repair(who, fence)
+	_send_to_work(who, fence)
 	# Each physics step: the kid walks off from its popup once it has
 	# shown, several steps in a long frame.
 	var popped: bool = await _wait_steps_until(func() -> bool: return _wood_popups(who) > 0, REPAIR_SECONDS)
@@ -202,8 +227,8 @@ func _check_out_of_wood(who: Hero) -> void:
 				GUARD_SECONDS),
 			"%s: and goes to guard the camp (%.2f m from the campfire)" % [label, _flat_distance(who, _campfire())])
 	else:
-		await _wait(DOWN_WATCH_SECONDS)
-		_check(not who.call("has_command") and Vector2(who.velocity.x, who.velocity.z).length() < 0.05,
+		_check(await _wait_until(func() -> bool: return not who.call("has_command") \
+				and Vector2(who.velocity.x, who.velocity.z).length() < IDLE_SPEED, STOP_SECONDS),
 			"%s: and ends idle (command %s, speed %.2f)" % [label, who.call("has_command"), who.velocity.length()])
 	_check(is_instance_valid(fence) and fence.current_hp == hp and Repair.needs_repair(fence),
 		"%s: the fence is left part-repaired" % label)
@@ -213,29 +238,30 @@ func _check_out_of_wood(who: Hero) -> void:
 	await get_tree().process_frame
 
 
-## `who` repairing a fence goes Down mid-repair: the hammer goes away at
-## once and the fence gets no more taps.
-func _check_down_stops_repair(who: Hero) -> void:
-	var label: String = _label(who)
-	var visual: CharacterVisual = who.get_node("Visual") as CharacterVisual
-	var fence: Building = _damaged_fence(who)
+## The companion taken off a repair, the wood gone meanwhile, and put
+## back on the Repair task beside the same fence checks the wood again:
+## it goes to guard the camp without a tap or the wood popup.
+func _check_back_on_repair_checks_wood(companion: Companion) -> void:
+	var label: String = _label(companion)
+	var fence: Building = _damaged_fence(companion)
 	_set_wood(20)
-	_send_to_repair(who, fence)
-	if not await _wait_until(func() -> bool: return ResourceManager.get_count(&"wood") < 20 and visual.tool_shown() == &"hammer",
-			REPAIR_SECONDS):
-		_fail("%s: starts repairing before going Down" % label)
+	_send_to_work(companion, fence)
+	if not await _wait_until(func() -> bool: return ResourceManager.get_count(&"wood") < 20, REPAIR_SECONDS):
+		_fail("%s: starts repairing before being taken off it" % label)
 		return
-	who.clear_invulnerability()
-	who.take_damage(who.max_hp + 10)
-	_check(who.is_down() and visual.tool_shown() == &"",
-		"%s: going Down mid-repair puts the hammer away at once (%s)" % [label, visual.tool_shown()])
-	get_tree().paused = false
+	companion.set_task(Companion.Task.IDLE)
+	_set_wood(0)
+	await _wait_until(func() -> bool: return _wood_popups() == 0, POPUP_SECONDS)
 	var hp: int = fence.current_hp
-	var wood: int = ResourceManager.get_count(&"wood")
-	await _wait(DOWN_WATCH_SECONDS + COMPANION_TAP_SECONDS)
-	_check(is_instance_valid(fence) and fence.current_hp == hp and ResourceManager.get_count(&"wood") == wood,
-		"%s: and the fence gets no more taps while Down (%d -> %d HP)"
-		% [label, hp, fence.current_hp if is_instance_valid(fence) else -1])
+	companion.set_task(Companion.Task.REPAIR)
+	# A window that asserts nothing happens, longer than a tap interval,
+	# sampled each physics step (the kid walks off from a popup).
+	var popped: bool = await _wait_steps_until(func() -> bool: return _wood_popups() > 0,
+		COMPANION_TAP_SECONDS + TAP_SLACK * 2.0)
+	_check(not popped and fence.current_hp == hp,
+		"%s: back on Repair with no wood checks the wood first: no tap, no popup (popup %s, %d -> %d HP)"
+		% [label, popped, hp, fence.current_hp])
+	_stand_down(companion)
 	if is_instance_valid(fence):
 		fence.queue_free()
 	await get_tree().process_frame
@@ -252,12 +278,24 @@ func _get_back_up(who: Hero) -> void:
 ## A built wooden fence a few metres from `who`, in the open, left at
 ## 2 HP.
 func _damaged_fence(who: Hero) -> Building:
+	var fence: Building = _spawn_building(&"wooden_fence", _fence_spot(who))
+	fence.take_damage(FENCE_DAMAGE)
+	return fence
+
+
+## A wooden fence blueprint a few metres from `who`, in the open.
+func _place_fence(who: Hero) -> Building:
+	return BuildManager.place_blueprint(BuildManager.get_definition(&"wooden_fence"),
+		Transform3D(Basis(), _fence_spot(who)))
+
+
+## The spot for a test fence, in the open a few metres from the
+## campfire; `who` is put a few metres from it, still.
+func _fence_spot(who: Hero) -> Vector3:
 	var spot: Vector3 = _campfire().global_position + Vector3(6.0, 0, 5.0)
 	who.global_position = spot + Vector3(-3.5, 0, 0)
 	who.velocity = Vector3.ZERO
-	var fence: Building = _spawn_building(&"wooden_fence", spot)
-	fence.take_damage(FENCE_DAMAGE)
-	return fence
+	return spot
 
 
 ## Waits physics step by physics step until `condition` holds, for at
@@ -304,15 +342,18 @@ func _flat_distance(who: Node3D, other: Node3D) -> float:
 	return Vector2(other.global_position.x - who.global_position.x, other.global_position.z - who.global_position.z).length()
 
 
-## Sends `who` to repair `fence` through its role's own entry: a repair
-## command for the player's hero, the Repair task (with no blueprint
-## waiting) for the companion. The other kid is parked far off, still.
-func _send_to_repair(who: Hero, fence: Building) -> void:
+## Sends `who` to work `site` through its role's own entry: a build
+## command (a blueprint) or a repair command (a damaged building) for
+## the player's hero, the Repair task for the companion. The other kid
+## is parked far off, still, so it doesn't work too.
+func _send_to_work(who: Hero, site: Building) -> void:
 	_park_other(who)
 	if who is Companion:
 		(who as Companion).set_task(Companion.Task.REPAIR)
+	elif site.is_blueprint():
+		who.call("command_build", site)
 	else:
-		who.call("command_repair", fence)
+		who.call("command_repair", site)
 
 
 ## Parks the kid that is not `who` far off, still, and runs `who`.
@@ -329,25 +370,6 @@ func _park_other(who: Hero) -> void:
 		player.set_physics_process(false)
 		player.global_position = Vector3(-14, 0, -14)
 		companion.set_physics_process(true)
-
-
-## A wooden fence blueprint a few metres from `who`, in the open.
-func _place_fence(who: Hero) -> Building:
-	var spot: Vector3 = _campfire().global_position + Vector3(6.0, 0, 5.0)
-	who.global_position = spot + Vector3(-3.5, 0, 0)
-	who.velocity = Vector3.ZERO
-	return BuildManager.place_blueprint(BuildManager.get_definition(&"wooden_fence"), Transform3D(Basis(), spot))
-
-
-## Sends `who` to build `site` through its role's own entry: a build
-## command for the player's hero, the Repair task for the companion. The
-## other kid is parked far off, still, so it doesn't build too.
-func _send_to_build(who: Hero, site: Building) -> void:
-	_park_other(who)
-	if who is Companion:
-		(who as Companion).set_task(Companion.Task.REPAIR)
-	else:
-		who.call("command_build", site)
 
 
 ## `who` stops its work: the player's hero drops its command, the

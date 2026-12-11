@@ -31,8 +31,8 @@ signal down_changed(is_down: bool)
 
 
 # --- Frame ---------------------------------------------------------------
-# The per-frame step both roles share. Hero ticks the attack cooldown and
-# health; a Down hero stops its hammer beat and does nothing else.
+# The per-frame step both roles share. Hero ticks the attack cooldown,
+# health and the repair tap interval; a Down hero stops its hammer beat and does nothing else.
 # Otherwise the role takes its own step through one hook (`_role_step`:
 # what it does this frame and how it moves its body), then Hero stops
 # the hammer beat if no site was worked, and feeds the visual its speed
@@ -41,19 +41,22 @@ signal down_changed(is_down: bool)
 
 ## Below this ground speed (m/s) the visual keeps its facing (or faces
 ## the node being gathered) instead of turning to the motion.
-const FACE_MOTION_SPEED: float = 0.2
+@export var face_motion_speed: float = 0.2
+
+## The play speed of an action clip (x) for a hero with no definition:
+## the clip's own speed.
+const UNDEFINED_PLAY_SPEED: float = 1.0
 
 ## The hammering rhythm while a site is worked (BuildBeat).
 var _build_beat: BuildBeat = BuildBeat.new()
-## The site worked this frame (set by `_work_site_this_frame`), or null.
+## The site worked this frame (set by `work_site`), or null.
 var _worked_site: Node3D = null
 
 
 func _physics_process(delta: float) -> void:
 	_tick_attack(delta)
 	_tick_health(delta)
-	_repair_tap_remaining = maxf(0.0, _repair_tap_remaining - delta)
-	_worked_site = null
+	_tick_work_sites(delta)
 	if _down:
 		_build_beat.stop(_visual)
 		return
@@ -68,13 +71,6 @@ func _physics_process(delta: float) -> void:
 ## the role moves it.
 func _role_step(_delta: float) -> void:
 	pass
-
-
-## Marks `site` (a blueprint or a damaged building) as worked this frame:
-## the hammer beat keeps going, and the head looks at the site.
-## `work_site` calls it.
-func _work_site_this_frame(site: Node3D) -> void:
-	_worked_site = site
 
 
 # --- Work sites ----------------------------------------------------------
@@ -100,11 +96,16 @@ enum WorkReport {
 	GONE,
 }
 
-## How close to a blueprint's footprint edge either kid builds from.
-const BUILD_REACH: float = 0.75
-## How close to a damaged building either kid repairs from, plus the
-## building's radius.
-const REPAIR_REACH: float = 1.4
+## How close to a blueprint's footprint edge either kid builds from (m):
+## one reach for both roles.
+@export var build_reach: float = 0.75
+## How close to a damaged building either kid repairs from (m), plus the
+## building's radius: one reach for both roles.
+@export var repair_reach: float = 1.4
+
+## Seconds between repair taps for a hero with no definition: the shared
+## repair rule's.
+const UNDEFINED_REPAIR_TAP_SECONDS: float = Repair.TAP_SECONDS
 
 ## Seconds until the next repair tap may land.
 var _repair_tap_remaining: float = 0.0
@@ -118,14 +119,14 @@ func can_work(site: Variant) -> bool:
 
 
 ## True when the hero stands close enough to work `site`: for a
-## blueprint, within BUILD_REACH of its footprint; for a damaged
-## building, within REPAIR_REACH plus its radius.
+## blueprint, within `build_reach` of its footprint; for a damaged
+## building, within `repair_reach` plus its radius.
 func in_work_reach(site: Node3D) -> bool:
 	var blueprint: Building = _blueprint_of(site)
 	if blueprint != null:
-		return blueprint.distance_to_footprint(global_position) <= BUILD_REACH
+		return blueprint.distance_to_footprint(global_position) <= build_reach
 	var damaged: Node3D = _damaged_of(site)
-	return damaged != null and _flat_distance(damaged.global_position) <= REPAIR_REACH + _node_radius(damaged)
+	return damaged != null and _flat_distance(damaged.global_position) <= repair_reach + _node_radius(damaged)
 
 
 ## Works `site` for one frame (the hero should be in reach). A blueprint:
@@ -139,25 +140,33 @@ func work_site(site: Node3D, delta: float) -> WorkReport:
 	var blueprint: Building = _blueprint_of(site)
 	if blueprint == null:
 		return _repair(_damaged_of(site), delta)
-	_work_site_this_frame(blueprint)
+	_worked_site = blueprint
 	if _build_beat.tick(delta, _visual, blueprint):
 		_visual.face_instantly(blueprint.global_position - global_position)
 	if not blueprint.add_build_progress(delta, self):
 		return WorkReport.WORKING
 	_build_beat.stop(_visual)
-	_visual.play_action(&"cheer", hero.cheer_play_speed if hero != null else 1.0)
+	_visual.play_action(&"cheer", hero.cheer_play_speed if hero != null else UNDEFINED_PLAY_SPEED)
 	return WorkReport.FINISHED
+
+
+## The shared frame calls this every physics frame: it runs the repair
+## tap interval and clears last frame's worked site.
+func _tick_work_sites(delta: float) -> void:
+	_repair_tap_remaining = maxf(0.0, _repair_tap_remaining - delta)
+	_worked_site = null
 
 
 ## A frame of repairing `damaged` (null: nothing to repair).
 func _repair(damaged: Node3D, delta: float) -> WorkReport:
 	if damaged == null:
 		return WorkReport.GONE
-	_work_site_this_frame(damaged)
+	_worked_site = damaged
 	_visual.face(damaged.global_position - global_position, delta)
 	if _repair_tap_remaining > 0.0:
 		return WorkReport.WORKING
-	_repair_tap_remaining = hero.repair_tap_seconds(_is_companion_role()) if hero != null else Repair.TAP_SECONDS
+	_repair_tap_remaining = hero.repair_tap_seconds(_is_companion_role()) if hero != null \
+		else UNDEFINED_REPAIR_TAP_SECONDS
 	if not Repair.tap(damaged, self):
 		Fx.icon_popup(self, Fx.icon("wood"), "", Color.WHITE, true)
 		return WorkReport.OUT_OF_WOOD
@@ -188,7 +197,7 @@ static func _blueprint_of(site: Variant) -> Building:
 func _feed_visual(delta: float) -> void:
 	var planar_speed: float = Vector2(velocity.x, velocity.z).length()
 	_visual.set_locomotion(planar_speed)
-	if planar_speed > FACE_MOTION_SPEED and not _visual.is_in_action():
+	if planar_speed > face_motion_speed and not _visual.is_in_action():
 		_visual.face(velocity, delta)
 	elif is_gathering():
 		var node: ResourceNode = gather_target()
@@ -199,7 +208,7 @@ func _feed_visual(delta: float) -> void:
 
 ## The gather clip's play speed in this role (the hero's data).
 func _gather_anim_speed() -> float:
-	return hero.gather_speed(_is_companion_role()) if hero != null else 1.0
+	return hero.gather_speed(_is_companion_role()) if hero != null else UNDEFINED_PLAY_SPEED
 
 
 # --- Health --------------------------------------------------------------
@@ -256,7 +265,7 @@ func take_damage(amount: int, _source: Node = null) -> void:
 	if current_hp == 0:
 		_set_down(true)
 	elif not _visual.is_in_action():
-		_visual.play_action(&"hit", hero.hit_play_speed if hero != null else 1.0)
+		_visual.play_action(&"hit", hero.hit_play_speed if hero != null else UNDEFINED_PLAY_SPEED)
 
 
 ## Heals `amount` HP, up to max. Not while down.
@@ -444,7 +453,7 @@ func _cancel_wind_up() -> void:
 
 ## The attack clip's play speed in this role (the hero's data).
 func _attack_anim_speed() -> float:
-	return hero.attack_speed(_is_companion_role()) if hero != null else 1.0
+	return hero.attack_speed(_is_companion_role()) if hero != null else UNDEFINED_PLAY_SPEED
 
 
 ## Fires a pebble at `target`; with the Double Sling every few shots

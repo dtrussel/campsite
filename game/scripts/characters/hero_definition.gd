@@ -122,7 +122,7 @@ func gather_speed(companion: bool) -> float:
 func action_play_speeds(companion: bool = false) -> Dictionary:
 	var speeds: Dictionary = {
 		&"attack": attack_speed(companion), &"hit": hit_play_speed, &"death": 1.0, &"getup": 1.0,
-		&"cheer": cheer_play_speed, &"gather": companion_gather_play_speed, &"chop": gather_speed(companion),
+		&"cheer": cheer_play_speed, &"gather": gather_speed(companion), &"chop": gather_speed(companion),
 		&"pick": gather_speed(companion), &"tinker": BuildBeat.FETCH_SPEED, &"hammer": BuildBeat.HAMMER_SPEED,
 	}
 	for fidget in fidgets:

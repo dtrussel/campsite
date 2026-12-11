@@ -217,11 +217,12 @@ fields.
   it asks `in_work_reach(site)` and calls `work_site(site, delta)` each
   frame it is in reach. `can_work(site)` says whether the site is still
   something to work (a blueprint not yet built, or a building that
-  needs repair). One reach per job, for both kids:
-  - **Building** a blueprint: `Hero.BUILD_REACH` (0.75 m from the
+  needs repair). One reach per job, for both kids (`@export` tuning on
+  Hero, which neither role overrides):
+  - **Building** a blueprint: `Hero.build_reach` (0.75 m from the
     footprint). Working it runs the hammer beat in time with the build
     progress, faces the site, and plays the cheer when it is finished.
-  - **Repairing** a damaged building: `Hero.REPAIR_REACH` (1.4 m) plus
+  - **Repairing** a damaged building: `Hero.repair_reach` (1.4 m) plus
     the building's radius. Working it faces the building and lands a
     `Repair.tap` (a wood, the hammer swing) each tap interval:
     `Repair.TAP_SECONDS` (0.7 s) for the player's hero, the hero data's

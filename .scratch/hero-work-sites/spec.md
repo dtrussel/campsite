@@ -110,3 +110,21 @@ In `issues/`, a chain, since each rewrites the same per-frame work code:
   same build and repair checks against both kids. The balance check in
   Further Notes (the companion's Repair task by buildings) stays for
   hand-play.
+- **2026-12-11, review fixes:** the companion's chosen repair
+  (`_repairing`, now `_chosen_repair`, with `is_new_choice` for the old
+  `choosing`) is cleared whenever the repair breaks off: a blueprint, a
+  new task, going Down and a fresh run, so a companion back on Repair
+  beside the same building checks the wood again (new smoke check:
+  back on Repair with no wood, no tap and no popup). `BUILD_REACH`,
+  `REPAIR_REACH` and `FACE_MOTION_SPEED` are `@export` tuning on Hero
+  (`build_reach`, `repair_reach`, `face_motion_speed`), still one value
+  per job; the no-definition fallbacks are named (`UNDEFINED_PLAY_SPEED`,
+  `UNDEFINED_REPAIR_TAP_SECONDS`). `action_play_speeds` reads every
+  gather through `gather_speed(companion)`, so the generic gather is
+  measured at the player's speed (clip checks and
+  `art/review/game_numbers.json` updated). Hero ticks the repair tap in
+  the Work sites section (`_tick_work_sites`), and the
+  `_work_site_this_frame` pass-through is inlined. In the smoke
+  scenario, the player's out-of-wood idle is waited on, and the fence,
+  send-to-work and Down checks share helpers. Follow-up: `hero.gd` is
+  large (about 950 lines); split it into smaller scripts by section.
