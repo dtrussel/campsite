@@ -204,27 +204,33 @@ fields.
   and health; a Down hero stops its hammer beat (`BuildBeat`, Hero's)
   and does nothing else. Otherwise it asks the role for its own step
   through one hook, `_role_step(delta)`, in which the role decides what
-  to do and moves its body however it moves it. A role working a site
-  (a blueprint or a building it repairs) marks it with
-  `_work_site_this_frame(site)`; if none was marked, Hero stops the
-  hammer beat. Hero then feeds the visual its speed and facing, and,
+  to do and moves its body however it moves it. Working a site
+  (`work_site`, below) marks it as worked this frame; if none was
+  marked, Hero stops the hammer beat. Hero then feeds the visual its speed and facing, and,
   while gathering, faces the node and plays the node's own gather clip
   (`gather_animation`: chop, pick or gather) at the role's gather speed
   (`HeroDefinition.gather_speed(companion)`). `_role_step` is the only
   per-frame thing a role defines.
-- **Work sites** (hero-work-sites): Hero owns building a site, the same
-  way in both roles. The role chooses the **Work site** and walks the
-  hero into reach with its own walker; then it asks
-  `in_work_reach(site)` and calls `work_site(site, delta)` each frame
-  it is in reach. `can_work(site)` says whether the site is still
-  something to work. For a blueprint the reach is `Hero.BUILD_REACH`
-  (0.75 m from the footprint) for both kids, and working it runs the
-  hammer beat in time with the build progress, faces the site, and
-  plays the cheer when it is finished. `work_site` reports a
-  `WorkReport`: `WORKING`, `FINISHED` or `GONE` (freed or already
-  built); the role drops the site on anything but `WORKING`. Going
+- **Work sites** (hero-work-sites): Hero owns working a site, building
+  and repairing, the same way in both roles. The role chooses the
+  **Work site** and walks the hero into reach with its own walker; then
+  it asks `in_work_reach(site)` and calls `work_site(site, delta)` each
+  frame it is in reach. `can_work(site)` says whether the site is still
+  something to work (a blueprint not yet built, or a building that
+  needs repair). One reach per job, for both kids:
+  - **Building** a blueprint: `Hero.BUILD_REACH` (0.75 m from the
+    footprint). Working it runs the hammer beat in time with the build
+    progress, faces the site, and plays the cheer when it is finished.
+  - **Repairing** a damaged building: `Hero.REPAIR_REACH` (1.4 m) plus
+    the building's radius. Working it faces the building and lands a
+    `Repair.tap` (a wood, the hammer swing) each tap interval:
+    `Repair.TAP_SECONDS` (0.7 s) for the player's hero, the hero data's
+    `companion_repair_tap_seconds` (1.0 s, `HeroDefinition.repair_tap_seconds`)
+    for the companion. A tap with no wood shows the wood popup.
+  `work_site` reports a `WorkReport`: `WORKING`, `FINISHED` (built, or
+  whole again), `OUT_OF_WOOD` or `GONE` (freed, already built or not
+  damaged); the role drops the site on anything but `WORKING`. Going
   Down stops the work at once (`_set_down` puts the hammer away).
-  Repairing still runs in each role.
 - **Health:** `take_damage(amount, source)`, `heal(amount)`, `is_down()`,
   `revive(hp)`, `max_hp` / `current_hp`, `is_invulnerable()`,
   `clear_invulnerability()` and `health_bar()`. Regen and the
@@ -284,9 +290,9 @@ fields.
   and `nearest_mob(within)`. The node-radius fallback is 0.4.
 - **Look:** every frame (`_process`, in both roles) Hero picks what its
   head turns toward with `HeadLook.pick`: the attack target while
-  fighting, the work target while gathering or building, the nearest mob
-  within 6 m while idle at night, otherwise the other hero now and then
-  (`HeadLook.Glance`). It hands the pick to its visual
+  fighting, the work target while gathering, building or repairing,
+  the nearest mob within 6 m while idle at night, otherwise the other
+  hero now and then (`HeadLook.Glance`). It hands the pick to its visual
   (`CharacterVisual.set_look_focus(node)`), whose `CharacterLook` drives
   a `HeadLookModifier` (a `SkeletonModifier3D` on the skeleton, heroes
   only via `HeroBody`) that turns the chest and head, eased, capped at
@@ -307,16 +313,18 @@ fields.
 commands (`command_move/attack/gather/campfire/repair/build`,
 `stop_commands()`, `has_command()`, `is_building()`; the hit-stop,
 the wind-up and the x1.4 reach re-check are Hero's now), choosing and
-walking to a build site (Hero builds it), the repair tick, auto-attack
-scanning, and in its `_role_step` the acceleration,
+walking to a build or repair site (Hero works it; out of wood, the
+command ends and the hero stands idle), auto-attack scanning, and in its `_role_step` the acceleration,
 friction and play-area limit, and the hero's actions (`try_place_torch()`,
 `try_eat_berries()`, `try_use_bandage()`, `try_feed_lantern()`). When it
 is down, GameManager ends the run.
 
 **The companion** (`Companion`, `companion_controller.gd`) adds the task
 AI (`set_task(Companion.Task.…)`, run from its `_role_step`; its Repair
-task walks to waiting blueprints first and Hero builds them), the repair
-tick with its own constants, its nav walker with the stuck
+task walks to waiting blueprints first, then to the most damaged
+building, and Hero works them; it checks for wood, and for a mob in
+reach, before it chooses a building, and guards the camp when the wood
+runs out mid-repair), its nav walker with the stuck
 watchdog and the quick sparkle hit. When it is down,
 it revives at dawn. Its sparkle hit lands at the contact frame too.
 

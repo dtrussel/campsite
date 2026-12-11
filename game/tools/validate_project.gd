@@ -313,8 +313,8 @@ func _validate_clip_review_data() -> void:
 		_fail("%s: run the validator with `-- %s` to write it again" % [problem, ClipReviewData.WRITE_FLAG])
 
 
-## Every hero on the select screen is complete, and its idle fidgets
-## are mapped states. Tool tiers:
+## Every hero on the select screen is complete, its idle fidgets
+## are mapped states, and its companion repair interval is positive. Tool tiers:
 ## each of its tiers points to an existing tool-tier recipe, and every
 ## tool-tier recipe belongs to exactly one hero's tier.
 func _validate_heroes(recipe_ids: Dictionary) -> void:
@@ -324,6 +324,10 @@ func _validate_heroes(recipe_ids: Dictionary) -> void:
 		_check_id(hero.id, hero.resource_path, hero_ids)
 		if hero.model_scene == null or hero.stats == null or hero.portrait == null:
 			_fail("%s needs a model, stats and a portrait" % hero.resource_path)
+		# The companion's repair taps come round, as the player's do.
+		if hero.companion_repair_tap_seconds <= 0.0:
+			_fail("%s: companion_repair_tap_seconds %.2f must be positive"
+				% [hero.resource_path, hero.companion_repair_tap_seconds])
 		# Each idle fidget is a mapped state (whose clip the clip checks find).
 		for fidget in hero.fidgets:
 			if not hero.clips.has(fidget):

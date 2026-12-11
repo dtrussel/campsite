@@ -52,6 +52,7 @@ var _worked_site: Node3D = null
 func _physics_process(delta: float) -> void:
 	_tick_attack(delta)
 	_tick_health(delta)
+	_repair_tap_remaining = maxf(0.0, _repair_tap_remaining - delta)
 	_worked_site = null
 	if _down:
 		_build_beat.stop(_visual)
@@ -71,7 +72,7 @@ func _role_step(_delta: float) -> void:
 
 ## Marks `site` (a blueprint or a damaged building) as worked this frame:
 ## the hammer beat keeps going, and the head looks at the site.
-## `work_site` calls it, and so does a role's own repair tick.
+## `work_site` calls it.
 func _work_site_this_frame(site: Node3D) -> void:
 	_worked_site = site
 
@@ -82,42 +83,62 @@ func _work_site_this_frame(site: Node3D) -> void:
 # walker; once `in_work_reach`, it calls `work_site` each frame and acts
 # on the report. Building a blueprint: the hammer beat in time with the
 # build progress, facing the site, and the cheer when it is finished.
+# Repairing a damaged building (Repair): a tap each tap interval, the
+# player's hero's `Repair.TAP_SECONDS`, the companion's from the hero
+# data, with the hammer swing, and the wood popup when the wood runs out.
 
 ## How `work_site` went this frame.
 enum WorkReport {
 	## Still at it.
 	WORKING,
-	## The blueprint is built (the hero cheers).
+	## The blueprint is built (the hero cheers), or the building is whole.
 	FINISHED,
-	## There is nothing here to work any more (freed, or already built).
+	## A repair tap found no wood (the hero shows the wood popup).
+	OUT_OF_WOOD,
+	## There is nothing here to work any more (freed, already built, or
+	## not damaged).
 	GONE,
 }
 
 ## How close to a blueprint's footprint edge either kid builds from.
 const BUILD_REACH: float = 0.75
+## How close to a damaged building either kid repairs from, plus the
+## building's radius.
+const REPAIR_REACH: float = 1.4
+
+## Seconds until the next repair tap may land.
+var _repair_tap_remaining: float = 0.0
 
 
 ## True while `site` is still something to work: a blueprint not yet
-## built. Untyped, so a site freed since the role chose it (a role's
-## stored target) is just false.
+## built, or a building that needs repair. Untyped, so a site freed
+## since the role chose it (a role's stored target) is just false.
 func can_work(site: Variant) -> bool:
-	return _blueprint_of(site) != null
+	return _blueprint_of(site) != null or _damaged_of(site) != null
 
 
 ## True when the hero stands close enough to work `site`: for a
-## blueprint, within BUILD_REACH of its footprint.
+## blueprint, within BUILD_REACH of its footprint; for a damaged
+## building, within REPAIR_REACH plus its radius.
 func in_work_reach(site: Node3D) -> bool:
 	var blueprint: Building = _blueprint_of(site)
-	return blueprint != null and blueprint.distance_to_footprint(global_position) <= BUILD_REACH
+	if blueprint != null:
+		return blueprint.distance_to_footprint(global_position) <= BUILD_REACH
+	var damaged: Node3D = _damaged_of(site)
+	return damaged != null and _flat_distance(damaged.global_position) <= REPAIR_REACH + _node_radius(damaged)
 
 
-## Works `site` for one frame (the hero should be in reach): advances the
-## build with the hammer beat, facing the site, and cheers when it is
-## finished. Down, or with nothing to work, it does nothing.
+## Works `site` for one frame (the hero should be in reach). A blueprint:
+## advances the build with the hammer beat, facing the site, and cheers
+## when it is finished. A damaged building: faces it and taps it each tap
+## interval, with the hammer swing; with no wood for the tap, shows the
+## wood popup. Down, or with nothing to work, it does nothing.
 func work_site(site: Node3D, delta: float) -> WorkReport:
-	var blueprint: Building = _blueprint_of(site)
-	if blueprint == null or _down:
+	if _down:
 		return WorkReport.GONE
+	var blueprint: Building = _blueprint_of(site)
+	if blueprint == null:
+		return _repair(_damaged_of(site), delta)
 	_work_site_this_frame(blueprint)
 	if _build_beat.tick(delta, _visual, blueprint):
 		_visual.face_instantly(blueprint.global_position - global_position)
@@ -126,6 +147,29 @@ func work_site(site: Node3D, delta: float) -> WorkReport:
 	_build_beat.stop(_visual)
 	_visual.play_action(&"cheer", hero.cheer_play_speed if hero != null else 1.0)
 	return WorkReport.FINISHED
+
+
+## A frame of repairing `damaged` (null: nothing to repair).
+func _repair(damaged: Node3D, delta: float) -> WorkReport:
+	if damaged == null:
+		return WorkReport.GONE
+	_work_site_this_frame(damaged)
+	_visual.face(damaged.global_position - global_position, delta)
+	if _repair_tap_remaining > 0.0:
+		return WorkReport.WORKING
+	_repair_tap_remaining = hero.repair_tap_seconds(_is_companion_role()) if hero != null else Repair.TAP_SECONDS
+	if not Repair.tap(damaged, self):
+		Fx.icon_popup(self, Fx.icon("wood"), "", Color.WHITE, true)
+		return WorkReport.OUT_OF_WOOD
+	_build_beat.swing(_visual)
+	return WorkReport.WORKING if Repair.needs_repair(damaged) else WorkReport.FINISHED
+
+
+## `site` as a live building that needs repair, or null.
+static func _damaged_of(site: Variant) -> Node3D:
+	if not is_instance_valid(site) or not site is Node3D or not Repair.needs_repair(site):
+		return null
+	return site as Node3D
 
 
 ## `site` as a live blueprint, or null (freed, or not a blueprint).

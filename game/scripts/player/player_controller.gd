@@ -40,8 +40,6 @@ const BANDAGE_REACH: float = 3.0
 const GATHER_REACH: float = 1.5
 ## Distance at which a campfire command opens crafting.
 const CAMPFIRE_REACH: float = 2.6
-## Distance (plus the target's radius) at which a repair command hammers.
-const REPAIR_REACH: float = 1.4
 const REPATH_SECONDS: float = 0.25
 ## How often an idle hero looks for a mob to auto-attack.
 const AUTO_ATTACK_SCAN_SECONDS: float = 0.2
@@ -65,7 +63,6 @@ var command_target: Node3D = null
 
 var _move_goal: Vector3 = Vector3.ZERO
 var _repath_timer: float = 0.0
-var _repair_timer: float = 0.0
 var _auto_scan_timer: float = 0.0
 ## The gather auto-attack interrupted, resumed once no mob is near.
 var _resume_node: ResourceNode = null
@@ -162,7 +159,6 @@ func command_repair(target: Node3D) -> void:
 		return
 	cancel_gather()
 	_set_command(Command.REPAIR, target)
-	_repair_timer = 0.0
 	_agent.target_position = target.global_position
 
 
@@ -300,24 +296,9 @@ func _tick_command(delta: float) -> Vector3:
 					panel.open()
 				return Vector3.ZERO
 			return _path_velocity(command_target.global_position)
-		Command.REPAIR:
-			if not Repair.needs_repair(command_target):
-				_set_command(Command.NONE, null)
-				return Vector3.ZERO
-			if _flat_distance(command_target.global_position) <= REPAIR_REACH + _node_radius(command_target):
-				_visual.face(command_target.global_position - global_position, delta)
-				_work_site_this_frame(command_target)
-				_repair_timer -= delta
-				if _repair_timer <= 0.0:
-					_repair_timer = Repair.TAP_SECONDS
-					if Repair.tap(command_target, self):
-						_build_beat.swing(_visual)
-					else:
-						Fx.icon_popup(self, Fx.icon("wood"), "", Color.WHITE, true)
-						_set_command(Command.NONE, null)
-				return Vector3.ZERO
-			return _path_velocity(command_target.global_position)
-		Command.BUILD:
+		Command.REPAIR, Command.BUILD:
+			# Hero works the site; anything but WORKING (built, whole,
+			# out of wood, gone) drops the command and the hero stands idle.
 			if not can_work(command_target):
 				_set_command(Command.NONE, null)
 				return Vector3.ZERO

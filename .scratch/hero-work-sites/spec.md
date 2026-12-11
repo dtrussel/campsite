@@ -1,6 +1,6 @@
 # Hero work sites
 
-Status: ready-for-agent
+Status: done
 
 From the `/improve-codebase-architecture` review of 2026-12-10 (candidate 1, "Hero owns working a site") and its grilling (Q1–Q5, Q11–Q13). Built before the sibling spec, `.scratch/camp-announcements/spec.md`, which leans on the cleaner Hero this leaves.
 
@@ -104,3 +104,9 @@ In `issues/`, a chain, since each rewrites the same per-frame work code:
 
 - **2026-12-10, grilling:** the user agreed: roles walk, Hero works (Q1); one reach per job at the player's values (Q2); the companion's slower taps kept as hero data (Q3); both kids cheer (Q4); out of wood reported by Hero, with each role choosing what next (Q5); Hero runs the shared frame through one role hook (Q11); **Work site** in the glossary (Q12); one smoke scenario for both roles (Q13). Delivery as two specs, this one first (Q10).
 - **2026-12-11, to-tickets:** the user approved three chained tickets (01 → 02 → 03), keeping building and repairing separate.
+- **2026-12-11, done:** all three tickets built. Hero runs the shared
+  frame and works a site (build and repair) for both roles; the roles
+  only choose and walk. The `hero_work_sites` smoke scenario runs the
+  same build and repair checks against both kids. The balance check in
+  Further Notes (the companion's Repair task by buildings) stays for
+  hand-play.

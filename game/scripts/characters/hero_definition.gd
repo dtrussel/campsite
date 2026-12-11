@@ -83,6 +83,11 @@ const WIND_UP_CAP_SECONDS: float = 0.1
 @export var gather_play_speed: float = 1.5
 @export var companion_gather_play_speed: float = 1.3
 
+@export_group("Work")
+## Seconds between the companion's repair taps (slower than the player's
+## hero, whose taps are the shared Repair.TAP_SECONDS).
+@export var companion_repair_tap_seconds: float = 1.0
+
 @export_group("Signature")
 ## The hero's signature tool path (tool tiers), tier 1 first: each tier
 ## is made at the Crafting Table once the one before it is owned.
@@ -98,6 +103,11 @@ const WIND_UP_CAP_SECONDS: float = 0.1
 ## The attack clip's play speed in a role.
 func attack_speed(companion: bool) -> float:
 	return companion_attack_play_speed if companion else attack_play_speed
+
+
+## Seconds between repair taps in a role.
+func repair_tap_seconds(companion: bool) -> float:
+	return companion_repair_tap_seconds if companion else Repair.TAP_SECONDS
 
 
 ## The gather clip's play speed in a role (the node's chop, pick or

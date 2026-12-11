@@ -20,10 +20,6 @@ signal task_changed(new_task: int)
 
 enum Task { IDLE, FOLLOW_PLAYER, GUARD_BASE, GATHER_NEAREST, REPAIR }
 
-## Seconds between the companion's hammer taps (slower than the player's).
-const REPAIR_TAP_SECONDS: float = 1.0
-const REPAIR_REACH: float = 1.9
-
 @export var definition: CompanionDefinition
 @export var follow_distance: float = 2.5
 @export var guard_radius: float = 3.5
@@ -35,7 +31,9 @@ var current_task: int = Task.IDLE
 
 var _player: Node3D = null
 var _base_core: Node3D = null
-var _repair_timer: float = 0.0
+## The building the Repair task repaired last frame (it carries on
+## without a wood check until Hero reports anything but WORKING).
+var _repairing: Node3D = null
 var move_speed: float = 4.8
 
 const BANDAGE_HEAL: int = 25
@@ -248,9 +246,9 @@ func _tick_gather_nearest() -> void:
 ## Builds waiting blueprints first, then fixes the most
 ## damaged structure (the campfire first when it is low), fighting any
 ## imp that comes within reach. With nothing to do, or no wood left,
-## the companion guards the camp instead.
+## the companion guards the camp instead. Hero works the site once the
+## walker has the companion in reach.
 func _tick_repair(delta: float) -> void:
-	_repair_timer = maxf(0.0, _repair_timer - delta)
 	var mob: Node3D = nearest_mob(get_attack_range())
 	var site: Building = BuildManager.next_blueprint() if mob == null else null
 	if site != null:
@@ -261,19 +259,21 @@ func _tick_repair(delta: float) -> void:
 		work_site(site, delta)
 		return
 	var target: Node3D = Repair.most_damaged(get_tree())
-	if mob != null or target == null or not ResourceManager.has(Repair.WOOD_ID, Repair.WOOD_PER_TAP):
+	# Wood is checked when choosing a building, not mid-repair: a repair
+	# that runs out of wood ends with Hero's wood popup.
+	var choosing: bool = target != _repairing
+	_repairing = null
+	if mob != null or target == null or (choosing and not ResourceManager.has(Repair.WOOD_ID, Repair.WOOD_PER_TAP)):
 		_tick_guard_base()
 		return
-	if _flat_distance(target.global_position) > REPAIR_REACH + _node_radius(target):
+	if not in_work_reach(target):
 		_walk_to(target.global_position)
 		return
 	_stop()
-	_work_site_this_frame(target)
-	_visual.face(target.global_position - global_position, delta)
-	if _repair_timer <= 0.0:
-		_repair_timer = REPAIR_TAP_SECONDS
-		if Repair.tap(target, self):
-			_build_beat.swing(_visual)
+	# Out of wood, the wood check above sends the companion to guard from
+	# the next frame.
+	if work_site(target, delta) == WorkReport.WORKING:
+		_repairing = target
 
 
 # --- Walking (nav paths and a stuck watchdog) -------------------------
