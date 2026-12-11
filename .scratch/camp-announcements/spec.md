@@ -117,6 +117,20 @@ For the player, nothing on screen changes, except that after a Continue mobs met
 - **Old saves.** A save from before this change has no met mobs; it loads as none met, so the first sighting of each kind after that Continue is introduced once more. That is acceptable.
 - **Built after hero work sites** so the readiness questions land on the cleaned-up player's hero.
 
+## Tickets
+
+In `issues/`. Start after the hero work sites spec (the user's order, Q10); only 06 truly depends on it.
+
+1. `01-announcements-seam-time-of-day.md`: the seam and the time-of-day banners (tracer bullet).
+2. `02-mob-arrivals-and-boss-bar.md`: first sightings as run state, mob banners, the boss bar. Blocked by 01.
+3. `03-story-cards.md`: story cards, their queue, barks asking Announcements. Blocked by 01.
+4. `04-banners-toasts-perk-pick.md`: the other banners and toasts, the restore hold, the perk pick. Blocked by 01.
+5. `05-hud-renderer-only.md`: HUD cleanup, tests off private fields, docs. Blocked by 02, 03, 04.
+6. `06-hero-ability-readiness.md`: the player's hero answers readiness. Blocked by hero work sites 03.
+
+02, 03 and 04 can run in parallel; they each add to Announcements, so expect small merge conflicts.
+
 ## Comments
 
 - **2026-12-10, grilling:** the user agreed: banners, story cards, toasts and the boss bar are announcements, while the perk pick stays a request and the vignette stays in the HUD (Q6); Announcements is an autoload with the HUD as its display and a test recorder as the second adapter (Q7); met mobs are run state (Q8); the player's hero answers ability readiness (Q9); Announcements owns queueing, yielding and the restore hold (Q14); tests assert on the recorder, the test-only methods go, and one HUD rendering check stays (Q15); the HUD reads heroes through the Party and the companion's task through a typed accessor (Q16); **Announcement** in the glossary (Q17); the perk pick routed through Announcements as a separate request (Q18). Delivery as two specs, hero work sites first (Q10).
+\n- **2026-12-11, to-tickets:** the user approved six tickets: the seam first, mobs, story cards and the rest in parallel, then the HUD cleanup; readiness after hero work sites 03.\n
