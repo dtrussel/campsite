@@ -199,6 +199,19 @@ two role scripts extend it and keep only what differs. Outside code talks
 to a hero through the Hero interface, never through a role's private
 fields.
 
+- **The shared frame** (hero-work-sites): Hero's `_physics_process`
+  runs the per-frame step for both roles. It ticks the attack cooldown
+  and health; a Down hero stops its hammer beat (`BuildBeat`, Hero's)
+  and does nothing else. Otherwise it asks the role for its own step
+  through one hook, `_role_step(delta)`, in which the role decides what
+  to do and moves its body however it moves it. A role working a site
+  (a blueprint or a building it repairs) marks it with
+  `_work_site_this_frame(site)`; if none was marked, Hero stops the
+  hammer beat. Hero then feeds the visual its speed and facing, and,
+  while gathering, faces the node and plays the node's own gather clip
+  (`gather_animation`: chop, pick or gather) at the role's gather speed
+  (`HeroDefinition.gather_speed(companion)`). `_role_step` is the only
+  per-frame thing a role defines.
 - **Health:** `take_damage(amount, source)`, `heal(amount)`, `is_down()`,
   `revive(hp)`, `max_hp` / `current_hp`, `is_invulnerable()`,
   `clear_invulnerability()` and `health_bar()`. Regen and the
@@ -270,23 +283,26 @@ fields.
   (`SpringChainModifier`), the face (`CharacterFace`), the idle fidgets
   (`CharacterFidgets`) and the hit-stop (`CharacterHitStop`); its own
   calls and test hooks stay on the visual.
-- **Role hooks** (the role overrides them): `_show_hurt`,
-  `_on_down_changed`, `_show_attack`, `_swing`, `_show_level_up`,
-  `_on_gather_started`, and for the look `_fight_target` (the player's
-  hero adds its attack command's target) and `_work_target` (both roles
-  add the building they build or repair).
+- **Role hooks** (the role overrides them): `_role_step` (the role's
+  part of the shared frame), `_show_hurt`, `_on_down_changed`,
+  `_show_attack`, `_swing`, `_show_level_up`, `_on_gather_started`, and
+  for the look `_fight_target` (the player's hero adds its attack
+  command's target). The look's work target is Hero's: the site marked
+  this frame, else the node being gathered.
 
 **The player's hero** (`player_controller.gd`) adds input, the pointer
 commands (`command_move/attack/gather/campfire/repair/build`,
 `stop_commands()`, `has_command()`, `is_building()`; the hit-stop,
 the wind-up and the x1.4 reach re-check are Hero's now), the build and repair
-ticks, auto-attack and the hero's actions (`try_place_torch()`,
+ticks, auto-attack scanning, and in its `_role_step` the acceleration,
+friction and play-area limit, and the hero's actions (`try_place_torch()`,
 `try_eat_berries()`, `try_use_bandage()`, `try_feed_lantern()`). When it
 is down, GameManager ends the run.
 
 **The companion** (`Companion`, `companion_controller.gd`) adds the task
-AI (`set_task(Companion.Task.…)`), the repair and build ticks with its own
-constants, the stuck watchdog and the quick sparkle hit. When it is down,
+AI (`set_task(Companion.Task.…)`, run from its `_role_step`), the repair
+and build ticks with its own constants, its nav walker with the stuck
+watchdog and the quick sparkle hit. When it is down,
 it revives at dawn. Its sparkle hit lands at the contact frame too.
 
 **Party** (`game/scripts/characters/party.gd`, static) answers who is who

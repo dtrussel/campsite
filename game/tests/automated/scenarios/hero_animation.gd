@@ -31,12 +31,16 @@ const LOOK_NEAR_DEGREES: float = 6.0
 const LOOK_OFF_DEGREES: float = 30.0
 ## Game seconds the look may take to ease round.
 const LOOK_SECONDS: float = 2.0
+## Game seconds an action clip may take to play out (its end runs on the
+## wall clock, which the smoke's time scale outpaces).
+const ACTION_END_SECONDS: float = 10.0
 
 
 func run() -> void:
 	await _run_contact_frame_scenario()
 	await _run_hit_stop_scenario()
 	await _run_look_at_scenario()
+	await _run_gather_clip_scenario()
 	await _run_fidget_scenario()
 	await _run_down_scenario()
 	await _run_spring_scenario()
@@ -585,6 +589,35 @@ func _run_look_at_scenario() -> void:
 		for hero in Party.heroes():
 			await _check_fight_look(hero, _label(hero))
 			await _check_gather_look(hero, _label(hero))
+
+
+## The gather clip: either kid, played or as the companion, plays the
+## node's own clip while it gathers: chopping a tree, picking a bush.
+func _run_gather_clip_scenario() -> void:
+	print("smoke: --- hero animation: gather clips ---")
+	await _start_fresh_run(_party(&"leo"))
+	var companion: Companion = Party.companion() as Companion
+	companion.set_task(Companion.Task.IDLE)
+	for hero in Party.heroes():
+		await _check_gather_clip(hero, _find_resource_node(&"wood"), &"chop")
+		await _check_gather_clip(hero, _find_resource_node(&"berries"), &"pick")
+
+
+## `hero` next to `node`, gathering it, plays `clip` (once the clip
+## before it has played out).
+func _check_gather_clip(hero: Hero, node: ResourceNode, clip: StringName) -> void:
+	var label: String = _label(hero)
+	var visual: CharacterVisual = hero.get_node("Visual") as CharacterVisual
+	_check(await _wait_until(func() -> bool: return visual.playing_action() == &"", ACTION_END_SECONDS),
+		"%s: no action playing before the gather" % label)
+	hero.global_position = node.global_position + Vector3(-1.4, 0, 0)
+	hero.velocity = Vector3.ZERO
+	await get_tree().physics_frame
+	_check(hero.start_gather(node), "%s: starts gathering %s" % [label, node.definition.id])
+	var playing: bool = await _wait_until(func() -> bool: return visual.playing_action() != &"", 1.0)
+	_check(playing and visual.playing_action() == clip,
+		"%s: gathering %s plays the %s clip (%s)" % [label, node.definition.id, clip, visual.playing_action()])
+	hero.cancel_gather()
 
 
 ## A mob 90 degrees to the hero's side: the head turns that way, up to

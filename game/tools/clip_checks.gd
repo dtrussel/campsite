@@ -34,8 +34,9 @@ const DURATION_SECONDS: float = 0.05
 ## its length (stride_problems).
 const STRIDE_SPEED_TOLERANCE: float = 0.01
 ## Each action is measured at the speed gameplay plays it as the
-## player's hero (HeroDefinition.action_play_speeds). The gather state is
-## the companion's; chop and pick are the player's gathers at a node.
+## player's hero (HeroDefinition.action_play_speeds). The generic gather
+## state is measured at the companion's gather speed; chop and pick, the
+## gathers at a node, at the player's.
 ## Each action's gameplay length (s, at its play speed): the stock
 ## clips' lengths, which new clips keep. The idle fidgets have none to
 ## keep; theirs are the lengths they were authored at.

@@ -68,9 +68,6 @@ var command_target: Node3D = null
 var _move_goal: Vector3 = Vector3.ZERO
 var _repath_timer: float = 0.0
 var _repair_timer: float = 0.0
-## The hammering rhythm on BUILD and REPAIR.
-var _build_beat: BuildBeat = BuildBeat.new()
-var _tool_busy: bool = false
 var _auto_scan_timer: float = 0.0
 ## The gather auto-attack interrupted, resumed once no mob is near.
 var _resume_node: ResourceNode = null
@@ -231,13 +228,10 @@ func _on_down_changed(down: bool) -> void:
 
 # --- Per-frame -----------------------------------------------------------
 
-func _physics_process(delta: float) -> void:
-	_tick_attack(delta)
-	_tick_health(delta)
-	if is_down():
-		_build_beat.stop(_visual)
-		return
-	_tool_busy = false
+## The player's step in Hero's shared frame: auto-attack scanning, the
+## keyboard or the pointer command, then acceleration, friction and the
+## play-area limit.
+func _role_step(delta: float) -> void:
 	_auto_scan_timer -= delta
 	if _auto_scan_timer <= 0.0:
 		_auto_scan_timer = AUTO_ATTACK_SCAN_SECONDS
@@ -253,16 +247,8 @@ func _physics_process(delta: float) -> void:
 		_resume_node = null
 		_auto_scan_timer = 1.0  # walking by hand: leave the mobs to the player
 		desired = Vector3(input_dir.x, 0.0, input_dir.y).normalized() * move_speed
-	elif is_gathering():
-		desired = Vector3.ZERO
-		var node: ResourceNode = gather_target()
-		_visual.face(node.global_position - global_position, delta)
-		if not _visual.is_in_action():
-			_visual.play_action(node.gather_animation, hero.gather_play_speed)
-	else:
+	elif not is_gathering():
 		desired = _tick_command(delta)
-	if not _tool_busy:
-		_build_beat.stop(_visual)
 
 	var rate: float = acceleration if desired.length() > 0.0 else friction
 	velocity.x = move_toward(velocity.x, desired.x, rate * delta)
@@ -271,11 +257,6 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	global_position.x = clampf(global_position.x, -play_area_half_extent, play_area_half_extent)
 	global_position.z = clampf(global_position.z, -play_area_half_extent, play_area_half_extent)
-
-	var planar_speed: float = Vector2(velocity.x, velocity.z).length()
-	_visual.set_locomotion(planar_speed)
-	if planar_speed > 0.2 and not _visual.is_in_action():
-		_visual.face(velocity, delta)
 
 
 ## Returns the desired velocity for the current command.
@@ -327,7 +308,7 @@ func _tick_command(delta: float) -> Vector3:
 				return Vector3.ZERO
 			if _flat_distance(command_target.global_position) <= REPAIR_REACH + _node_radius(command_target):
 				_visual.face(command_target.global_position - global_position, delta)
-				_tool_busy = true
+				_work_site_this_frame(command_target)
 				_repair_timer -= delta
 				if _repair_timer <= 0.0:
 					_repair_timer = Repair.TAP_SECONDS
@@ -344,7 +325,7 @@ func _tick_command(delta: float) -> Vector3:
 				_set_command(Command.NONE, null)
 				return Vector3.ZERO
 			if site.distance_to_footprint(global_position) <= BUILD_REACH:
-				_tool_busy = true
+				_work_site_this_frame(site)
 				if _build_beat.tick(delta, _visual, site):
 					_visual.face_instantly(site.global_position - global_position)
 				if site.add_build_progress(delta, self):
@@ -400,14 +381,6 @@ func is_attacking() -> bool:
 ## The attack command's target counts as fought, walking to it included.
 func _fight_target() -> Node3D:
 	if command == Command.ATTACK and _is_attackable(command_target):
-		return command_target
-	return super()
-
-
-## The site being built or repaired counts as worked on while the hero
-## hammers it (not while walking there).
-func _work_target() -> Node3D:
-	if _tool_busy and (command == Command.REPAIR or command == Command.BUILD) and is_instance_valid(command_target):
 		return command_target
 	return super()
 

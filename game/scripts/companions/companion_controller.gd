@@ -36,11 +36,6 @@ var current_task: int = Task.IDLE
 var _player: Node3D = null
 var _base_core: Node3D = null
 var _repair_timer: float = 0.0
-## The hammering rhythm while building or repairing.
-var _build_beat: BuildBeat = BuildBeat.new()
-var _tool_busy: bool = false
-## The building being built or repaired this frame (the look's work target).
-var _work_site: Node3D = null
 var move_speed: float = 4.8
 
 const BANDAGE_HEAL: int = 25
@@ -173,17 +168,11 @@ func get_task_name() -> String:
 	return "?"
 
 
-func _physics_process(delta: float) -> void:
+## The companion's step in Hero's shared frame: its task, walked with
+## its own walker.
+func _role_step(delta: float) -> void:
 	if definition == null:
 		return
-	_tick_attack(delta)
-	_tick_health(delta)
-	if is_down():
-		_build_beat.stop(_visual)
-		return
-	_tool_busy = false
-	_work_site = null
-
 	if _player == null or _base_core == null:
 		_refresh_world_refs()
 
@@ -198,17 +187,6 @@ func _physics_process(delta: float) -> void:
 			_tick_gather_nearest()
 		Task.REPAIR:
 			_tick_repair(delta)
-	if not _tool_busy:
-		_build_beat.stop(_visual)
-
-	var planar_speed: float = Vector2(velocity.x, velocity.z).length()
-	_visual.set_locomotion(planar_speed)
-	if planar_speed > 0.2 and not _visual.is_in_action():
-		_visual.face(velocity, delta)
-	elif is_gathering():
-		_visual.face(gather_target().global_position - global_position, delta)
-		if not _visual.is_in_action():
-			_visual.play_action(&"gather", hero.companion_gather_play_speed)
 
 
 func _tick_idle() -> void:
@@ -280,8 +258,7 @@ func _tick_repair(delta: float) -> void:
 			_walk_to(site.global_position)
 			return
 		_stop()
-		_tool_busy = true
-		_work_site = site
+		_work_site_this_frame(site)
 		if _build_beat.tick(delta, _visual, site):
 			_visual.face_instantly(site.global_position - global_position)
 		if site.add_build_progress(delta, self):
@@ -295,8 +272,7 @@ func _tick_repair(delta: float) -> void:
 		_walk_to(target.global_position)
 		return
 	_stop()
-	_tool_busy = true
-	_work_site = target
+	_work_site_this_frame(target)
 	_visual.face(target.global_position - global_position, delta)
 	if _repair_timer <= 0.0:
 		_repair_timer = REPAIR_TAP_SECONDS
@@ -374,13 +350,6 @@ func _show_attack(target: Node3D) -> void:
 ## The companion's quick hit: it lands at the contact frame, with a sparkle.
 func _swing(target: Node3D) -> void:
 	_land_swing(target, &"sparkle")
-
-
-## The building being built or repaired counts as worked on.
-func _work_target() -> Node3D:
-	if is_instance_valid(_work_site):
-		return _work_site
-	return super()
 
 
 # --- Progress (the role's part; see Hero) ----------------------------

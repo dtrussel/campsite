@@ -74,8 +74,8 @@ const WIND_UP_CAP_SECONDS: float = 0.1
 @export_group("Action speeds")
 ## How fast gameplay plays each action clip (x): the attack by role
 ## (the wind-up cap is checked at the slower one), the hit reaction, the
-## level-up cheer, and gathering (the player's chop or pick at a node,
-## the companion's gather). The clip checks read them (action_play_speeds).
+## level-up cheer, and gathering by role (the node's own clip: chop,
+## pick or gather). The clip checks read them (action_play_speeds).
 @export var attack_play_speed: float = 1.5
 @export var companion_attack_play_speed: float = 1.45
 @export var hit_play_speed: float = 1.4
@@ -100,14 +100,20 @@ func attack_speed(companion: bool) -> float:
 	return companion_attack_play_speed if companion else attack_play_speed
 
 
+## The gather clip's play speed in a role (the node's chop, pick or
+## gather alike).
+func gather_speed(companion: bool) -> float:
+	return companion_gather_play_speed if companion else gather_play_speed
+
+
 ## Logical state -> the speed gameplay plays it at, in a role: this
 ## hero's action speeds, the build beat's, and 1x for going down and
 ## getting up (play_final and unlock) and for the idle fidgets.
 func action_play_speeds(companion: bool = false) -> Dictionary:
 	var speeds: Dictionary = {
 		&"attack": attack_speed(companion), &"hit": hit_play_speed, &"death": 1.0, &"getup": 1.0,
-		&"cheer": cheer_play_speed, &"gather": companion_gather_play_speed, &"chop": gather_play_speed,
-		&"pick": gather_play_speed, &"tinker": BuildBeat.FETCH_SPEED, &"hammer": BuildBeat.HAMMER_SPEED,
+		&"cheer": cheer_play_speed, &"gather": companion_gather_play_speed, &"chop": gather_speed(companion),
+		&"pick": gather_speed(companion), &"tinker": BuildBeat.FETCH_SPEED, &"hammer": BuildBeat.HAMMER_SPEED,
 	}
 	for fidget in fidgets:
 		speeds[fidget] = 1.0

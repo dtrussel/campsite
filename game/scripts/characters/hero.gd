@@ -14,7 +14,8 @@ extends CharacterBody3D
 ## a role's private fields by name.
 ##
 ## The script is split into sections, one per part of the hero:
-## Health, Attack, Progress, Gathering with the shared queries, and Look.
+## the shared Frame, Health, Attack, Progress, Gathering with the shared
+## queries, and Look.
 
 ## HP changed (a hit, a heal, regen, a level-up or a revive).
 signal health_changed(current_hp: int, max_hp: int)
@@ -27,6 +28,72 @@ signal down_changed(is_down: bool)
 @export var stats: CharacterStatsDefinition
 
 @onready var _visual: CharacterVisual = $Visual
+
+
+# --- Frame ---------------------------------------------------------------
+# The per-frame step both roles share. Hero ticks the attack cooldown and
+# health; a Down hero stops its hammer beat and does nothing else.
+# Otherwise the role takes its own step through one hook (`_role_step`:
+# what it does this frame and how it moves its body), then Hero stops
+# the hammer beat if no site was worked, and feeds the visual its speed
+# and facing, and the gather facing and clip. `_role_step` is the only
+# per-frame thing a role defines.
+
+## Below this ground speed (m/s) the visual keeps its facing (or faces
+## the node being gathered) instead of turning to the motion.
+const FACE_MOTION_SPEED: float = 0.2
+
+## The hammering rhythm while a site is worked (BuildBeat).
+var _build_beat: BuildBeat = BuildBeat.new()
+## The site worked this frame (set by `_work_site_this_frame`), or null.
+var _worked_site: Node3D = null
+
+
+func _physics_process(delta: float) -> void:
+	_tick_attack(delta)
+	_tick_health(delta)
+	_worked_site = null
+	if _down:
+		_build_beat.stop(_visual)
+		return
+	_role_step(delta)
+	if _worked_site == null:
+		_build_beat.stop(_visual)
+	_feed_visual(delta)
+
+
+## Role hook: the role's own step this frame, while the hero is up. It
+## decides what the hero does and moves the body (move_and_slide) however
+## the role moves it.
+func _role_step(_delta: float) -> void:
+	pass
+
+
+## The role calls this in `_role_step` for the site (a blueprint or a
+## damaged building) it works this frame: the hammer beat keeps going,
+## and the head looks at the site.
+func _work_site_this_frame(site: Node3D) -> void:
+	_worked_site = site
+
+
+## The visual's locomotion speed and facing: toward the motion, or toward
+## the node being gathered, playing its own gather clip (chop, pick or
+## gather) at the role's gather speed.
+func _feed_visual(delta: float) -> void:
+	var planar_speed: float = Vector2(velocity.x, velocity.z).length()
+	_visual.set_locomotion(planar_speed)
+	if planar_speed > FACE_MOTION_SPEED and not _visual.is_in_action():
+		_visual.face(velocity, delta)
+	elif is_gathering():
+		var node: ResourceNode = gather_target()
+		_visual.face(node.global_position - global_position, delta)
+		if not _visual.is_in_action():
+			_visual.play_action(node.gather_animation, _gather_anim_speed())
+
+
+## The gather clip's play speed in this role (the hero's data).
+func _gather_anim_speed() -> float:
+	return hero.gather_speed(_is_companion_role()) if hero != null else 1.0
 
 
 # --- Health --------------------------------------------------------------
@@ -103,8 +170,8 @@ func revive(hp: int) -> void:
 	health_changed.emit(current_hp, max_hp)
 
 
-## The role calls this every physics frame: it runs the invulnerability
-## window and regen (none at night or while down).
+## The shared frame calls this every physics frame: it runs the
+## invulnerability window and regen (none at night or while down).
 func _tick_health(delta: float) -> void:
 	_invulnerable_remaining = maxf(0.0, _invulnerable_remaining - delta)
 	if _down or TimeManager.is_night() or current_hp >= max_hp:
@@ -415,8 +482,8 @@ func _read_attack_tuning() -> void:
 		attack_cooldown_seconds = hero.attack_cooldown
 
 
-## The role calls this every physics frame: it runs the attack cooldown
-## and the tool's night light.
+## The shared frame calls this every physics frame: it runs the attack
+## cooldown and the tool's night light.
 func _tick_attack(delta: float) -> void:
 	_attack_cooldown_remaining = maxf(0.0, _attack_cooldown_remaining - delta)
 	_update_tool_light()
@@ -746,7 +813,9 @@ func _fight_target() -> Node3D:
 	return null
 
 
-## What the hero is working on, or null: the node it gathers. The roles
-## add the building they build or repair.
+## What the hero is working on, or null: the site it worked this frame
+## (a blueprint or a building it repairs), else the node it gathers.
 func _work_target() -> Node3D:
+	if is_instance_valid(_worked_site):
+		return _worked_site
 	return gather_target()
