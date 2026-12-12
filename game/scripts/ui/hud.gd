@@ -66,7 +66,6 @@ var _banner_sub_plate: PanelContainer = null
 ## picker is open, so "NIGHT N!" never sits on the picker's heading.
 var _banner_alpha: float = 0.0
 var _pickers_open: int = 0
-var _met_mobs: Dictionary = {}
 var _build_label: Label = null
 
 var _hero_portrait: HudWidgets.Portrait = null
@@ -85,7 +84,6 @@ var _boss_bar: HudWidgets.StatBar = null
 var _reach_bar: HudWidgets.StatBar = null
 var _boss: BossController = null
 var _story_card: StoryCard = null
-var _story_queue: Array = []
 var _perk_host: Control = null
 var _toast_stack: VBoxContainer = null
 var _lantern_dial: HudWidgets.LanternDial = null
@@ -123,10 +121,6 @@ func _ready() -> void:
 	ProgressionManager.xp_gained.connect(func(character: Node, _a: int, _s: StringName) -> void: _refresh_progress(character))
 	ProgressionManager.level_up.connect(_on_level_up)
 	TimeManager.sunset_warning.connect(_on_sunset_warning)
-	var spawner: Node = get_tree().get_first_node_in_group("mob_spawner")
-	if spawner != null and spawner.has_signal("mob_spawned"):
-		spawner.mob_spawned.connect(_on_mob_spawned)
-	GameManager.dawn_beat_played.connect(_on_dawn_beat_played)
 	_hook_world.call_deferred()
 	_refresh_tray()
 	Announcements.register_display(self)
@@ -476,28 +470,29 @@ func _build_boss_bar(root: Control) -> void:
 	_reach_bar.visible = false
 
 
-func _show_boss(boss: BossController) -> void:
+## Display (Announcements): the boss bar goes up for `boss` and follows
+## its health; the banner drops below it.
+func show_boss_bar(boss: BossController) -> void:
 	_boss = boss
 	_boss_plate.visible = true
 	_boss_bar.set_values(boss.current_hp, boss.max_hp())
 	_set_banner_y(_BANNER_Y_BOSS)
 	boss.health_changed.connect(func(hp: int, max_hp: int) -> void: _boss_bar.set_values(hp, max_hp))
 	boss.phase_changed.connect(_on_boss_phase.bind(boss))
-	boss.calmed.connect(func(_b: Node3D) -> void:
-		_boss_plate.visible = false
-		_set_banner_y(_BANNER_Y)
-		show_banner("It let the moon go!", UiKit.COLOR_MOON.lightened(0.4)))
 
 
-func boss_bar_visible() -> bool:
-	return _boss_plate.visible
+## Display (Announcements): the boss bar comes down.
+func hide_boss_bar() -> void:
+	_boss_plate.visible = false
+	_reach_bar.visible = false
+	_set_banner_y(_BANNER_Y)
 
 
+## The reach bar while it holds the lantern, and a pulse when it
+## summons: the phase banners come from Announcements.
 func _on_boss_phase(phase: int, boss: BossController) -> void:
 	_reach_bar.visible = boss.is_draining()
-	if boss.is_draining():
-		show_banner("It wants the lantern!", UiKit.COLOR_MOON.lightened(0.4))
-	elif phase == BossController.Phase.SUMMONING:
+	if phase == BossController.Phase.SUMMONING and not boss.is_draining():
 		_pulse_vignette(Color(0.45, 0.2, 0.7, 0.6))
 
 
@@ -516,29 +511,22 @@ func _build_story_host(root: Control) -> void:
 	_anchor(_story_host, Control.PRESET_TOP_LEFT, Vector2(12, 176))
 	root.add_child(_story_host)
 	GameManager.run_ended.connect(func(_won: bool, _reason: String) -> void:
-		_story_queue.clear()
-		_met_mobs.clear()
 		if story_card() != null:
 			story_card().dismiss())
 
 
-## Shows a story card (dawn talk, first shard). A card that is still
-## talking is never cut short: the new one waits for it
-## and null is returned.
-func show_story(beat: StoryBeat, hint: String = "") -> StoryCard:
-	if beat == null:
-		return null
+## Draws the story card Announcements hands it (dawn talk, first shard)
+## and calls `on_dismissed` once the player has closed it. Announcements
+## decides when a card shows; one still fading out makes way at once.
+func show_story(beat: StoryBeat, hint: String, on_dismissed: Callable) -> void:
 	var open: StoryCard = story_card()
-	if open != null and not open.is_closing():
-		_story_queue.append([beat, hint])
-		return null
 	if open != null:
 		open.queue_free()
 	_story_card = StoryCard.make(beat, RunSession.config.hero_id, hint)
-	_story_card.dismissed.connect(_show_queued_story, CONNECT_DEFERRED)
+	if on_dismissed.is_valid():
+		_story_card.dismissed.connect(on_dismissed, CONNECT_DEFERRED)
 	_story_host.add_child(_story_card)
 	PlaytestLog.write("story_card id=%s" % beat.id)
-	return _story_card
 
 
 ## Toasts stack down the right edge under the resource tray: away from
@@ -607,19 +595,8 @@ func _on_perk_picker_closed(perk: PerkDefinition, on_picked: Callable) -> void:
 	on_picked.call(perk)
 
 
-func _show_queued_story() -> void:
-	if not _story_queue.is_empty() and GameManager.is_playing():
-		var next: Array = _story_queue.pop_front()
-		show_story(next[0] as StoryBeat, String(next[1]))
-
-
 func story_card() -> StoryCard:
 	return _story_card if _story_card != null and is_instance_valid(_story_card) else null
-
-
-func _lantern_hint() -> String:
-	var lantern: MoonLantern = MoonLantern.find(get_tree())
-	return lantern.hint_text() if lantern != null else ""
 
 
 func _plate(padding_y: int, padding_x: int = -1) -> PanelContainer:
@@ -816,10 +793,6 @@ func show_banner(text: String, color: Color = UiKit.COLOR_GOLD_LIGHT, subtitle: 
 	_banner_tween.tween_method(_set_banner_alpha, 1.0, 0.0, 0.6)
 
 
-func banner_subtitle() -> String:
-	return _banner_sub.text
-
-
 func _set_banner_alpha(alpha: float) -> void:
 	_banner_alpha = alpha
 	var shown: float = 0.0 if _pickers_open > 0 else alpha
@@ -827,11 +800,8 @@ func _set_banner_alpha(alpha: float) -> void:
 	_banner_sub_plate.modulate.a = shown
 
 
-func _on_resource_changed(id: StringName, _value: int, delta: int) -> void:
+func _on_resource_changed(_id: StringName, _value: int, _delta: int) -> void:
 	_refresh_tray()
-	# The first Glow Shard of a run: what the shards are (story layer 1).
-	if id == &"glow_shards" and delta > 0 and int(GameManager.stats.get(&"shards", 0)) == 0 and GameManager.is_playing():
-		show_story(StoryLibrary.first(&"shard", RunSession.config.chapter), _lantern_hint())
 
 
 func _on_build_mode_entered(definition: BuildingDefinition) -> void:
@@ -911,47 +881,9 @@ func _pulse_vignette(color: Color) -> void:
 		tween.tween_property(_vignette, "modulate:a", 0.0, 0.9).set_trans(Tween.TRANS_SINE)
 
 
-## A heavy mob gets its own warning: kids should run to their fences.
-## The first of a kind in a run also says what it is.
-func _on_mob_spawned(mob: Node3D, definition: MobDefinition) -> void:
-	if definition == null:
-		return
-	var about: String = ""
-	if not _met_mobs.has(definition.id):
-		_met_mobs[definition.id] = true
-		about = definition.description
-	if definition.is_boss and mob is BossController:
-		_show_boss(mob as BossController)
-		show_banner("%s rises!" % definition.display_name, UiKit.COLOR_MOON.lightened(0.4), about)
-	elif definition.prefers_buildings:
-		show_banner("%s!" % definition.display_name, Color(0.6, 0.9, 0.35), about)
-	elif definition.steals_resources:
-		show_banner("%s!" % definition.display_name, Color(0.85, 0.55, 1.0), about)
-		mob.stole.connect(func(_m: Node3D, item: StringName, amount: int) -> void:
-			show_banner("Thief! -%d %s" % [amount, _item_name(item)], Color(1.0, 0.55, 0.5)))
-		mob.escaped.connect(func(_m: Node3D, item: StringName, amount: int) -> void:
-			show_banner("It got away with %d %s!" % [amount, _item_name(item)], Color(1.0, 0.55, 0.5)))
-	elif about != "":
-		# Imps come right after the "Night" banner: let that one read first.
-		var name_text: String = "%s!" % definition.display_name
-		get_tree().create_timer(2.5, false).timeout.connect(func() -> void:
-			if GameManager.is_playing():
-				show_banner(name_text, UiKit.COLOR_MOON.lightened(0.4), about))
-
-
-func _item_name(id: StringName) -> String:
-	var definition: ResourceDefinition = ResourceManager.get_definition(id)
-	return definition.display_name if definition != null else String(id)
-
-
 ## The lantern's banners come from Announcements; the chime is the HUD's.
 func _on_lantern_stage(_stage: int, _max_stage: int) -> void:
 	AudioManager.play_sfx(&"level_up")
-
-
-## The run's dawn picked this beat and found its notes; the HUD shows it.
-func _on_dawn_beat_played(beat: StoryBeat) -> void:
-	show_story(beat, _lantern_hint())
 
 
 func _on_task_button(task: int) -> void:

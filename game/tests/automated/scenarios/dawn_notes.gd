@@ -34,13 +34,14 @@ func _check_note_with_hud() -> void:
 	await _start_fresh_run()
 	await _skip_to_dawn(1)
 	var hud: Node = get_tree().get_first_node_in_group("hud")
-	var first: StoryCard = hud.call("story_card") as StoryCard if hud != null else null
+	var first: StoryCard = _story_card_shown()
 	if first != null:
 		first.dismiss()  # so the night 2 card is not queued behind it
 	await _skip_to_dawn(2)
 	var beat: StoryBeat = StoryLibrary.first(&"dawn", 1, 2)
-	var card: StoryCard = hud.call("story_card") as StoryCard if hud != null else null
-	_check(card != null and beat != null and card.lines() == beat.lines_for(RunSession.config.hero_id), "the night 2 dawn card shows on the HUD")
+	await get_tree().process_frame  # the next card opens deferred
+	var card: StoryCard = _story_card_shown()
+	_check(hud != null and card != null and beat != null and card.lines() == beat.lines_for(RunSession.config.hero_id), "the night 2 dawn card shows on the HUD")
 	_check(note != null and finds.count(note.id) == 1, "the dawn note's page is found once (%s)" % [finds])
 	Profile.page_found.disconnect(on_found)
 	await _close_main()

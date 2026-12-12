@@ -122,21 +122,25 @@ A display is any object with `show_banner(text, color, subtitle)`,
 request, not an announcement: it answers with the chosen perk. A
 display may also have `close_perk_pick()`, which closes an open pick
 without a card. Two adapters satisfy it: the HUD (`show_banner`,
-`show_toast` and the perk pick so far), and `AnnouncementRecorder`
+`show_story`, `show_toast`, `show_boss_bar`, `hide_boss_bar` and the
+perk pick), and `AnnouncementRecorder`
 (`game/scripts/core/announcement_recorder.gd`), which the smoke tests
 register in the HUD's place; it records what it was handed, in order,
 and answers a perk pick at once with the first card (or, with
 `hold_perk_picks`, keeps it open until the test answers it).
 
 `Announcements` owns the time-of-day banners (the day, sunset, night
-and dawn) and the progress banners: the player's hero's "Level up!"
+and dawn), the story cards, and the mob arrivals and boss bar (below),
+and the progress banners: the player's hero's "Level up!"
 (held back while `RunSession.is_restoring()`), the Moon Lantern's
 glow stages, the first torch crafted, the companion going down and a
 day chest appearing. It hands the toasts too: a badge earned, a
 journal page found in a chest, and a hero taking a perk, which
-`PerkManager` raises with `Announcements.toast(text, icon)`.
+`PerkManager` raises with `Announcements.toast(text, icon)`. The HUD
+keeps the sunset vignette pulse and the lantern chime, which are
+feedback, not announcements.
 
-The perk pick goes through `Announcements.pick_perk(cards,
+**The perk pick.** It goes through `Announcements.pick_perk(cards,
 auto_pick_seconds, on_picked)`: `PerkManager` asks for it and takes the
 card it answers with; with no display, or `auto_pick_seconds <= 0`, the
 first card is taken at once. No banner is handed while a pick is open
@@ -144,9 +148,17 @@ first card is taken at once. No banner is handed while a pick is open
 The HUD draws the pick with its `PerkPicker` and hides a banner already
 up under it.
 
-The HUD still raises its mob banners, story cards and the boss bar
-itself, and keeps the sunset vignette pulse and the lantern chime,
-which are feedback, not announcements.
+**Story cards.** `Announcements` opens the first Glow Shard's card the
+first time a run gains a shard (from the resource events; a continued
+run that already picked one up gets no card) and each dawn beat's card,
+both with the Moon Lantern's hint. A card still talking is never cut
+short: the next waits in `Announcements`' queue and opens once the
+display reports the open card dismissed. The queue is dropped when the
+run ends or a new one starts, and kept (not dropped) while no display is
+registered. `Announcements.is_story_open()` answers whether a card is
+open; the bark director asks it, and checks the story book itself. The
+HUD keeps no story queue: it draws the card it is handed, replacing one
+still fading out, and reports the dismissal.
 
 ### Minimal stubs first
 
@@ -594,6 +606,7 @@ The saving systems, and what each saves:
 | `ProgressionManager` | each hero's `"xp"` |
 | `PerkManager` | each hero's `"perks"`; the reset zeroes the perk clock and reshuffles the deal |
 | `CraftingManager` | nothing; the reset clears the craft in progress |
+| `Announcements` | `"met_mobs"`: the mob kinds met this run (their ids), so a Continue does not introduce them again; an old save without it loads as none met |
 | `BaseCore` (the campfire) | `"campfire"`: HP and hearth |
 | `BuildingSaves` | `"buildings"`: each building or blueprint's type, place, HP, construction progress and paid cost (`Building.save_entry` / `Building.rebuild`) |
 | `TorchSaves` | `"torches"`: the Ember Heart torches still burning, with their dawns left and radius (`Torch.save_entry` / `Torch.rebuild`) |
@@ -696,9 +709,10 @@ up) loads each system in it:
 2. `ResourceManager`;
 3. `ProgressionManager` (it replays the level-ups quietly);
 4. `PerkManager`, then `CraftingManager`;
-5. the world: the campfire, the buildings and blueprints, the torches,
+5. `Announcements` (the mob kinds met), before any mob arrives;
+6. the world: the campfire, the buildings and blueprints, the torches,
    the Moon Lantern;
-6. the heroes: the player's hero, then the companion.
+7. the heroes: the player's hero, then the companion.
 
 Then the clock starts at the morning after the saved day, and
 `restore_finished` follows once the scene's `run_started` has gone out.
