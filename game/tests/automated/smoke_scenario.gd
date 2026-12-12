@@ -225,6 +225,25 @@ func _wait_until(condition: Callable, game_seconds: float) -> bool:
 	return true
 
 
+## Whether `root` holds a label reading `text` that is on screen: in the
+## tree, visible, and drawn at more than half opacity.
+func _label_on_screen(root: Node, text: String) -> bool:
+	if root == null:
+		return false
+	for node in root.find_children("*", "Label", true, false):
+		var label: Label = node as Label
+		if label.text != text or not label.is_visible_in_tree():
+			continue
+		var alpha: float = 1.0
+		var item: Node = label
+		while item is CanvasItem:
+			alpha *= (item as CanvasItem).modulate.a * (item as CanvasItem).self_modulate.a
+			item = item.get_parent()
+		if alpha > 0.5:
+			return true
+	return false
+
+
 func _check(condition: bool, label: String) -> void:
 	if condition:
 		print("smoke: ok   - " + label)

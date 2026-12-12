@@ -88,7 +88,7 @@ Each autoload is a single small node script registered in
 | `ResourceManager`    | Tracks resource inventory; validates costs; adds/removes.   |
 | `BuildManager`       | Handles build mode, placement validation, blueprint spawn and completion. |
 | `ProgressionManager` | Handles XP totals and level-up rules.                       |
-| `PerkManager`        | Perk cards: deals cards on level-up, opens the picker, answers perk hooks. |
+| `PerkManager`        | Perk cards: deals cards on level-up, asks `Announcements` for the pick, answers perk hooks. |
 | `SaveManager`        | The save file only: path, version, JSON read and write, parse checks, delete. |
 | `RunSession`         | One run's lifecycle: start, continue, reset, the dawn autosave, `restore_finished` (see H). |
 | `Profile`            | Keeps a player's progress across runs, earns Camp Badges and announces them with `badge_earned` (see "Profile" and "Camp Badges" under H). |
@@ -119,16 +119,34 @@ A display is any object with `show_banner(text, color, subtitle)`,
 `show_story(beat, hint, on_dismissed)`, `show_toast(text, icon, color)`,
 `show_boss_bar(boss)`, `hide_boss_bar()` and
 `pick_perk(cards, auto_pick_seconds, on_picked)`. The perk pick is a
-request, not an announcement: it answers with the chosen perk. Two
-adapters satisfy it: the HUD (only `show_banner` is wired so far), and `AnnouncementRecorder`
+request, not an announcement: it answers with the chosen perk. A
+display may also have `close_perk_pick()`, which closes an open pick
+without a card. Two adapters satisfy it: the HUD (`show_banner`,
+`show_toast` and the perk pick so far), and `AnnouncementRecorder`
 (`game/scripts/core/announcement_recorder.gd`), which the smoke tests
 register in the HUD's place; it records what it was handed, in order,
-and answers a perk pick at once with the first card.
+and answers a perk pick at once with the first card (or, with
+`hold_perk_picks`, keeps it open until the test answers it).
 
-So far `Announcements` owns the time-of-day banners (the day, sunset,
-night and dawn). The HUD still raises its other banners, story cards,
-toasts and the boss bar itself, and keeps the sunset vignette pulse,
-which is visual feedback, not an announcement.
+`Announcements` owns the time-of-day banners (the day, sunset, night
+and dawn) and the progress banners: the player's hero's "Level up!"
+(held back while `RunSession.is_restoring()`), the Moon Lantern's
+glow stages, the first torch crafted, the companion going down and a
+day chest appearing. It hands the toasts too: a badge earned, a
+journal page found in a chest, and a hero taking a perk, which
+`PerkManager` raises with `Announcements.toast(text, icon)`.
+
+The perk pick goes through `Announcements.pick_perk(cards,
+auto_pick_seconds, on_picked)`: `PerkManager` asks for it and takes the
+card it answers with; with no display, or `auto_pick_seconds <= 0`, the
+first card is taken at once. No banner is handed while a pick is open
+(`is_picking_perk()`), and `close_perk_pick()` ends one without a card.
+The HUD draws the pick with its `PerkPicker` and hides a banner already
+up under it.
+
+The HUD still raises its mob banners, story cards and the boss bar
+itself, and keeps the sunset vignette pulse and the lantern chime,
+which are feedback, not announcements.
 
 ### Minimal stubs first
 
@@ -784,7 +802,7 @@ the heroes won with and the roster.
 The profile is the one place a badge is earned: it builds the facts in
 `record_stat` and `record_run_end`, keeps earned badges as
 `badges.<id>`, logs `badge_earned id=<id>` and emits
-`Profile.badge_earned(badge)` once per badge. The HUD toasts it; the end
+`Profile.badge_earned(badge)` once per badge. `Announcements` toasts it; the end
 screen lists the badges the run earned, since the win badges come after
 the run has ended and the paused HUD sits under the end screen. Totals
 (`totals.<stat>`) and the heroes won with (`heroes.won.<id>`) are the
@@ -811,8 +829,8 @@ state, so Delete profile resets it and a run never saves it.
   (`RunConfig.DAY_CHEST_CHANCE`, 50%, else 0), and the run save keeps
   it with the config, so Continue never rolls again; on that day
   `DayChest.place` (`game/scripts/world/day_chest.gd`) puts it beside a
-  lane at the map edge and `GameManager.day_chest_placed` tells the HUD,
-  which shows the banner and toasts the page on `DayChest.opened`. It reuses the Storage Crate model
+  lane at the map edge and `GameManager.day_chest_placed` tells
+  `Announcements`, which hands the banner and toasts the page on `DayChest.opened`. It reuses the Storage Crate model
   until there's art.
 - **The scrapbook:** `Scrapbook` (`game/scripts/ui/scrapbook.gd`,
   `scenes/ui/Scrapbook.tscn`), an overlay the title adds over itself;

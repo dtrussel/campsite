@@ -6,13 +6,19 @@ extends RefCounted
 ## The smoke tests' display for Announcements, in the HUD's place: it
 ## draws nothing and records what it was handed, in order. A story card
 ## stays open until the test calls dismiss_story(); a perk pick is
-## answered at once with the first card.
+## answered at once with the first card, unless hold_perk_picks is set:
+## then it stays open until the test calls answer_perk_pick().
 
 ## Everything handed, in order: dictionaries with a "kind" (&"banner",
 ## &"story", &"toast", &"boss_bar") and that kind's fields.
 var handed: Array[Dictionary] = []
 
+## Keeps a perk pick open instead of answering it at once.
+var hold_perk_picks: bool = false
+
 var _on_story_dismissed: Callable = Callable()
+var _held_cards: Array[PerkDefinition] = []
+var _on_perk_picked: Callable = Callable()
 
 
 func show_banner(text: String, color: Color, subtitle: String) -> void:
@@ -38,7 +44,30 @@ func hide_boss_bar() -> void:
 
 func pick_perk(cards: Array[PerkDefinition], _auto_pick_seconds: float, on_picked: Callable) -> void:
 	handed.append({"kind": &"perk_pick", "cards": cards})
+	if hold_perk_picks:
+		_held_cards = cards
+		_on_perk_picked = on_picked
+		return
 	on_picked.call(cards[0] if not cards.is_empty() else null)
+
+
+## Closes the pick held open without a card, as the HUD's picker does
+## when the run ends.
+func close_perk_pick() -> void:
+	_answer(null)
+
+
+## Answers the pick held open with card `index`, as the player would.
+func answer_perk_pick(index: int) -> void:
+	_answer(_held_cards[index] if index >= 0 and index < _held_cards.size() else null)
+
+
+func _answer(perk: PerkDefinition) -> void:
+	var callback: Callable = _on_perk_picked
+	_on_perk_picked = Callable()
+	_held_cards = []
+	if callback.is_valid():
+		callback.call(perk)
 
 
 ## Closes the story card last handed, as the player would.

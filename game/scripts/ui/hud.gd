@@ -127,9 +127,6 @@ func _ready() -> void:
 	if spawner != null and spawner.has_signal("mob_spawned"):
 		spawner.mob_spawned.connect(_on_mob_spawned)
 	GameManager.dawn_beat_played.connect(_on_dawn_beat_played)
-	CraftingManager.crafted.connect(_on_crafted)
-	Profile.badge_earned.connect(_on_badge_earned)
-	GameManager.day_chest_placed.connect(_on_day_chest_placed)
 	_hook_world.call_deferred()
 	_refresh_tray()
 	Announcements.register_display(self)
@@ -555,19 +552,6 @@ func _build_toast_stack(root: Control) -> void:
 	root.add_child(_toast_stack)
 
 
-func _on_badge_earned(badge: BadgeDefinition) -> void:
-	show_toast("Badge earned: %s!" % badge.display_name, badge.icon)
-
-
-func _on_day_chest_placed(chest: Node3D) -> void:
-	show_banner("A chest by the trees!", UiKit.COLOR_MOON.lightened(0.4), "Find it before night")
-	(chest as DayChest).opened.connect(_on_day_chest_opened)
-
-
-func _on_day_chest_opened(page: JournalPage) -> void:
-	show_toast("Mum's journal: %s!" % page.title, "crate", UiKit.COLOR_MOON.lightened(0.5))
-
-
 ## Shows a toast under the tray; the newest goes at the bottom. With
 ## more than _TOAST_MAX up, the oldest fades early.
 func show_toast(text: String, icon: String = "", color: Color = UiKit.COLOR_GOLD_LIGHT, seconds: float = HudToast.SECONDS) -> HudToast:
@@ -598,26 +582,29 @@ func _build_perk_host(root: Control) -> void:
 	root.add_child(_perk_host)
 
 
-## Opens the level-up card picker (perk cards). PerkManager calls this
-## and takes the card the picker closes with.
-func show_perk_picker(cards: Array[PerkDefinition], auto_pick_seconds: float) -> PerkPicker:
+## The display's perk pick: opens the level-up card picker (perk cards)
+## and answers `on_picked` with the card it closes with (null when it
+## closes without one). A banner already up hides under it.
+func pick_perk(cards: Array[PerkDefinition], auto_pick_seconds: float, on_picked: Callable) -> void:
 	var picker: PerkPicker = PerkPicker.make(cards, auto_pick_seconds)
 	_pickers_open += 1
-	picker.closed.connect(_on_perk_picker_closed, CONNECT_ONE_SHOT)
+	picker.closed.connect(_on_perk_picker_closed.bind(on_picked), CONNECT_ONE_SHOT)
 	_perk_host.add_child(picker)
 	_set_banner_alpha(_banner_alpha)
-	return picker
 
 
-func _on_perk_picker_closed(_perk: PerkDefinition) -> void:
+## Closes the open picker without a card.
+func close_perk_pick() -> void:
+	for child in _perk_host.get_children():
+		if child is PerkPicker and not (child as PerkPicker).is_closing():
+			(child as PerkPicker).dismiss()
+
+
+func _on_perk_picker_closed(perk: PerkDefinition, on_picked: Callable) -> void:
 	_pickers_open = maxi(0, _pickers_open - 1)
 	if _banner_plate != null and is_instance_valid(_banner_plate):
 		_set_banner_alpha(_banner_alpha)
-
-
-## True while the centre banner is hidden under an open perk picker.
-func is_banner_hidden() -> bool:
-	return _pickers_open > 0
+	on_picked.call(perk)
 
 
 func _show_queued_story() -> void:
@@ -677,7 +664,7 @@ func _hook_world() -> void:
 		_refresh_progress(_player)
 	if _companion != null:
 		_companion.health_changed.connect(func(hp: int, max_hp: int) -> void: _sibling_hp.set_values(hp, max_hp))
-		(_companion as Hero).down_changed.connect(_on_companion_down_changed)
+		(_companion as Hero).down_changed.connect(func(_down: bool) -> void: _refresh_sibling())
 		_sibling_hp.set_values(_companion.current_hp, _companion.max_hp)
 		_refresh_sibling()
 	var lantern: MoonLantern = MoonLantern.find(get_tree())
@@ -883,12 +870,10 @@ func _refresh_build_label(definition: BuildingDefinition) -> void:
 	_build_row.add_child(HudWidgets.Glyph.new("mouse_right", Color(1.0, 0.4, 0.35), 30))
 
 
-func _on_level_up(character: Node, new_level: int) -> void:
+func _on_level_up(character: Node, _new_level: int) -> void:
 	_refresh_progress(character)
 	if character == _companion:
 		_refresh_sibling()
-	elif character == _player and not RunSession.is_restoring():
-		show_banner("Level up!", Color(1.0, 0.86, 0.45))
 
 
 ## The sunset banner comes from Announcements; the vignette is the HUD's.
@@ -955,28 +940,14 @@ func _item_name(id: StringName) -> String:
 	return definition.display_name if definition != null else String(id)
 
 
-func _on_lantern_stage(stage: int, max_stage: int) -> void:
-	if stage >= max_stage:
-		show_banner("The Moon Lantern shines!", UiKit.COLOR_MOON.lightened(0.4))
-	elif stage > 0:
-		show_banner("The lantern glows brighter!", UiKit.COLOR_MOON.lightened(0.4))
+## The lantern's banners come from Announcements; the chime is the HUD's.
+func _on_lantern_stage(_stage: int, _max_stage: int) -> void:
 	AudioManager.play_sfx(&"level_up")
 
 
 ## The run's dawn picked this beat and found its notes; the HUD shows it.
 func _on_dawn_beat_played(beat: StoryBeat) -> void:
 	show_story(beat, _lantern_hint())
-
-
-func _on_crafted(recipe: CraftingRecipe, _crafter: Node) -> void:
-	if recipe.output_id == &"torch":
-		show_banner("Torch!  Q", Color(1, 0.75, 0.35))
-
-
-func _on_companion_down_changed(is_down: bool) -> void:
-	if is_down:
-		show_banner("Ouch!", Color(1, 0.6, 0.45))
-	_refresh_sibling()
 
 
 func _on_task_button(task: int) -> void:

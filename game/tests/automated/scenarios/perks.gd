@@ -34,7 +34,7 @@ func _run_perk_picker_scenario() -> void:
 			PerkManager.rng.seed = deal_seed
 			break
 	ProgressionManager.award_xp(player, ProgressionManager.get_xp_to_next_level(player), &"test")
-	var picker: PerkPicker = PerkManager.picker()
+	var picker: PerkPicker = PerkPicker.find(get_tree())
 	_check(ProgressionManager.get_level(player) == 2 and picker != null, "reaching level 2 opens the perk picker")
 	if picker == null:
 		return
@@ -85,7 +85,7 @@ func _run_perk_picker_scenario() -> void:
 
 	# Nobody picks: the first card is taken after the timeout.
 	ProgressionManager.award_xp(player, ProgressionManager.get_xp_to_next_level(player), &"test")
-	picker = PerkManager.picker()
+	picker = PerkPicker.find(get_tree())
 	_check(picker != null, "the next level-up opens the picker")
 	if picker == null:
 		return
@@ -335,29 +335,26 @@ func _run_sibling_perks_scenario() -> void:
 			_check_cheer_up(who, Party.other(who))
 
 
-## The centre banner ("NIGHT N!") hides while the perk
-## picker is open, so it never sits on the picker's heading, and comes
-## back once a card is taken.
+## The HUD draws the perk picker over the centre banner: a banner
+## already up ("NIGHT N!") hides while the picker is open, so it never
+## sits on the picker's heading, and comes back once a card is taken.
 func _run_perk_banner_scenario() -> void:
 	print("smoke: --- perk banner scenario ---")
 	await _start_fresh_run(_config(5.0))
 	var player: Node = get_tree().get_first_node_in_group("player")
 	var hud: Node = get_tree().get_first_node_in_group("hud")
-	var plate: Control = hud.get("_banner_plate") as Control
 	hud.show_banner("Night 9!")
 	# Polled: a fixed wait can end in a long frame before the fade-in steps.
-	var shown: Callable = func() -> bool: return plate.modulate.a > 0.9
-	_check(await _wait_until(shown, 1.0), "the night banner shows (alpha %.2f)" % plate.modulate.a)
+	var shown: Callable = func() -> bool: return _label_on_screen(hud, "NIGHT 9!") or _label_on_screen(hud, "LEVEL UP!")
+	_check(await _wait_until(shown, 1.0), "the night banner shows")
 	ProgressionManager.award_xp(player, ProgressionManager.get_xp_to_next_level(player), &"test")
-	var picker: PerkPicker = PerkManager.picker()
-	_check(picker != null and is_zero_approx(plate.modulate.a) and hud.is_banner_hidden(),
-		"the banner hides while the perk picker is open")
+	var picker: PerkPicker = PerkPicker.find(get_tree())
+	_check(picker != null and not shown.call(), "the banner hides while the perk picker is open")
 	if picker == null:
 		return
 	picker.pick(0)
 	# The level-up restarted the banner (its own fade-in) under the picker.
-	_check(await _wait_until(shown, 1.0) and not hud.is_banner_hidden(),
-		"the banner comes back once a card is taken (alpha %.2f)" % plate.modulate.a)
+	_check(await _wait_until(shown, 1.0), "the banner comes back once a card is taken")
 
 
 ## The companion never draws a player-only

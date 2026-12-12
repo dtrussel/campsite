@@ -232,7 +232,7 @@ func _check_hero_level_up(who: Hero) -> void:
 	var seen: Array = []  # [level, max_hp] at each `leveled`
 	var reacted: Array = []  # max_hp when the perk manager reacted
 	var on_leveled: Callable = func(level: int) -> void: seen.append([level, who.max_hp])
-	var on_picker: Callable = func(character: Node, _picker: PerkPicker) -> void:
+	var on_picker: Callable = func(character: Node, _cards: Array[PerkDefinition]) -> void:
 		if character == who:
 			reacted.append(who.max_hp)
 	var on_taken: Callable = func(character: Node, _perk: PerkDefinition) -> void:
