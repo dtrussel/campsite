@@ -306,10 +306,12 @@ func _run_continue_scenario() -> void:
 
 	# A 7-night run.
 	await _start_fresh_run(_run_of(RunConfig.for_chapter(2)))
-	var hud: Node = get_tree().get_first_node_in_group("hud")
-	if hud == null:
-		hud = _main.get_node_or_null("HUD")
-	_check(hud != null and (hud.get("_moons") as Array).size() == 7, "7-night run shows 7 moons")
+	var moons: int = 0
+	if _hud() != null:
+		for node in _hud().find_children("*", "Control", true, false):
+			if node is HudWidgets.Glyph and (node as HudWidgets.Glyph).kind in ["moon", "moon_empty"]:
+				moons += 1
+	_check(moons == 7, "7-night run shows 7 moons (%d)" % moons)
 	var spawner: Node = get_tree().get_first_node_in_group("mob_spawner")
 	_check(spawner.get_wave_size(7) == 19 and spawner.get_heavy_count(7) == 6, "night 7: 19 imps and 6 beasts")
 

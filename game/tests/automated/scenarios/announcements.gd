@@ -6,7 +6,7 @@ extends "res://tests/automated/smoke_scenario.gd"
 
 func run() -> void:
 	await _check_time_of_day_banners()
-	await _check_hud_draws_a_banner()
+	await _check_hud_draws_what_it_is_handed()
 	await _check_first_sightings()
 	await _check_imp_after_night()
 	await _check_imp_dropped_when_run_ends()
@@ -32,33 +32,41 @@ func _check_time_of_day_banners() -> void:
 	await _close_main()
 
 
-## The real HUD, as the camp's display, draws a banner it is handed.
-func _check_hud_draws_a_banner() -> void:
+## The real HUD, as the camp's display, draws what it is handed: a
+## banner on the ribbon, a story card down the left and a toast on the
+## right under the tray, clear of the other two. The toast then fades
+## and frees itself.
+func _check_hud_draws_what_it_is_handed() -> void:
 	await _start_fresh_run()
-	var hud: Node = get_tree().get_first_node_in_group("hud")
+	var hud: Node = _hud()
 	_check(hud != null, "the camp opens with a HUD")
-	TimeManager.skip_phase()
-	var shown: bool = await _wait_until(func() -> bool: return _shown_label(hud, "BACK TO THE FIRE!"), 2.0)
-	_check(shown, "the HUD shows the sunset banner Announcements hands it")
-	await _close_main()
-
-
-## Whether `hud` holds a label reading `text` that is visible on screen.
-func _shown_label(hud: Node, text: String) -> bool:
 	if hud == null:
-		return false
-	for node in hud.find_children("*", "Label", true, false):
-		var label: Label = node as Label
-		if label.text != text or not label.is_visible_in_tree():
-			continue
-		var alpha: float = 1.0
-		var item: Node = label
-		while item is CanvasItem:
-			alpha *= (item as CanvasItem).modulate.a * (item as CanvasItem).self_modulate.a
-			item = item.get_parent()
-		if alpha > 0.5:
-			return true
-	return false
+		await _close_main()
+		return
+	var beat: StoryBeat = StoryLibrary.first(&"dawn", 1, 1)
+	hud.call(&"show_banner", "Night 9!", Announcements.COLOR_NIGHT, "What a night")
+	hud.call(&"show_story", beat, "", Callable())
+	hud.call(&"show_toast", "Badge earned: Night Owl!", "", UiKit.COLOR_GOLD_LIGHT)
+	# Polled: a fixed wait can end in a long frame before the fade-in steps.
+	_check(await _wait_until(func() -> bool: return _label_on_screen(hud, "NIGHT 9!") and _label_on_screen(hud, "What a night"), 2.0),
+		"the HUD shows the banner it is handed, with its subtitle")
+	var card: StoryCard = _story_card_shown()
+	_check(card != null and hud.is_ancestor_of(card) and card.lines() == beat.lines_for(RunSession.config.hero_id),
+		"the HUD shows the story card it is handed")
+	var toasts: Array[HudToast] = _toasts_shown()
+	_check(toasts.size() == 1 and toasts[0].text() == "Badge earned: Night Owl!" and hud.is_ancestor_of(toasts[0]),
+		"the HUD shows the toast it is handed")
+	if card != null and toasts.size() == 1:
+		await get_tree().process_frame
+		var toast_rect: Rect2 = toasts[0].get_global_rect()
+		var banner_rect: Rect2 = _label_shown(hud, "NIGHT 9!").get_parent().get_global_rect()
+		_check(not toast_rect.intersects(banner_rect) and not toast_rect.intersects(card.get_global_rect())
+			and toast_rect.end.x <= 1280.0 and toast_rect.position.y > 60.0,
+			"the toast sits on the right under the tray, clear of the banner and story card (%s)" % toast_rect)
+	# The toast fades by itself, in real time.
+	await get_tree().create_timer(HudToast.POP_SECONDS + HudToast.SECONDS + HudToast.FADE_SECONDS + 0.3, true, false, true).timeout
+	_check(_toasts_shown().is_empty() and hud.find_children("*", "HudToast", true, false).is_empty(), "the toast fades and frees itself")
+	await _close_main()
 
 
 # --- Mob arrivals and the boss bar ---

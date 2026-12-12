@@ -129,24 +129,42 @@ register in the HUD's place; it records what it was handed, in order,
 and answers a perk pick at once with the first card (or, with
 `hold_perk_picks`, keeps it open until the test answers it).
 
-`Announcements` owns the time-of-day banners (the day, sunset, night
-and dawn), the story cards, and the mob arrivals and boss bar (below),
-and the progress banners: the player's hero's "Level up!"
-(held back while `RunSession.is_restoring()`), the Moon Lantern's
-glow stages, the first torch crafted, the companion going down and a
-day chest appearing. It hands the toasts too: a badge earned, a
-journal page found in a chest, and a hero taking a perk, which
-`PerkManager` raises with `Announcements.toast(text, icon)`. The HUD
-keeps the sunset vignette pulse and the lantern chime, which are
-feedback, not announcements.
+**The rules it owns.** Every rule about what is announced and when
+lives in `Announcements`, and the display applies none of them:
+
+- **Time of day:** the day, sunset, night and dawn banners.
+- **Mob arrivals:** it connects to each `MobSpawner` as it enters the
+  tree. A building-breaker, a thief and the boss each get their own
+  banner and colour; a thief's theft and escape say what it took. The
+  first mob of a kind in a run is introduced with its description as
+  the subtitle (a **first sighting**); a plain first sighting (an imp)
+  waits `FIRST_SIGHTING_DELAY` (2.5 s) so the "Night" banner reads
+  first, and is dropped if the run has ended by then.
+- **The boss:** its rise shows the boss bar (`show_boss_bar(boss)`) with
+  its banner, its reach for the lantern has its own banner, and its
+  calming hides the bar with another.
+- **Progress:** the player's hero's "Level up!" (held back while
+  `RunSession.is_restoring()`), the Moon Lantern's glow stages, the
+  first torch crafted, the companion going down and a day chest
+  appearing.
+- **Toasts:** a badge earned, a journal page found in a chest, and a
+  hero taking a perk, which `PerkManager` raises with
+  `Announcements.toast(text, icon)`.
+- **Pacing:** no banner is handed while a perk pick is open.
+
+**Its run state.** `Announcements` is a saving system: it saves, loads
+and resets the mob kinds met this run (`"met_mobs"`, see "Saving
+systems"), so a Continue does not introduce them again and a new run
+does. The story-card queue, the first Glow Shard card still being due
+and the open perk pick are run state too, but are not saved: the queue
+is dropped when a run ends or starts, and the shard card's due is read
+from the run's stats when a run starts.
 
 **The perk pick.** It goes through `Announcements.pick_perk(cards,
 auto_pick_seconds, on_picked)`: `PerkManager` asks for it and takes the
 card it answers with; with no display, or `auto_pick_seconds <= 0`, the
 first card is taken at once. No banner is handed while a pick is open
 (`is_picking_perk()`), and `close_perk_pick()` ends one without a card.
-The HUD draws the pick with its `PerkPicker` and hides a banner already
-up under it.
 
 **Story cards.** `Announcements` opens the first Glow Shard's card the
 first time a run gains a shard (from the resource events; a continued
@@ -156,9 +174,33 @@ short: the next waits in `Announcements`' queue and opens once the
 display reports the open card dismissed. The queue is dropped when the
 run ends or a new one starts, and kept (not dropped) while no display is
 registered. `Announcements.is_story_open()` answers whether a card is
-open; the bark director asks it, and checks the story book itself. The
-HUD keeps no story queue: it draws the card it is handed, replacing one
-still fading out, and reports the dismissal.
+open; the bark director asks it, and checks the story book itself.
+
+### The HUD: the display
+
+The HUD (`game/scripts/ui/hud.gd`) only draws. As the display it lays
+out and animates what `Announcements` hands it: the banner on its
+ribbon (dropped below the boss bar while that is up, and hidden under
+an open perk picker), the story card down the left edge (replacing one
+still fading out, reporting the dismissal, and closing it when the run
+ends), the toasts down the right edge, the boss bar following the
+boss's health and lantern reach, and the `PerkPicker`. It holds no rule
+about what is worth showing, and no module looks it up to announce:
+they go through `Announcements`.
+
+The rest of the HUD reads the camp for display: it finds both heroes
+through `Party` (portraits, health, XP), reads the companion's task
+with `Companion.get_task()`, lights the torch, eat and bandage slots
+from the player's hero's `can_place_torch()`, `can_eat()` and
+`can_bandage()`, and draws the resource tray, the day dial, the lantern
+dial and build mode's hints. It keeps the sunset vignette pulse, the
+boss's summoning pulse and the lantern chime, which are feedback, not
+announcements.
+
+Tests do not reach into the HUD: rules are checked at `Announcements`
+through the recorder, and one smoke check (`announcements.gd`) hands
+the real HUD a banner, a story card and a toast and finds them on
+screen.
 
 ### Minimal stubs first
 

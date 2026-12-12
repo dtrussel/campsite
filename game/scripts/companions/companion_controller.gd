@@ -118,6 +118,11 @@ func _on_dawn_started(_day_number: int) -> void:
 		Fx.burst(&"heal", global_position)
 
 
+## The task the companion is on now (a Task).
+func get_task() -> int:
+	return current_task
+
+
 func set_task(task: int) -> void:
 	if task == current_task:
 		return

@@ -79,7 +79,7 @@ func _run_old_save_scenario() -> void:
 		and PerkManager.perks_of(player) == [&"ember_heart"], "Leo's XP, sturdy stick and Ember Heart come back")
 	_check(ProgressionManager.get_xp(companion) == int(data["sibling"]["xp"]) and not companion.has_signature
 		and PerkManager.perks_of(companion) == [&"quick_hands"]
-		and int(companion.get("current_task")) == int(data["sibling"]["task"]), "Nela's XP, Quick Hands and task come back")
+		and (companion as Companion).get_task() == int(data["sibling"]["task"]), "Nela's XP, Quick Hands and task come back")
 	_check(not PerkManager.is_picking(), "no card is owed, so no picker opens")
 	var stats_match: bool = true
 	for key in (data["stats"] as Dictionary).keys():

@@ -137,14 +137,14 @@ func _ready() -> void:
 	hud.call("show_story", StoryLibrary.first(&"dawn", 1, 1), MoonLantern.find(get_tree()).hint_text(), Callable())
 	await _settle(1.5)
 	_shot("03b_dawn_card")
-	var card: StoryCard = hud.call("story_card")
+	var card: StoryCard = _story_card(hud)
 	if card != null:
 		card.dismiss()
 	# A Chapter 2 dawn card with one of Mum's notes, and a
 	# creature's first banner saying what it is.
 	await _settle(0.8)
 	hud.call("show_story", StoryLibrary.first(&"dawn", 2, 2), "", Callable())
-	card = hud.call("story_card")
+	card = _story_card(hud)
 	await _settle(1.5)
 	_shot("03b2_dawn_note")
 	if card != null:
@@ -313,8 +313,8 @@ func _ready() -> void:
 	var lantern: MoonLantern = MoonLantern.find(get_tree())
 	lantern.restore(6)
 	var spot: Vector3 = player.global_position
-	if hud.call("story_card") != null:
-		hud.call("story_card").dismiss()
+	if _story_card(hud) != null:
+		_story_card(hud).dismiss()
 	player.global_position = lantern.global_position + Vector3(2.2, 0, 0.8)
 	await _settle(2.0)
 	_shot("06b_moon_lantern")
@@ -496,4 +496,12 @@ func _recipe(id: StringName) -> CraftingRecipe:
 	for recipe in CraftingManager.get_recipes():
 		if recipe.id == id:
 			return recipe
+	return null
+
+
+## The story card the HUD is drawing, or null.
+func _story_card(hud: Node) -> StoryCard:
+	for node in hud.find_children("*", "StoryCard", true, false):
+		if not (node as StoryCard).is_closing():
+			return node as StoryCard
 	return null

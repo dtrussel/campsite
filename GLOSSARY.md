@@ -27,7 +27,7 @@ The words this project uses for its own concepts. Use them in code, tickets and 
 
 ## On screen
 
-- **Announcement:** a message shown to the player about the run: a banner, a story card, a toast or the boss bar. The Announcements module decides when and whether one shows (first sightings, queueing, holding back during a restore); the HUD only draws it.
+- **Announcement:** a message shown to the player about the run: a banner, a story card, a toast or the boss bar. The Announcements module decides when and whether one shows (first sightings, queueing story cards, holding back during a restore or under a perk pick) and hands it to the display; the HUD is that display and only draws it. *Not* the perk pick, which is a request that answers with a perk, nor feedback such as the sunset vignette.
 
 ## Across runs
 

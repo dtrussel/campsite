@@ -228,8 +228,13 @@ func _wait_until(condition: Callable, game_seconds: float) -> bool:
 ## Whether `root` holds a label reading `text` that is on screen: in the
 ## tree, visible, and drawn at more than half opacity.
 func _label_on_screen(root: Node, text: String) -> bool:
+	return _label_shown(root, text) != null
+
+
+## The label under `root` reading `text` that is on screen, or null.
+func _label_shown(root: Node, text: String) -> Label:
 	if root == null:
-		return false
+		return null
 	for node in root.find_children("*", "Label", true, false):
 		var label: Label = node as Label
 		if label.text != text or not label.is_visible_in_tree():
@@ -240,8 +245,8 @@ func _label_on_screen(root: Node, text: String) -> bool:
 			alpha *= (item as CanvasItem).modulate.a * (item as CanvasItem).self_modulate.a
 			item = item.get_parent()
 		if alpha > 0.5:
-			return true
-	return false
+			return label
+	return null
 
 
 func _check(condition: bool, label: String) -> void:
@@ -264,4 +269,33 @@ func _story_card_shown() -> StoryCard:
 	for node in _main.find_children("*", "StoryCard", true, false):
 		if not (node as StoryCard).is_closing():
 			return node as StoryCard
+	return null
+
+
+## The camp's HUD (the display Announcements hands things to), or null.
+func _hud() -> Node:
+	return _main.get_node_or_null("HUD") if _main != null else null
+
+
+## The toasts on screen in the camp, oldest first (not the ones fading
+## out), found in the scene, not through the HUD.
+func _toasts_shown() -> Array[HudToast]:
+	var out: Array[HudToast] = []
+	if _main == null:
+		return out
+	for node in _main.find_children("*", "HudToast", true, false):
+		if not (node as HudToast).is_closing():
+			out.append(node as HudToast)
+	return out
+
+
+## The HUD's ability slot bound to `key` ("SP", "E", "Q", "R", ...),
+## found among the HUD's controls, or null.
+func _slot_for_key(key: String) -> HudWidgets.AbilitySlot:
+	var hud: Node = _hud()
+	if hud == null:
+		return null
+	for node in hud.find_children("*", "Control", true, false):
+		if node is HudWidgets.AbilitySlot and (node as HudWidgets.AbilitySlot).key_text == key:
+			return node as HudWidgets.AbilitySlot
 	return null

@@ -26,14 +26,3 @@ func _run_eat_slot_scenario() -> void:
 	ResourceManager.add(&"berries", 1)
 	_check(await _wait_until(func() -> bool: return slot.enabled, 1.0) and slot.count_text == "2",
 		"the eat slot lights with two berries, and shows them")
-
-
-## The HUD's ability slot bound to `key`, found among the HUD's controls.
-func _slot_for_key(key: String) -> HudWidgets.AbilitySlot:
-	var hud: Node = _main.get_node_or_null("HUD")
-	if hud == null:
-		return null
-	for node in hud.find_children("*", "Control", true, false):
-		if node is HudWidgets.AbilitySlot and (node as HudWidgets.AbilitySlot).key_text == key:
-			return node as HudWidgets.AbilitySlot
-	return null

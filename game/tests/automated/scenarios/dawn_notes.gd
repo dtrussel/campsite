@@ -14,11 +14,11 @@ func _check_note_without_hud() -> void:
 	print("smoke: --- dawn notes scenario ---")
 	var note: JournalPage = Journal.page_for_note("dawn.c1.n2.note")
 	await _start_fresh_run()
-	var hud: Node = get_tree().get_first_node_in_group("hud")
+	var hud: Node = _hud()
 	_check(hud != null, "the camp opens with a HUD")
 	if hud != null:
 		hud.free()
-	_check(get_tree().get_first_node_in_group("hud") == null, "the HUD is gone from the scene")
+	_check(_hud() == null, "the HUD is gone from the scene")
 	await _skip_to_dawn(2)
 	_check(note != null and Journal.is_found(note.id), "with no HUD, the night 2 dawn finds its note as a journal page")
 	await _close_main()
@@ -33,7 +33,7 @@ func _check_note_with_hud() -> void:
 	Profile.page_found.connect(on_found)
 	await _start_fresh_run()
 	await _skip_to_dawn(1)
-	var hud: Node = get_tree().get_first_node_in_group("hud")
+	var hud: Node = _hud()
 	var first: StoryCard = _story_card_shown()
 	if first != null:
 		first.dismiss()  # so the night 2 card is not queued behind it

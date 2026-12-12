@@ -20,15 +20,15 @@ extends CanvasLayer
 ##   right, under the tray - toasts (HudToast): short notes such as the
 ##                   companion's perk card, clear of the banner and the
 ##                   story card; the perk picker covers them
-## Everything is signal-driven except the clock, cooldown and imp count,
-## which tick in _process. Names and portraits come from the party
-## (RunSession.config.hero / companion).
+## The HUD only draws. It is the Announcements display: the banners,
+## story cards, toasts, boss bar and perk pick it shows are handed to it
+## by Announcements, which decides what is worth showing and when.
+## Everything else is signal-driven except the clock, cooldown and imp
+## count, which tick in _process. Names and portraits come from the
+## party (RunSession.config.hero / companion); the heroes themselves
+## from Party.
 
 const _BANNER_SECONDS: float = 3.5
-const _PHASE_COLOR_DAY: Color = Color(1, 0.95, 0.8)
-const _PHASE_COLOR_SUNSET: Color = Color(1, 0.6, 0.45)
-const _PHASE_COLOR_NIGHT: Color = Color(0.75, 0.65, 1.0)
-const _PHASE_COLOR_DAWN: Color = Color(1, 0.88, 0.65)
 
 const _TOP_WIDTH: float = 330.0
 const _DIAL_SIZE: float = 58.0
@@ -46,8 +46,8 @@ var _vignette: TextureRect = null
 const _TRAY_ITEMS: Array[StringName] = [&"wood", &"stone", &"berries", &"clay", &"scrap", &"glow_shards", &"torch", &"snack"]
 const _ICON_DIR: String = "res://assets/icons/"
 
-var _player: Node = null
-var _companion: Node = null
+var _player: Hero = null
+var _companion: Companion = null
 var _base_core: Node = null
 
 var _clock: HudWidgets.DayClock = null
@@ -92,7 +92,6 @@ var _tray_rows: Dictionary = {}    # StringName -> Control
 
 
 func _ready() -> void:
-	add_to_group("hud")
 	var root: Control = Control.new()
 	root.theme = UiKit.theme()
 	UiKit.full_rect(root)
@@ -511,15 +510,15 @@ func _build_story_host(root: Control) -> void:
 	_anchor(_story_host, Control.PRESET_TOP_LEFT, Vector2(12, 176))
 	root.add_child(_story_host)
 	GameManager.run_ended.connect(func(_won: bool, _reason: String) -> void:
-		if story_card() != null:
-			story_card().dismiss())
+		if _open_story_card() != null:
+			_open_story_card().dismiss())
 
 
 ## Draws the story card Announcements hands it (dawn talk, first shard)
 ## and calls `on_dismissed` once the player has closed it. Announcements
 ## decides when a card shows; one still fading out makes way at once.
 func show_story(beat: StoryBeat, hint: String, on_dismissed: Callable) -> void:
-	var open: StoryCard = story_card()
+	var open: StoryCard = _open_story_card()
 	if open != null:
 		open.queue_free()
 	_story_card = StoryCard.make(beat, RunSession.config.hero_id, hint)
@@ -540,12 +539,12 @@ func _build_toast_stack(root: Control) -> void:
 	root.add_child(_toast_stack)
 
 
-## Shows a toast under the tray; the newest goes at the bottom. With
+## Display (Announcements): shows a toast under the tray; the newest goes at the bottom. With
 ## more than _TOAST_MAX up, the oldest fades early.
 func show_toast(text: String, icon: String = "", color: Color = UiKit.COLOR_GOLD_LIGHT, seconds: float = HudToast.SECONDS) -> HudToast:
 	var toast: HudToast = HudToast.make(text, icon, color, seconds)
 	_toast_stack.add_child(toast)
-	var open: Array[HudToast] = toasts()
+	var open: Array[HudToast] = _toasts()
 	if open.size() > _TOAST_MAX:
 		open[0].dismiss()
 	PlaytestLog.write("toast text=%s" % text)
@@ -553,7 +552,7 @@ func show_toast(text: String, icon: String = "", color: Color = UiKit.COLOR_GOLD
 
 
 ## The toasts up now, oldest first (not the ones fading out).
-func toasts() -> Array[HudToast]:
+func _toasts() -> Array[HudToast]:
 	var out: Array[HudToast] = []
 	for child in _toast_stack.get_children():
 		if child is HudToast and not (child as HudToast).is_closing():
@@ -595,7 +594,7 @@ func _on_perk_picker_closed(perk: PerkDefinition, on_picked: Callable) -> void:
 	on_picked.call(perk)
 
 
-func story_card() -> StoryCard:
+func _open_story_card() -> StoryCard:
 	return _story_card if _story_card != null and is_instance_valid(_story_card) else null
 
 
@@ -632,8 +631,8 @@ func _icon(name: String) -> Texture2D:
 # --- Wiring ----------------------------------------------------------------
 
 func _hook_world() -> void:
-	_player = get_tree().get_first_node_in_group("player")
-	_companion = get_tree().get_first_node_in_group("companions")
+	_player = Party.player_hero()
+	_companion = Party.companion() as Companion
 	_base_core = get_tree().get_first_node_in_group("base_core")
 	if _player != null:
 		_player.health_changed.connect(func(hp: int, max_hp: int) -> void: _hero_hp.set_values(hp, max_hp))
@@ -641,7 +640,7 @@ func _hook_world() -> void:
 		_refresh_progress(_player)
 	if _companion != null:
 		_companion.health_changed.connect(func(hp: int, max_hp: int) -> void: _sibling_hp.set_values(hp, max_hp))
-		(_companion as Hero).down_changed.connect(func(_down: bool) -> void: _refresh_sibling())
+		_companion.down_changed.connect(func(_down: bool) -> void: _refresh_sibling())
 		_sibling_hp.set_values(_companion.current_hp, _companion.max_hp)
 		_refresh_sibling()
 	var lantern: MoonLantern = MoonLantern.find(get_tree())
@@ -677,9 +676,8 @@ func _process(_delta: float) -> void:
 func _refresh_slots() -> void:
 	if _player == null or not is_instance_valid(_player):
 		return
-	var cooldown: float = (_player as Hero).get_attack_cooldown_ratio() if _player is Hero else 0.0
-	(_slots[&"attack"] as HudWidgets.AbilitySlot).set_state(true, "", cooldown)
-	(_slots[&"attack"] as HudWidgets.AbilitySlot).pips = (_player as Hero).tool_tier if _player is Hero else 0
+	(_slots[&"attack"] as HudWidgets.AbilitySlot).set_state(true, "", _player.get_attack_cooldown_ratio())
+	(_slots[&"attack"] as HudWidgets.AbilitySlot).pips = _player.tool_tier
 	(_slots[&"gather"] as HudWidgets.AbilitySlot).set_state(true)
 	# The torch, eat and bandage slots light when the player's hero says
 	# the action works now; they show the stash's counts.
@@ -744,8 +742,8 @@ func _refresh_progress(character: Node) -> void:
 func _refresh_sibling() -> void:
 	if _companion == null or not is_instance_valid(_companion):
 		return
-	var knocked: bool = _companion is Hero and (_companion as Hero).is_down()
-	var task: int = int(_companion.get("current_task"))
+	var knocked: bool = _companion.is_down()
+	var task: int = _companion.get_task()
 	for i in range(_task_buttons.size()):
 		(_task_buttons[i] as Button).set_pressed_no_signal(i == task)
 		(_task_buttons[i] as Button).modulate = Color(0.5, 0.5, 0.55) if knocked else Color.WHITE
@@ -759,14 +757,6 @@ func _refresh_campfire() -> void:
 	_campfire_bar.set_values(_base_core.current_hp, _base_core.max_hp)
 
 
-func _phase_color(phase: int) -> Color:
-	match phase:
-		TimeManager.Phase.SUNSET: return _PHASE_COLOR_SUNSET
-		TimeManager.Phase.NIGHT: return _PHASE_COLOR_NIGHT
-		TimeManager.Phase.DAWN: return _PHASE_COLOR_DAWN
-	return _PHASE_COLOR_DAY
-
-
 func _phase_duration(phase: int) -> float:
 	match phase:
 		TimeManager.Phase.SUNSET: return TimeManager.sunset_seconds
@@ -777,6 +767,8 @@ func _phase_duration(phase: int) -> float:
 
 # --- Events --------------------------------------------------------------------
 
+## Display (Announcements): shows `text` on the banner ribbon, with
+## `subtitle` on a plate under it, then fades it.
 func show_banner(text: String, color: Color = UiKit.COLOR_GOLD_LIGHT, subtitle: String = "") -> void:
 	_banner.text = text.to_upper()
 	_banner.add_theme_color_override("font_color", color)

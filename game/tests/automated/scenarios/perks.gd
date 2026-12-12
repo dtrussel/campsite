@@ -202,12 +202,7 @@ func _run_shared_perks_scenario() -> void:
 		"Builder's Knack: %d Wood is enough for a fence" % (full_wood - 1))
 	_check(BuildManager.enter_build_mode(fence), "build mode with the fence")
 	await get_tree().process_frame
-	var hud: Node = get_tree().get_first_node_in_group("hud")
-	var shown: Array[String] = []
-	for row in (hud.get("_build_row") as Node).get_children():
-		if row is HBoxContainer and not row.is_queued_for_deletion():
-			for label in row.find_children("*", "Label", true, false):
-				shown.append((label as Label).text)
+	var shown: Array[String] = _build_hint_costs()
 	_check(shown == ["%d" % (full_wood - 1)], "Builder's Knack: the build menu shows %s Wood" % ", ".join(shown))
 	BuildManager.set("_is_valid", true)
 	var blueprints_before: int = get_tree().get_nodes_in_group(Building.BLUEPRINT_GROUP).size()
@@ -226,7 +221,6 @@ func _run_shared_perks_scenario() -> void:
 func _run_companion_perks_scenario() -> void:
 	print("smoke: --- companion perks scenario ---")
 	await _start_fresh_run(_config(5.0, 6))  # the player's level-up would open a picker
-	var hud: Node = get_tree().get_first_node_in_group("hud")
 	var companion: Node = get_tree().get_first_node_in_group("companions")
 	var hero: HeroDefinition = companion.get("hero") as HeroDefinition
 	ProgressionManager.award_xp(companion, ProgressionManager.get_xp_to_next_level(companion), &"test")
@@ -236,18 +230,9 @@ func _run_companion_perks_scenario() -> void:
 	if taken.is_empty():
 		return
 	var perk: PerkDefinition = PerkManager.get_definition(taken[0])
-	var toasts: Array = hud.call("toasts")
+	var toasts: Array[HudToast] = _toasts_shown()
 	var line: String = "%s took %s!" % [hero.display_name, perk.display_name]
-	_check(toasts.size() == 1 and (toasts[0] as HudToast).text() == line, "a toast says \"%s\"" % line)
-	await get_tree().process_frame
-	await get_tree().process_frame
-	if not toasts.is_empty():
-		var toast_rect: Rect2 = (toasts[0] as HudToast).get_global_rect()
-		var banner_rect: Rect2 = (hud.get("_banner_plate") as Control).get_global_rect()
-		var story_rect: Rect2 = (hud.get("_story_host") as Control).get_global_rect().grow_individual(0, 0, 430, 300)
-		_check(not toast_rect.intersects(banner_rect) and not toast_rect.intersects(story_rect)
-			and toast_rect.end.x <= 1280.0 and toast_rect.position.y > 60.0,
-			"the toast sits on the right under the tray, clear of the banner and story card (%s)" % toast_rect)
+	_check(toasts.size() == 1 and toasts[0].text() == line, "a toast says \"%s\"" % line)
 
 	# Same pool rules as the picker: its own hero's cards, no repeats
 	# unless the card stacks, nothing once the pool is used up.
@@ -269,19 +254,14 @@ func _run_companion_perks_scenario() -> void:
 	var player: Node = get_tree().get_first_node_in_group("player")
 	_check(PerkManager.perks_of(player).is_empty(), "the companion's cards are not the player's")
 
-	# The toast fades by itself, in real time.
-	await get_tree().create_timer(HudToast.POP_SECONDS + HudToast.SECONDS + HudToast.FADE_SECONDS + 0.3, true, false, true).timeout
-	_check((hud.call("toasts") as Array).is_empty() and (hud.get("_toast_stack") as Node).get_child_count() == 0, "the toast fades and frees itself")
-
 	# Level-ups replayed from a save take no card and show no toast.
 	await _start_fresh_run()
 	companion = get_tree().get_first_node_in_group("companions")
 	var stats: CharacterStatsDefinition = ProgressionManager.get_stats(companion)
 	await _continue_with_xp(Party.COMPANION, stats.xp_threshold_for_level(3))
-	hud = get_tree().get_first_node_in_group("hud")
 	companion = get_tree().get_first_node_in_group("companions")
 	_check(ProgressionManager.get_level(companion) == 3 and PerkManager.perks_of(companion).is_empty()
-		and (hud.call("toasts") as Array).is_empty(), "a companion level-up while restoring a save takes no card")
+		and _toasts_shown().is_empty(), "a companion level-up while restoring a save takes no card")
 
 
 ## Each hero is dealt their own cards and never the other
@@ -342,8 +322,8 @@ func _run_perk_banner_scenario() -> void:
 	print("smoke: --- perk banner scenario ---")
 	await _start_fresh_run(_config(5.0))
 	var player: Node = get_tree().get_first_node_in_group("player")
-	var hud: Node = get_tree().get_first_node_in_group("hud")
-	hud.show_banner("Night 9!")
+	var hud: Node = _hud()
+	hud.call(&"show_banner", "Night 9!", Announcements.COLOR_NIGHT, "")
 	# Polled: a fixed wait can end in a long frame before the fade-in steps.
 	var shown: Callable = func() -> bool: return _label_on_screen(hud, "NIGHT 9!") or _label_on_screen(hud, "LEVEL UP!")
 	_check(await _wait_until(shown, 1.0), "the night banner shows")
@@ -638,3 +618,20 @@ func _check_cheer_up(hero: Node3D, other: Node3D) -> void:
 	other.set("current_hp", int(other.get("max_hp")))
 	PerkManager.restore(hero, [])
 	PerkManager.restore(other, [])
+
+
+## The cost counts the build hint shows now, in order: the labels of its
+## cost rows, found in the HUD's build hint plate.
+func _build_hint_costs() -> Array[String]:
+	var shown: Array[String] = []
+	var hud: Node = _hud()
+	if hud == null:
+		return shown
+	for plate in hud.find_children("*", "PanelContainer", true, false):
+		if not plate.get_meta(&"is_build_plate", false):
+			continue
+		for row in plate.get_child(0).get_children():
+			if row is HBoxContainer and not row.is_queued_for_deletion():
+				for label in row.find_children("*", "Label", true, false):
+					shown.append((label as Label).text)
+	return shown

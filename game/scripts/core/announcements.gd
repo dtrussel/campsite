@@ -21,8 +21,8 @@ extends Node
 ##             on_picked: Callable) -> void
 ##       calls on_picked with the chosen perk (or the auto-pick)
 ##
-## So far the time-of-day banners, the progress banners and toasts, the
-## story cards, the mob arrivals and the boss bar go through here.
+## Every banner, story card, toast and the boss bar the run shows goes
+## through here; the display only draws them.
 ##
 ## The perk pick is not an announcement but a request: pick_perk()
 ## hands it to the display and answers with the chosen perk. No banner
@@ -49,8 +49,9 @@ func _ready() -> void:
 	TimeManager.dawn_started.connect(func(_day_number: int) -> void:
 		_banner("Good morning!", COLOR_DAWN))
 	_hook_progress()
-	get_tree().node_added.connect(_on_node_added)
 	_connect_story_cards()
+	# The spawners, the lantern and the heroes come and go with the camp.
+	get_tree().node_added.connect(_on_node_added)
 
 
 ## Makes `display` the one announcements are handed to, in place of any
@@ -88,8 +89,6 @@ func _hook_progress() -> void:
 	Profile.badge_earned.connect(func(badge: BadgeDefinition) -> void:
 		toast("Badge earned: %s!" % badge.display_name, badge.icon))
 	GameManager.day_chest_placed.connect(_on_day_chest_placed)
-	# The lantern and the heroes come and go with the camp.
-	get_tree().node_added.connect(_on_node_added_for_progress)
 
 
 ## Hands a toast to the display: a short note such as a badge earned or
@@ -115,13 +114,6 @@ func _on_day_chest_placed(chest: Node3D) -> void:
 	_banner("A chest by the trees!", UiKit.COLOR_MOON.lightened(0.4), "Find it before night")
 	(chest as DayChest).opened.connect(func(page: JournalPage) -> void:
 		toast("Mum's journal: %s!" % page.title, "crate", UiKit.COLOR_MOON.lightened(0.5)))
-
-
-func _on_node_added_for_progress(node: Node) -> void:
-	if node is MoonLantern:
-		(node as MoonLantern).stage_changed.connect(_on_lantern_stage)
-	elif node is Hero:
-		(node as Hero).down_changed.connect(_on_hero_down_changed.bind(node))
 
 
 func _on_lantern_stage(stage: int, max_stage: int) -> void:
@@ -304,9 +296,15 @@ func reset() -> void:
 	_met_mobs = {}
 
 
+## Hooks the camp's announcing nodes as they enter: each mob spawner's
+## arrivals, the lantern's stages and each hero going down.
 func _on_node_added(node: Node) -> void:
 	if node is MobSpawner:
 		(node as MobSpawner).mob_spawned.connect(_on_mob_spawned)
+	elif node is MoonLantern:
+		(node as MoonLantern).stage_changed.connect(_on_lantern_stage)
+	elif node is Hero:
+		(node as Hero).down_changed.connect(_on_hero_down_changed.bind(node))
 
 
 ## A heavy mob, a thief and the boss each get their own warning; the
