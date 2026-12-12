@@ -56,3 +56,13 @@ func banner_texts() -> Array[String]:
 		if entry["kind"] == &"banner":
 			texts.append(String(entry["text"]))
 	return texts
+
+
+## The story cards handed, in order: dictionaries with the "beat" and
+## the "hint".
+func stories() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for entry in handed:
+		if entry["kind"] == &"story":
+			out.append(entry)
+	return out

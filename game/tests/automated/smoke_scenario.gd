@@ -235,3 +235,14 @@ func _check(condition: bool, label: String) -> void:
 func _fail(label: String) -> void:
 	_failures += 1
 	printerr("smoke: FAIL - " + label)
+
+
+## The story card on screen in the camp, or null: the one the HUD draws,
+## found in the scene, not through the HUD.
+func _story_card_shown() -> StoryCard:
+	if _main == null:
+		return null
+	for node in _main.find_children("*", "StoryCard", true, false):
+		if not (node as StoryCard).is_closing():
+			return node as StoryCard
+	return null

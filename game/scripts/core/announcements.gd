@@ -21,8 +21,9 @@ extends Node
 ##             on_picked: Callable) -> void
 ##       calls on_picked with the chosen perk (or the auto-pick)
 ##
-## So far the time-of-day banners, the mob arrivals and the boss bar go
-## through here; the HUD still raises its other announcements itself.
+## So far the time-of-day banners, the story cards, the mob arrivals
+## and the boss bar go through here; the HUD still raises its other
+## announcements itself.
 ##
 ## Saving system (RunSession): the mob kinds met this run, so a Continue
 ## does not introduce them again.
@@ -45,6 +46,7 @@ func _ready() -> void:
 	TimeManager.dawn_started.connect(func(_day_number: int) -> void:
 		_banner("Good morning!", COLOR_DAWN))
 	get_tree().node_added.connect(_on_node_added)
+	_connect_story_cards()
 
 
 ## Makes `display` the one announcements are handed to, in place of any
@@ -58,11 +60,94 @@ func register_display(display: Object) -> void:
 func unregister_display(display: Object) -> void:
 	if _display == display:
 		_display = null
+		# The card it drew went with it.
+		_close_story()
 
 
 func _banner(text: String, color: Color, subtitle: String = "") -> void:
 	if _display != null and is_instance_valid(_display):
 		_display.call(&"show_banner", text, color, subtitle)
+
+
+# --- Story cards ---------------------------------------------------------
+#
+# The first Glow Shard's card and each dawn beat's, with the lantern
+# hint. A card still talking is never cut short: the next waits here and
+# opens once the display reports the open card dismissed. The queue is
+# dropped when the run ends (and when a new one starts). With no display
+# a card waits in the queue rather than being dropped.
+
+## Beats waiting behind the open card, in order: [StoryBeat, hint].
+var _story_queue: Array = []
+var _story_shown: bool = false
+## Counts the cards handed, so a dismissal from a card no longer current
+## (its display has gone) opens nothing.
+var _story_serial: int = 0
+## Whether this run's first Glow Shard card is still to come.
+var _shard_card_due: bool = true
+
+
+func _connect_story_cards() -> void:
+	GameManager.run_started.connect(_on_run_started_for_story)
+	GameManager.run_ended.connect(func(_won: bool, _reason: String) -> void:
+		_story_queue.clear())
+	GameManager.dawn_beat_played.connect(func(beat: StoryBeat) -> void:
+		_story(beat, _lantern_hint()))
+	ResourceManager.resource_changed.connect(_on_resource_changed_for_story)
+
+
+## Whether a story card is open on the display (the bark director holds
+## its barks while one is).
+func is_story_open() -> bool:
+	return _story_shown
+
+
+func _on_run_started_for_story() -> void:
+	_story_queue.clear()
+	# A continued run that has picked up shards already had its card.
+	_shard_card_due = int(GameManager.stats.get(&"shards", 0)) == 0
+
+
+func _on_resource_changed_for_story(id: StringName, _value: int, delta: int) -> void:
+	if id != MoonLantern.SHARD_ID or delta <= 0 or not _shard_card_due:
+		return
+	if not GameManager.is_playing() or RunSession.is_restoring():
+		return
+	_shard_card_due = false
+	_story(StoryLibrary.first(&"shard", RunSession.config.chapter), _lantern_hint())
+
+
+## Opens `beat`'s card now, or queues it behind the open one.
+func _story(beat: StoryBeat, hint: String) -> void:
+	if beat == null:
+		return
+	_story_queue.append([beat, hint])
+	_open_next_story()
+
+
+func _open_next_story() -> void:
+	if _story_shown or _story_queue.is_empty() or not GameManager.is_playing():
+		return
+	if _display == null or not is_instance_valid(_display):
+		return
+	var next: Array = _story_queue.pop_front()
+	_story_shown = true
+	_story_serial += 1
+	var serial: int = _story_serial
+	_display.call(&"show_story", next[0] as StoryBeat, String(next[1]), func() -> void:
+		if serial == _story_serial:
+			_close_story()
+			_open_next_story())
+
+
+func _close_story() -> void:
+	_story_shown = false
+	_story_serial += 1
+
+
+func _lantern_hint() -> String:
+	var lantern: MoonLantern = MoonLantern.find(get_tree())
+	return lantern.hint_text() if lantern != null else ""
 
 
 # --- Mob arrivals and the boss bar ---

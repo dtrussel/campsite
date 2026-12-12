@@ -120,40 +120,28 @@ A display is any object with `show_banner(text, color, subtitle)`,
 `show_boss_bar(boss)`, `hide_boss_bar()` and
 `pick_perk(cards, auto_pick_seconds, on_picked)`. The perk pick is a
 request, not an announcement: it answers with the chosen perk. Two
-adapters satisfy it: the HUD (`show_banner`, `show_boss_bar` and `hide_boss_bar` are wired so far), and `AnnouncementRecorder`
+adapters satisfy it: the HUD (`show_banner`, `show_story`, `show_boss_bar` and `hide_boss_bar` are wired so far), and `AnnouncementRecorder`
 (`game/scripts/core/announcement_recorder.gd`), which the smoke tests
 register in the HUD's place; it records what it was handed, in order,
 and answers a perk pick at once with the first card.
 
 So far `Announcements` owns the time-of-day banners (the day, sunset,
-night and dawn) and the mob arrivals and boss bar (below). The HUD
-still raises its other banners, story cards and toasts itself, and
-keeps the sunset vignette pulse, which is visual feedback, not an
+night and dawn), the story cards, and the mob arrivals and boss bar
+(below). The HUD still raises its other banners and toasts itself,
+and keeps the sunset vignette pulse, which is visual feedback, not an
 announcement.
 
-#### Mob arrivals and the boss bar
-
-`Announcements` connects to every `MobSpawner` that enters the tree
-(`SceneTree.node_added`) and turns each `mob_spawned` into a banner:
-
-- **First sightings.** The first mob of each kind in a run is
-  introduced with its `MobDefinition.description` as the subtitle; the
-  next only warns. The kinds met are run state: `Announcements` is a
-  saving system (`"met_mobs"`), so a Continue keeps them, a new run
-  resets them, and an old save without the key loads as none met.
-- **Banners per mob type.** The boss rises (moon colour), a
-  building-breaker (green), a thief (purple), and the thief's theft and
-  escape with what it took (red). A plain first sighting (the imp) is
-  held `FIRST_SIGHTING_DELAY` (2.5 s) so the "Night" banner reads first,
-  and dropped if the run has ended by then.
-- **The boss bar.** When the boss rises the display is handed
-  `show_boss_bar(boss)`; its reach for the lantern is announced, and
-  once it is calmed the display is handed `hide_boss_bar()` and "It let
-  the moon go!". The HUD's bar follows the boss's health and phases
-  itself (the reach bar, the summoning pulse): that is drawing.
-
-The HUD no longer listens to mob spawns or remembers which kinds it has
-introduced.
+**Story cards.** `Announcements` opens the first Glow Shard's card the
+first time a run gains a shard (from the resource events; a continued
+run that already picked one up gets no card) and each dawn beat's card,
+both with the Moon Lantern's hint. A card still talking is never cut
+short: the next waits in `Announcements`' queue and opens once the
+display reports the open card dismissed. The queue is dropped when the
+run ends or a new one starts, and kept (not dropped) while no display is
+registered. `Announcements.is_story_open()` answers whether a card is
+open; the bark director asks it, and checks the story book itself. The
+HUD keeps no story queue: it draws the card it is handed, replacing one
+still fading out, and reports the dismissal.
 
 ### Minimal stubs first
 
