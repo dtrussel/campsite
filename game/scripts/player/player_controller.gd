@@ -409,13 +409,35 @@ func _try_attack() -> void:
 	command_attack(target)
 
 
+# --- Readiness: whether an ability works right now -------------------
+# The HUD's torch, eat and bandage slots light from these answers, and
+# the actions refuse exactly when the answer is no.
+
+## Q works now: a torch in the stash, and not mid-gather.
+func can_place_torch() -> bool:
+	return not is_gathering() and ResourceManager.has(TORCH_ITEM_ID, 1)
+
+
+## R works now: hurt, with a Berry Snack or enough berries for a meal.
+func can_eat() -> bool:
+	return current_hp < max_hp and (ResourceManager.has(SNACK_ITEM_ID, 1)
+		or ResourceManager.has(BERRY_ITEM_ID, BERRIES_PER_MEAL))
+
+
+## X works now: a bandage, and the companion in reach and hurt (or down).
+func can_bandage() -> bool:
+	var sibling: Companion = Party.companion() as Companion
+	return ResourceManager.has(BANDAGE_ITEM_ID, 1) and sibling != null \
+		and _flat_distance(sibling.global_position) <= BANDAGE_REACH and sibling.needs_bandage()
+
+
 ## Q: plant a torch from the stash in front of the hero.
 func try_place_torch() -> void:
-	if is_gathering():
+	if not can_place_torch():
+		if not is_gathering():
+			Fx.icon_popup(self, Fx.icon("torch"), "", Color.WHITE, true)
 		return
-	if not ResourceManager.spend(TORCH_ITEM_ID, 1):
-		Fx.icon_popup(self, Fx.icon("torch"), "", Color.WHITE, true)
-		return
+	ResourceManager.spend(TORCH_ITEM_ID, 1)
 	var torch: Node3D = Torch.SCENE.instantiate() as Node3D
 	get_tree().current_scene.add_child(torch)
 	torch.global_position = global_position + get_facing() * 1.0
@@ -428,15 +450,14 @@ func try_place_torch() -> void:
 
 ## R: eat a Berry Snack if there is one (+35 HP), else 2 berries (+15).
 func try_eat_berries() -> void:
-	if current_hp >= max_hp:
+	if not can_eat():
 		Fx.icon_popup(self, Fx.icon("snack" if ResourceManager.has(SNACK_ITEM_ID, 1) else "berries"), "", Color.WHITE, true)
 		return
 	var amount: int = heal_per_meal
 	if ResourceManager.spend(SNACK_ITEM_ID, 1):
 		amount = roundi(heal_per_snack * PerkManager.multiplier(self, &"snack_heal"))
-	elif not ResourceManager.spend(BERRY_ITEM_ID, BERRIES_PER_MEAL):
-		Fx.icon_popup(self, Fx.icon("berries"), "", Color.WHITE, true)
-		return
+	else:
+		ResourceManager.spend(BERRY_ITEM_ID, BERRIES_PER_MEAL)
 	heal(amount)
 	Fx.float_text(self, "+%d HP" % amount, Color(0.5, 1, 0.5))
 	Fx.burst(&"heal", global_position)
@@ -444,14 +465,10 @@ func try_eat_berries() -> void:
 
 ## X: bandage the companion when they are close and hurt (or knocked out).
 func try_use_bandage() -> bool:
-	var sibling: Node3D = get_tree().get_first_node_in_group("companions") as Node3D
-	var close: bool = sibling != null and _flat_distance(sibling.global_position) <= BANDAGE_REACH
-	if not close or not ResourceManager.has(BANDAGE_ITEM_ID, 1) or not sibling.has_method("apply_bandage"):
+	if not can_bandage():
 		Fx.icon_popup(self, Fx.icon("bandage"), "", Color.WHITE, true)
 		return false
-	if not sibling.apply_bandage():
-		Fx.icon_popup(self, Fx.icon("bandage"), "", Color.WHITE, true)
-		return false
+	(Party.companion() as Companion).apply_bandage()
 	ResourceManager.spend(BANDAGE_ITEM_ID, 1)
 	return true
 
