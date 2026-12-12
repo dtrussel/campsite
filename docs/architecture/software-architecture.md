@@ -92,6 +92,7 @@ Each autoload is a single small node script registered in
 | `SaveManager`        | The save file only: path, version, JSON read and write, parse checks, delete. |
 | `RunSession`         | One run's lifecycle: start, continue, reset, the dawn autosave, `restore_finished` (see H). |
 | `Profile`            | Keeps a player's progress across runs, earns Camp Badges and announces them with `badge_earned` (see "Profile" and "Camp Badges" under H). |
+| `Announcements`      | Decides what the player is told and when, and hands each announcement to the registered display (see "Announcements and the display seam"). |
 
 Camp Badges (`Badges`), the journal, the story library, starting perks,
 cosmetics and the endless record are static modules (`class_name`), not
@@ -103,6 +104,31 @@ autoloads: they read and write the profile through its verbs.
 - Autoloads do **not** hold references to specific scene instances unless
   necessary (e.g. `BuildManager` may briefly hold a placement ghost).
 - Game scripts subscribe to autoload signals rather than polling.
+
+### Announcements and the display seam
+
+An **Announcement** (see `GLOSSARY.md`) is a banner, a story card, a
+toast or the boss bar. `Announcements`
+(`game/scripts/core/announcements.gd`) listens to the run's events and
+hands each announcement to one registered **display**; it never draws.
+The HUD calls `Announcements.register_display(self)` when it enters the
+camp and `unregister_display(self)` when it leaves. With no display
+registered, announcements are dropped.
+
+A display is any object with `show_banner(text, color, subtitle)`,
+`show_story(beat, hint, on_dismissed)`, `show_toast(text, icon, color)`,
+`show_boss_bar(boss)`, `hide_boss_bar()` and
+`pick_perk(cards, auto_pick_seconds, on_picked)`. The perk pick is a
+request, not an announcement: it answers with the chosen perk. Two
+adapters satisfy it: the HUD (only `show_banner` is wired so far), and `AnnouncementRecorder`
+(`game/scripts/core/announcement_recorder.gd`), which the smoke tests
+register in the HUD's place; it records what it was handed, in order,
+and answers a perk pick at once with the first card.
+
+So far `Announcements` owns the time-of-day banners (the day, sunset,
+night and dawn). The HUD still raises its other banners, story cards,
+toasts and the boss bar itself, and keeps the sunset vignette pulse,
+which is visual feedback, not an announcement.
 
 ### Minimal stubs first
 
