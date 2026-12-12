@@ -120,15 +120,27 @@ A display is any object with `show_banner(text, color, subtitle)`,
 `show_boss_bar(boss)`, `hide_boss_bar()` and
 `pick_perk(cards, auto_pick_seconds, on_picked)`. The perk pick is a
 request, not an announcement: it answers with the chosen perk. Two
-adapters satisfy it: the HUD (only `show_banner` is wired so far), and `AnnouncementRecorder`
+adapters satisfy it: the HUD (`show_banner` and `show_story` are wired so far), and `AnnouncementRecorder`
 (`game/scripts/core/announcement_recorder.gd`), which the smoke tests
 register in the HUD's place; it records what it was handed, in order,
 and answers a perk pick at once with the first card.
 
 So far `Announcements` owns the time-of-day banners (the day, sunset,
-night and dawn). The HUD still raises its other banners, story cards,
-toasts and the boss bar itself, and keeps the sunset vignette pulse,
+night and dawn) and the story cards (below). The HUD still raises its
+other banners, toasts and the boss bar itself, and keeps the sunset vignette pulse,
 which is visual feedback, not an announcement.
+
+**Story cards.** `Announcements` opens the first Glow Shard's card the
+first time a run gains a shard (from the resource events; a continued
+run that already picked one up gets no card) and each dawn beat's card,
+both with the Moon Lantern's hint. A card still talking is never cut
+short: the next waits in `Announcements`' queue and opens once the
+display reports the open card dismissed. The queue is dropped when the
+run ends or a new one starts, and kept (not dropped) while no display is
+registered. `Announcements.is_story_open()` answers whether a card is
+open; the bark director asks it, and checks the story book itself. The
+HUD keeps no story queue: it draws the card it is handed, replacing one
+still fading out, and reports the dismissal.
 
 ### Minimal stubs first
 

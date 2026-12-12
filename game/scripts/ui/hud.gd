@@ -85,7 +85,6 @@ var _boss_bar: HudWidgets.StatBar = null
 var _reach_bar: HudWidgets.StatBar = null
 var _boss: BossController = null
 var _story_card: StoryCard = null
-var _story_queue: Array = []
 var _perk_host: Control = null
 var _toast_stack: VBoxContainer = null
 var _lantern_dial: HudWidgets.LanternDial = null
@@ -126,7 +125,6 @@ func _ready() -> void:
 	var spawner: Node = get_tree().get_first_node_in_group("mob_spawner")
 	if spawner != null and spawner.has_signal("mob_spawned"):
 		spawner.mob_spawned.connect(_on_mob_spawned)
-	GameManager.dawn_beat_played.connect(_on_dawn_beat_played)
 	CraftingManager.crafted.connect(_on_crafted)
 	Profile.badge_earned.connect(_on_badge_earned)
 	GameManager.day_chest_placed.connect(_on_day_chest_placed)
@@ -519,29 +517,23 @@ func _build_story_host(root: Control) -> void:
 	_anchor(_story_host, Control.PRESET_TOP_LEFT, Vector2(12, 176))
 	root.add_child(_story_host)
 	GameManager.run_ended.connect(func(_won: bool, _reason: String) -> void:
-		_story_queue.clear()
 		_met_mobs.clear()
 		if story_card() != null:
 			story_card().dismiss())
 
 
-## Shows a story card (dawn talk, first shard). A card that is still
-## talking is never cut short: the new one waits for it
-## and null is returned.
-func show_story(beat: StoryBeat, hint: String = "") -> StoryCard:
-	if beat == null:
-		return null
+## Draws the story card Announcements hands it (dawn talk, first shard)
+## and calls `on_dismissed` once the player has closed it. Announcements
+## decides when a card shows; one still fading out makes way at once.
+func show_story(beat: StoryBeat, hint: String, on_dismissed: Callable) -> void:
 	var open: StoryCard = story_card()
-	if open != null and not open.is_closing():
-		_story_queue.append([beat, hint])
-		return null
 	if open != null:
 		open.queue_free()
 	_story_card = StoryCard.make(beat, RunSession.config.hero_id, hint)
-	_story_card.dismissed.connect(_show_queued_story, CONNECT_DEFERRED)
+	if on_dismissed.is_valid():
+		_story_card.dismissed.connect(on_dismissed, CONNECT_DEFERRED)
 	_story_host.add_child(_story_card)
 	PlaytestLog.write("story_card id=%s" % beat.id)
-	return _story_card
 
 
 ## Toasts stack down the right edge under the resource tray: away from
@@ -620,19 +612,8 @@ func is_banner_hidden() -> bool:
 	return _pickers_open > 0
 
 
-func _show_queued_story() -> void:
-	if not _story_queue.is_empty() and GameManager.is_playing():
-		var next: Array = _story_queue.pop_front()
-		show_story(next[0] as StoryBeat, String(next[1]))
-
-
 func story_card() -> StoryCard:
 	return _story_card if _story_card != null and is_instance_valid(_story_card) else null
-
-
-func _lantern_hint() -> String:
-	var lantern: MoonLantern = MoonLantern.find(get_tree())
-	return lantern.hint_text() if lantern != null else ""
 
 
 func _plate(padding_y: int, padding_x: int = -1) -> PanelContainer:
@@ -836,11 +817,8 @@ func _set_banner_alpha(alpha: float) -> void:
 	_banner_sub_plate.modulate.a = shown
 
 
-func _on_resource_changed(id: StringName, _value: int, delta: int) -> void:
+func _on_resource_changed(_id: StringName, _value: int, _delta: int) -> void:
 	_refresh_tray()
-	# The first Glow Shard of a run: what the shards are (story layer 1).
-	if id == &"glow_shards" and delta > 0 and int(GameManager.stats.get(&"shards", 0)) == 0 and GameManager.is_playing():
-		show_story(StoryLibrary.first(&"shard", RunSession.config.chapter), _lantern_hint())
 
 
 func _on_build_mode_entered(definition: BuildingDefinition) -> void:
@@ -961,11 +939,6 @@ func _on_lantern_stage(stage: int, max_stage: int) -> void:
 	elif stage > 0:
 		show_banner("The lantern glows brighter!", UiKit.COLOR_MOON.lightened(0.4))
 	AudioManager.play_sfx(&"level_up")
-
-
-## The run's dawn picked this beat and found its notes; the HUD shows it.
-func _on_dawn_beat_played(beat: StoryBeat) -> void:
-	show_story(beat, _lantern_hint())
 
 
 func _on_crafted(recipe: CraftingRecipe, _crafter: Node) -> void:

@@ -147,7 +147,7 @@ func _run_win_scenario() -> void:
 			_check(not _night1_save.is_empty() and int(_night1_save["day"]) == 1, "autosaved at dawn after night 1")
 			_check(int(_night1_save.get("inventory", {}).get("wood", 0)) == ResourceManager.get_count(&"wood"),
 				"autosave has the inventory (wood %d)" % ResourceManager.get_count(&"wood"))
-			var card: StoryCard = _main.get_node("HUD").call("story_card")
+			var card: StoryCard = _story_card_shown()
 			_check(card != null and card.lines().size() == 2 and String(card.lines()[0]["speaker"]) == "leo"
 				and String(card.lines()[0]["id"]).begins_with("dawn.c1.n1"), "dawn 1: Leo and Nela talk on the dawn card")
 		if night < RunSession.config.nights_to_win:
