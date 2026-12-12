@@ -146,15 +146,20 @@ func reset() -> void:
 	set_task(Task.IDLE)
 
 
+## Whether a bandage would help: hurt, or down.
+func needs_bandage() -> bool:
+	return is_down() or current_hp < max_hp
+
+
 ## A bandage: +25 HP, or gets a downed companion up (with 25 HP).
 ## False when they do not need one.
 func apply_bandage() -> bool:
+	if not needs_bandage():
+		return false
 	if is_down():
 		revive(BANDAGE_HEAL)
-	elif current_hp < max_hp:
-		heal(BANDAGE_HEAL)
 	else:
-		return false
+		heal(BANDAGE_HEAL)
 	Fx.float_text(self, "+%d HP" % BANDAGE_HEAL, Color(0.5, 1, 0.5))
 	Fx.burst(&"heal", global_position)
 	AudioManager.play_sfx(&"bandage", global_position)

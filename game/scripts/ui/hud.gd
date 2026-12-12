@@ -715,21 +715,20 @@ func _refresh_slots() -> void:
 	(_slots[&"attack"] as HudWidgets.AbilitySlot).set_state(true, "", cooldown)
 	(_slots[&"attack"] as HudWidgets.AbilitySlot).pips = (_player as Hero).tool_tier if _player is Hero else 0
 	(_slots[&"gather"] as HudWidgets.AbilitySlot).set_state(true)
+	# The torch, eat and bandage slots light when the player's hero says
+	# the action works now; they show the stash's counts.
 	var torches: int = ResourceManager.get_count(&"torch")
-	(_slots[&"torch"] as HudWidgets.AbilitySlot).set_state(torches > 0, str(torches) if torches > 0 else "")
+	(_slots[&"torch"] as HudWidgets.AbilitySlot).set_state(_player.call(&"can_place_torch"), _count_text(torches))
 	var eat_slot: HudWidgets.AbilitySlot = _slots[&"eat"] as HudWidgets.AbilitySlot
 	var snacks: int = ResourceManager.get_count(&"snack")
 	var eat_icon: Texture2D = _icon("snack" if snacks > 0 else "berries")
 	if eat_slot.icon != eat_icon:
 		eat_slot.icon = eat_icon
 		eat_slot.queue_redraw()
-	if snacks > 0:
-		eat_slot.set_state(true, str(snacks))
-	else:
-		var berries: int = ResourceManager.get_count(&"berries")
-		eat_slot.set_state(berries >= 2, str(berries) if berries > 0 else "")
+	var food: int = snacks if snacks > 0 else ResourceManager.get_count(&"berries")
+	eat_slot.set_state(_player.call(&"can_eat"), _count_text(food))
 	var bandages: int = ResourceManager.get_count(&"bandage")
-	(_slots[&"bandage"] as HudWidgets.AbilitySlot).set_state(bandages > 0, str(bandages) if bandages > 0 else "")
+	(_slots[&"bandage"] as HudWidgets.AbilitySlot).set_state(_player.call(&"can_bandage"), _count_text(bandages))
 	var craft_ready: bool = false
 	for recipe in CraftingManager.get_recipes():
 		craft_ready = craft_ready or CraftingManager.can_craft(recipe)
@@ -739,6 +738,11 @@ func _refresh_slots() -> void:
 		can_build = can_build or ResourceManager.can_afford(BuildManager.cost_of(definition))
 	(_slots[&"build"] as HudWidgets.AbilitySlot).set_state(can_build)
 	(_slots[&"build"] as HudWidgets.AbilitySlot).highlight = BuildManager.is_in_build_mode()
+
+
+## A slot's count: blank for none.
+static func _count_text(count: int) -> String:
+	return str(count) if count > 0 else ""
 
 
 func _refresh_tray() -> void:

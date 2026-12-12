@@ -317,8 +317,14 @@ the wind-up and the x1.4 reach re-check are Hero's now), choosing and
 walking to a build or repair site (Hero works it; out of wood, the
 command ends and the hero stands idle), auto-attack scanning, and in its `_role_step` the acceleration,
 friction and play-area limit, and the hero's actions (`try_place_torch()`,
-`try_eat_berries()`, `try_use_bandage()`, `try_feed_lantern()`). When it
-is down, GameManager ends the run.
+`try_eat_berries()`, `try_use_bandage()`, `try_feed_lantern()`). It
+answers whether three of them work now: `can_place_torch()` (a torch,
+not mid-gather), `can_eat()` (hurt, with a Berry Snack or two berries)
+and `can_bandage()` (a bandage, the companion in reach and
+`needs_bandage()`). The actions refuse exactly when the answer is no,
+and the HUD's torch, eat and bandage slots light from the same answers
+(they keep showing the stash's counts). When it is down, GameManager
+ends the run.
 
 **The companion** (`Companion`, `companion_controller.gd`) adds the task
 AI (`set_task(Companion.Task.…)`, run from its `_role_step`; its Repair
