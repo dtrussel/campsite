@@ -1,32 +1,7 @@
 extends CanvasLayer
 
-## HUD
-##
-## In-game HUD in the campcraft style, built in code
-## from HudWidgets:
-##   top centre    - one slim strip: nights-to-win moons, the day dial
-##                   medallion, campfire HP; an imp tag hangs under the
-##                   dial at night, and event banners show on a ribbon
-##   top left      - the companion: portrait, HP, current task
-##   top right     - resource tray with icons
-##   bottom centre - the played hero: portrait + level, HP and XP bars, and the
-##                   action bar (Space attack, E gather, Q torch, R eat,
-##                   C craft, B build) with counts and cooldowns
-##   left, under the companion - the dawn story card, out
-##                   of the way of the camp; left of the top strip, the
-##                   Moon Lantern dial
-##   under the top strip - the boss bar while the Moon-Eater stands,
-##                   with a thin bar for its lantern reach
-##   right, under the tray - toasts (HudToast): short notes such as the
-##                   companion's perk card, clear of the banner and the
-##                   story card; the perk picker covers them
-## The HUD only draws. It is the Announcements display: the banners,
-## story cards, toasts, boss bar and perk pick it shows are handed to it
-## by Announcements, which decides what is worth showing and when.
-## Everything else is signal-driven except the clock, cooldown and imp
-## count, which tick in _process. Names and portraits come from the
-## party (RunSession.config.hero / companion); the heroes themselves
-## from Party.
+## The in-game HUD and the Announcements display: it draws what it is
+## handed and decides nothing (see software-architecture.md).
 
 const _BANNER_SECONDS: float = 3.5
 
@@ -46,7 +21,7 @@ var _vignette: TextureRect = null
 const _TRAY_ITEMS: Array[StringName] = [&"wood", &"stone", &"berries", &"clay", &"scrap", &"glow_shards", &"torch", &"snack"]
 const _ICON_DIR: String = "res://assets/icons/"
 
-var _player: Hero = null
+var _player: PlayerController = null
 var _companion: Companion = null
 var _base_core: Node = null
 
@@ -582,9 +557,9 @@ func pick_perk(cards: Array[PerkDefinition], auto_pick_seconds: float, on_picked
 
 ## Closes the open picker without a card.
 func close_perk_pick() -> void:
-	for child in _perk_host.get_children():
-		if child is PerkPicker and not (child as PerkPicker).is_closing():
-			(child as PerkPicker).dismiss()
+	var picker: PerkPicker = PerkPicker.find(get_tree())
+	if picker != null and _perk_host.is_ancestor_of(picker):
+		picker.dismiss()
 
 
 func _on_perk_picker_closed(perk: PerkDefinition, on_picked: Callable) -> void:
@@ -631,7 +606,7 @@ func _icon(name: String) -> Texture2D:
 # --- Wiring ----------------------------------------------------------------
 
 func _hook_world() -> void:
-	_player = Party.player_hero()
+	_player = Party.player_hero() as PlayerController
 	_companion = Party.companion() as Companion
 	_base_core = get_tree().get_first_node_in_group("base_core")
 	if _player != null:
@@ -682,7 +657,7 @@ func _refresh_slots() -> void:
 	# The torch, eat and bandage slots light when the player's hero says
 	# the action works now; they show the stash's counts.
 	var torches: int = ResourceManager.get_count(&"torch")
-	(_slots[&"torch"] as HudWidgets.AbilitySlot).set_state(_player.call(&"can_place_torch"), _count_text(torches))
+	(_slots[&"torch"] as HudWidgets.AbilitySlot).set_state(_player.can_place_torch(), _count_text(torches))
 	var eat_slot: HudWidgets.AbilitySlot = _slots[&"eat"] as HudWidgets.AbilitySlot
 	var snacks: int = ResourceManager.get_count(&"snack")
 	var eat_icon: Texture2D = _icon("snack" if snacks > 0 else "berries")
@@ -690,9 +665,9 @@ func _refresh_slots() -> void:
 		eat_slot.icon = eat_icon
 		eat_slot.queue_redraw()
 	var food: int = snacks if snacks > 0 else ResourceManager.get_count(&"berries")
-	eat_slot.set_state(_player.call(&"can_eat"), _count_text(food))
+	eat_slot.set_state(_player.can_eat(), _count_text(food))
 	var bandages: int = ResourceManager.get_count(&"bandage")
-	(_slots[&"bandage"] as HudWidgets.AbilitySlot).set_state(_player.call(&"can_bandage"), _count_text(bandages))
+	(_slots[&"bandage"] as HudWidgets.AbilitySlot).set_state(_player.can_bandage(), _count_text(bandages))
 	var craft_ready: bool = false
 	for recipe in CraftingManager.get_recipes():
 		craft_ready = craft_ready or CraftingManager.can_craft(recipe)

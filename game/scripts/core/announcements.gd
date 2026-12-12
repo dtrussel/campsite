@@ -1,35 +1,7 @@
 extends Node
 
-## Announcements (autoload)
-##
-## Decides what the player is told about the run and when, and hands
-## each announcement to the registered display. The HUD registers
-## itself as the display when it enters the camp and unregisters when
-## it leaves; the smoke tests register an AnnouncementRecorder instead.
-## With no display registered, announcements are dropped.
-##
-## A display is any object with these methods (the HUD and the
-## AnnouncementRecorder are the two adapters):
-##
-##   show_banner(text: String, color: Color, subtitle: String) -> void
-##   show_story(beat: StoryBeat, hint: String, on_dismissed: Callable) -> void
-##       calls on_dismissed once the player has closed the card
-##   show_toast(text: String, icon: String, color: Color) -> void
-##   show_boss_bar(boss: BossController) -> void
-##   hide_boss_bar() -> void
-##   pick_perk(cards: Array[PerkDefinition], auto_pick_seconds: float,
-##             on_picked: Callable) -> void
-##       calls on_picked with the chosen perk (or the auto-pick)
-##
-## Every banner, story card, toast and the boss bar the run shows goes
-## through here; the display only draws them.
-##
-## The perk pick is not an announcement but a request: pick_perk()
-## hands it to the display and answers with the chosen perk. No banner
-## is handed while a pick is open.
-##
-## Saving system (RunSession): the mob kinds met this run, so a Continue
-## does not introduce them again.
+## Announcements (autoload): decides what the player is told and when, and
+## hands it to the registered display (see software-architecture.md).
 
 const COLOR_DAY: Color = Color(1, 0.95, 0.8)
 const COLOR_SUNSET: Color = Color(1, 0.6, 0.45)
@@ -58,6 +30,7 @@ func _ready() -> void:
 ## display registered before.
 func register_display(display: Object) -> void:
 	_display = display
+	_open_next_story()
 
 
 ## Stops handing announcements to `display`; a no-op when another
@@ -69,11 +42,52 @@ func unregister_display(display: Object) -> void:
 		_close_story()
 
 
-func _banner(text: String, color: Color, subtitle: String = "") -> void:
+## A banner to hand; `meets` is the mob kind it introduces, if any, which
+## counts as met once the banner reaches a display.
+class Banner:
+	var text: String
+	var color: Color
+	var subtitle: String
+	var meets: StringName
+
+	func _init(text_: String, color_: Color, subtitle_: String, meets_: StringName) -> void:
+		text = text_
+		color = color_
+		subtitle = subtitle_
+		meets = meets_
+
+
+## The latest banner raised while a perk pick is open: it shows when the
+## pick closes, so what happened under the cards is still read.
+var _held_banner: Banner = null
+
+
+func _banner(text: String, color: Color, subtitle: String = "", meets: StringName = &"") -> void:
+	var banner: Banner = Banner.new(text, color, subtitle, meets)
 	if _perk_pick_open:
+		_held_banner = banner
+	else:
+		_hand_banner(banner)
+
+
+func _hand_banner(banner: Banner) -> void:
+	if not _has_display():
 		return
-	if _display != null and is_instance_valid(_display):
-		_display.call(&"show_banner", text, color, subtitle)
+	if banner.meets != &"":
+		_met_mobs[banner.meets] = true
+	_display.call(&"show_banner", banner.text, banner.color, banner.subtitle)
+
+
+## Hands the banner held through a pick, unless the run has ended since.
+func _release_held_banner() -> void:
+	var banner: Banner = _held_banner
+	_held_banner = null
+	if banner != null and GameManager.is_playing():
+		_hand_banner(banner)
+
+
+func _has_display() -> bool:
+	return _display != null and is_instance_valid(_display)
 
 
 # --- Progress: level-ups, the lantern, torches, the companion, chests, toasts ---
@@ -94,7 +108,7 @@ func _hook_progress() -> void:
 ## Hands a toast to the display: a short note such as a badge earned or
 ## a perk taken. Modules with something to note call it.
 func toast(text: String, icon: String = "", color: Color = UiKit.COLOR_GOLD_LIGHT) -> void:
-	if _display != null and is_instance_valid(_display):
+	if _has_display():
 		_display.call(&"show_toast", text, icon, color)
 
 
@@ -111,16 +125,16 @@ func _on_crafted(recipe: CraftingRecipe, _crafter: Node) -> void:
 
 
 func _on_day_chest_placed(chest: Node3D) -> void:
-	_banner("A chest by the trees!", UiKit.COLOR_MOON.lightened(0.4), "Find it before night")
+	_banner("A chest by the trees!", _moon_color(), "Find it before night")
 	(chest as DayChest).opened.connect(func(page: JournalPage) -> void:
 		toast("Mum's journal: %s!" % page.title, "crate", UiKit.COLOR_MOON.lightened(0.5)))
 
 
 func _on_lantern_stage(stage: int, max_stage: int) -> void:
 	if stage >= max_stage:
-		_banner("The Moon Lantern shines!", UiKit.COLOR_MOON.lightened(0.4))
+		_banner("The Moon Lantern shines!", _moon_color())
 	elif stage > 0:
-		_banner("The lantern glows brighter!", UiKit.COLOR_MOON.lightened(0.4))
+		_banner("The lantern glows brighter!", _moon_color())
 
 
 ## Only the companion going down is announced; the player's hero has
@@ -144,7 +158,7 @@ var _perk_picked: Callable = Callable()
 ## null when the pick is closed without one. False, and nothing asked,
 ## with no display: the caller decides for itself.
 func pick_perk(cards: Array[PerkDefinition], auto_pick_seconds: float, on_picked: Callable) -> bool:
-	if _display == null or not is_instance_valid(_display):
+	if not _has_display():
 		return false
 	_perk_pick_open = true
 	_perk_pick_number += 1
@@ -159,34 +173,51 @@ func is_picking_perk() -> bool:
 
 
 ## Closes the open pick without a card (the run ended, or a new run):
-## the display closes its picker, and the pick is answered with null.
+## the pick is answered with null, once, and the display closes its
+## picker. The banner held through it is dropped.
 func close_perk_pick() -> void:
 	if not _perk_pick_open:
 		return
-	if _display != null and is_instance_valid(_display) and _display.has_method(&"close_perk_pick"):
+	var on_picked: Callable = _perk_picked
+	_end_perk_pick()
+	_held_banner = null
+	# Already answered: the display's own answer as it closes is ignored.
+	if _has_display() and _display.has_method(&"close_perk_pick"):
 		_display.call(&"close_perk_pick")
-	# The display is gone or did not answer: answer for it.
-	_answer_perk_pick(null, _perk_pick_number, _perk_picked)
+	on_picked.call(null)
 
 
 func _answer_perk_pick(perk: PerkDefinition, number: int, on_picked: Callable) -> void:
 	if not _perk_pick_open or number != _perk_pick_number:
 		return
+	_end_perk_pick()
+	on_picked.call(perk)
+	# The answer may have asked for the next pick: the banner waits for it.
+	if not _perk_pick_open:
+		_release_held_banner()
+
+
+func _end_perk_pick() -> void:
 	_perk_pick_open = false
 	_perk_picked = Callable()
-	on_picked.call(perk)
 
 
 # --- Story cards ---------------------------------------------------------
-#
-# The first Glow Shard's card and each dawn beat's, with the lantern
-# hint. A card still talking is never cut short: the next waits here and
-# opens once the display reports the open card dismissed. The queue is
-# dropped when the run ends (and when a new one starts). With no display
-# a card waits in the queue rather than being dropped.
+# A card still talking is never cut short: the next waits in the queue.
 
-## Beats waiting behind the open card, in order: [StoryBeat, hint].
-var _story_queue: Array = []
+## A story card waiting behind the open one.
+class QueuedStory:
+	var beat: StoryBeat
+	var hint: String
+
+	func _init(beat_: StoryBeat, hint_: String) -> void:
+		beat = beat_
+		hint = hint_
+
+
+## Cards waiting behind the open one, in order; kept while no display is
+## registered.
+var _story_queue: Array[QueuedStory] = []
 var _story_shown: bool = false
 ## Counts the cards handed, so a dismissal from a card no longer current
 ## (its display has gone) opens nothing.
@@ -229,20 +260,20 @@ func _on_resource_changed_for_story(id: StringName, _value: int, delta: int) -> 
 func _story(beat: StoryBeat, hint: String) -> void:
 	if beat == null:
 		return
-	_story_queue.append([beat, hint])
+	_story_queue.append(QueuedStory.new(beat, hint))
 	_open_next_story()
 
 
 func _open_next_story() -> void:
 	if _story_shown or _story_queue.is_empty() or not GameManager.is_playing():
 		return
-	if _display == null or not is_instance_valid(_display):
+	if not _has_display():
 		return
-	var next: Array = _story_queue.pop_front()
+	var next: QueuedStory = _story_queue.pop_front()
 	_story_shown = true
 	_story_serial += 1
 	var serial: int = _story_serial
-	_display.call(&"show_story", next[0] as StoryBeat, String(next[1]), func() -> void:
+	_display.call(&"show_story", next.beat, next.hint, func() -> void:
 		if serial == _story_serial:
 			_close_story()
 			_open_next_story())
@@ -291,20 +322,32 @@ func load_state(data: Dictionary) -> void:
 			_met_mobs[StringName(str(id))] = true
 
 
-## Saving system: a fresh run has met no mob kinds.
+## Saving system: a fresh run has met no mob kinds, and nothing from the
+## last run waits to be shown in it.
 func reset() -> void:
 	_met_mobs = {}
+	_story_queue.clear()
+	_close_story()
+	_held_banner = null
 
 
 ## Hooks the camp's announcing nodes as they enter: each mob spawner's
 ## arrivals, the lantern's stages and each hero going down.
 func _on_node_added(node: Node) -> void:
+	# A node that leaves and re-enters the tree is hooked once.
 	if node is MobSpawner:
-		(node as MobSpawner).mob_spawned.connect(_on_mob_spawned)
+		var spawned: Signal = (node as MobSpawner).mob_spawned
+		if not spawned.is_connected(_on_mob_spawned):
+			spawned.connect(_on_mob_spawned)
 	elif node is MoonLantern:
-		(node as MoonLantern).stage_changed.connect(_on_lantern_stage)
+		var stage: Signal = (node as MoonLantern).stage_changed
+		if not stage.is_connected(_on_lantern_stage):
+			stage.connect(_on_lantern_stage)
 	elif node is Hero:
-		(node as Hero).down_changed.connect(_on_hero_down_changed.bind(node))
+		var down: Signal = (node as Hero).down_changed
+		var on_down: Callable = _on_hero_down_changed.bind(node)
+		if not down.is_connected(on_down):
+			down.connect(on_down)
 
 
 ## A heavy mob, a thief and the boss each get their own warning; the
@@ -312,16 +355,14 @@ func _on_node_added(node: Node) -> void:
 func _on_mob_spawned(mob: Node3D, definition: MobDefinition) -> void:
 	if definition == null:
 		return
-	var about: String = ""
-	if not _met_mobs.has(definition.id):
-		_met_mobs[definition.id] = true
-		about = definition.description
+	var about: String = "" if _met_mobs.has(definition.id) else definition.description
+	var meets: StringName = definition.id if about != "" else &""
 	if definition.is_boss and mob is BossController:
-		_boss_rises(mob as BossController, definition, about)
+		_boss_rises(mob as BossController, definition, about, meets)
 	elif definition.prefers_buildings:
-		_banner("%s!" % definition.display_name, COLOR_BEAST, about)
+		_banner("%s!" % definition.display_name, COLOR_BEAST, about, meets)
 	elif definition.steals_resources:
-		_banner("%s!" % definition.display_name, COLOR_SNEAK, about)
+		_banner("%s!" % definition.display_name, COLOR_SNEAK, about, meets)
 		mob.stole.connect(func(_m: Node3D, item: StringName, amount: int) -> void:
 			_banner("Thief! -%d %s" % [amount, _item_name(item)], COLOR_THEFT))
 		mob.escaped.connect(func(_m: Node3D, item: StringName, amount: int) -> void:
@@ -329,15 +370,16 @@ func _on_mob_spawned(mob: Node3D, definition: MobDefinition) -> void:
 	elif about != "":
 		var name_text: String = "%s!" % definition.display_name
 		get_tree().create_timer(FIRST_SIGHTING_DELAY, false).timeout.connect(func() -> void:
-			if GameManager.is_playing():
-				_banner(name_text, _moon_color(), about))
+			# Another of its kind may have been introduced meanwhile.
+			if GameManager.is_playing() and not _met_mobs.has(meets):
+				_banner(name_text, _moon_color(), about, meets))
 
 
 ## The boss bar goes up with the boss; its reach for the lantern and its
 ## calming are announced, and calmed, the bar comes down.
-func _boss_rises(boss: BossController, definition: MobDefinition, about: String) -> void:
+func _boss_rises(boss: BossController, definition: MobDefinition, about: String, meets: StringName) -> void:
 	_to_display(&"show_boss_bar", [boss])
-	_banner("%s rises!" % definition.display_name, _moon_color(), about)
+	_banner("%s rises!" % definition.display_name, _moon_color(), about, meets)
 	boss.phase_changed.connect(func(_phase: int) -> void:
 		if boss.is_draining():
 			_banner("It wants the lantern!", _moon_color()))
@@ -356,5 +398,5 @@ func _item_name(id: StringName) -> String:
 
 
 func _to_display(method: StringName, args: Array) -> void:
-	if _display != null and is_instance_valid(_display):
+	if _has_display():
 		_display.callv(method, args)

@@ -10,6 +10,8 @@ func run() -> void:
 	await _check_first_sightings()
 	await _check_imp_after_night()
 	await _check_imp_dropped_when_run_ends()
+	await _check_first_sighting_met_only_once_shown()
+	await _check_hooks_once_after_reentering()
 
 
 ## A day passing through sunset, night and dawn hands the recorder the
@@ -160,6 +162,51 @@ func _check_imp_dropped_when_run_ends() -> void:
 	await _wait(3.5)
 	_check(not recorder.banner_texts().has("Shadow Imp!"),
 		"the imp it met just before is not introduced over the end (%s)" % [recorder.banner_texts()])
+	Announcements.unregister_display(recorder)
+	await _close_main()
+
+
+## A kind counts as met only once its introduction reaches a display:
+## not when no display is registered, nor when a newer banner replaces
+## it while a perk pick is open.
+func _check_first_sighting_met_only_once_shown() -> void:
+	await _start_fresh_run(_config(5.0))
+	Announcements.unregister_display(_hud())
+	_summon(_BEAST)
+	var recorder: AnnouncementRecorder = _record()
+	_summon(_BEAST)
+	_check(_last_banner(recorder) == {"text": "Bramble Beast!", "subtitle": _BEAST.description},
+		"a beast that came with no display is introduced when the next one is shown (%s)" % [_banners(recorder)])
+	recorder.hold_perk_picks = true
+	var player: Hero = Party.player_hero()
+	ProgressionManager.award_xp(player, ProgressionManager.get_xp_to_next_level(player), &"test")
+	_summon(_GREMLIN)
+	TimeManager.skip_phase()
+	await get_tree().process_frame
+	recorder.answer_perk_pick(0)
+	_check(_last_banner(recorder) == {"text": "Back to the fire!", "subtitle": ""},
+		"the sunset raised during the pick replaced the thief's introduction (%s)" % [_banners(recorder)])
+	_summon(_GREMLIN)
+	_check(_last_banner(recorder) == {"text": "Mushroom Gremlin!", "subtitle": _GREMLIN.description},
+		"so the next thief is introduced (%s)" % [_banners(recorder)])
+	Announcements.unregister_display(recorder)
+	await _close_main()
+
+
+## A camp node that leaves the tree and comes back is announced once,
+## not once per time it entered.
+func _check_hooks_once_after_reentering() -> void:
+	await _start_fresh_run()
+	var recorder: AnnouncementRecorder = _record()
+	var lantern: MoonLantern = MoonLantern.find(get_tree())
+	var parent: Node = lantern.get_parent()
+	parent.remove_child(lantern)
+	parent.add_child(lantern)
+	ResourceManager.add(&"glow_shards", lantern.shards_to_next())
+	lantern.deliver(Party.player_hero())
+	var glows: Array[String] = recorder.banner_texts().filter(func(text: String) -> bool:
+		return text == "The lantern glows brighter!")
+	_check(glows.size() == 1, "a lantern that re-entered the tree is announced once (%s)" % [recorder.banner_texts()])
 	Announcements.unregister_display(recorder)
 	await _close_main()
 

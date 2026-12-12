@@ -501,7 +501,4 @@ func _recipe(id: StringName) -> CraftingRecipe:
 
 ## The story card the HUD is drawing, or null.
 func _story_card(hud: Node) -> StoryCard:
-	for node in hud.find_children("*", "StoryCard", true, false):
-		if not (node as StoryCard).is_closing():
-			return node as StoryCard
-	return null
+	return StoryCard.find_open(hud)

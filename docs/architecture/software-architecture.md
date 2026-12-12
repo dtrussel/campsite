@@ -113,19 +113,23 @@ toast or the boss bar. `Announcements`
 hands each announcement to one registered **display**; it never draws.
 The HUD calls `Announcements.register_display(self)` when it enters the
 camp and `unregister_display(self)` when it leaves. With no display
-registered, announcements are dropped.
+registered, announcements are dropped, except story cards, which wait
+and open when a display registers.
 
 A display is any object with `show_banner(text, color, subtitle)`,
 `show_story(beat, hint, on_dismissed)`, `show_toast(text, icon, color)`,
 `show_boss_bar(boss)`, `hide_boss_bar()` and
-`pick_perk(cards, auto_pick_seconds, on_picked)`. The perk pick is a
+`pick_perk(cards, auto_pick_seconds, on_picked)`. `show_story` calls
+`on_dismissed` once the player has closed the card, and `pick_perk`
+calls `on_picked` with the chosen perk (or the auto-pick). The perk pick is a
 request, not an announcement: it answers with the chosen perk. A
 display may also have `close_perk_pick()`, which closes an open pick
 without a card. Two adapters satisfy it: the HUD (`show_banner`,
 `show_story`, `show_toast`, `show_boss_bar`, `hide_boss_bar` and the
 perk pick), and `AnnouncementRecorder`
-(`game/scripts/core/announcement_recorder.gd`), which the smoke tests
-register in the HUD's place; it records what it was handed, in order,
+(`game/tests/automated/announcement_recorder.gd`, preloaded as
+`AnnouncementRecorder` by `smoke_scenario.gd`; tests only, so not
+exported), which the smoke tests register in the HUD's place; it records what it was handed, in order,
 and answers a perk pick at once with the first card (or, with
 `hold_perk_picks`, keeps it open until the test answers it).
 
@@ -137,7 +141,9 @@ lives in `Announcements`, and the display applies none of them:
   tree. A building-breaker, a thief and the boss each get their own
   banner and colour; a thief's theft and escape say what it took. The
   first mob of a kind in a run is introduced with its description as
-  the subtitle (a **first sighting**); a plain first sighting (an imp)
+  the subtitle (a **first sighting**). A kind counts as met only once
+  its introduction reaches a display, so one dropped (no display) or
+  replaced (during a perk pick) is introduced again; a plain first sighting (an imp)
   waits `FIRST_SIGHTING_DELAY` (2.5 s) so the "Night" banner reads
   first, and is dropped if the run has ended by then.
 - **The boss:** its rise shows the boss bar (`show_boss_bar(boss)`) with
@@ -150,7 +156,10 @@ lives in `Announcements`, and the display applies none of them:
 - **Toasts:** a badge earned, a journal page found in a chest, and a
   hero taking a perk, which `PerkManager` raises with
   `Announcements.toast(text, icon)`.
-- **Pacing:** no banner is handed while a perk pick is open.
+- **Pacing:** no banner is handed while a perk pick is open. The
+  latest one raised during the pick is held (a newer one replaces it)
+  and handed when the pick is answered, unless the run has ended; a
+  pick closed with `close_perk_pick()` drops it.
 
 **Its run state.** `Announcements` is a saving system: it saves, loads
 and resets the mob kinds met this run (`"met_mobs"`, see "Saving
@@ -164,7 +173,9 @@ from the run's stats when a run starts.
 auto_pick_seconds, on_picked)`: `PerkManager` asks for it and takes the
 card it answers with; with no display, or `auto_pick_seconds <= 0`, the
 first card is taken at once. No banner is handed while a pick is open
-(`is_picking_perk()`), and `close_perk_pick()` ends one without a card.
+(`is_picking_perk()`), and `close_perk_pick()` ends one without a card,
+answering `on_picked` once (the display's own answer as its picker
+closes is ignored).
 
 **Story cards.** `Announcements` opens the first Glow Shard's card the
 first time a run gains a shard (from the resource events; a continued
@@ -173,7 +184,7 @@ both with the Moon Lantern's hint. A card still talking is never cut
 short: the next waits in `Announcements`' queue and opens once the
 display reports the open card dismissed. The queue is dropped when the
 run ends or a new one starts, and kept (not dropped) while no display is
-registered. `Announcements.is_story_open()` answers whether a card is
+registered; the next opens when one registers. `Announcements.is_story_open()` answers whether a card is
 open; the bark director asks it, and checks the story book itself.
 
 ### The HUD: the display

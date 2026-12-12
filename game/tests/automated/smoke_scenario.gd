@@ -9,6 +9,8 @@ extends Node
 ## with Nela, a 3-night story run), so no script depends on another.
 
 const MAIN_SCENE: PackedScene = preload("res://scenes/main/Main.tscn")
+## The test display registered in the HUD's place.
+const AnnouncementRecorder = preload("res://tests/automated/announcement_recorder.gd")
 const SPEED: float = 4.0
 const TEST_SAVE_PATH: String = "user://smoke_save.json"
 const TEST_PROFILE_PATH: String = "user://smoke_profile.json"
@@ -264,12 +266,7 @@ func _fail(label: String) -> void:
 ## The story card on screen in the camp, or null: the one the HUD draws,
 ## found in the scene, not through the HUD.
 func _story_card_shown() -> StoryCard:
-	if _main == null:
-		return null
-	for node in _main.find_children("*", "StoryCard", true, false):
-		if not (node as StoryCard).is_closing():
-			return node as StoryCard
-	return null
+	return StoryCard.find_open(_main) if _main != null else null
 
 
 ## The camp's HUD (the display Announcements hands things to), or null.

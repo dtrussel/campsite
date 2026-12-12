@@ -14,6 +14,8 @@ func run() -> void:
 	await _check_no_level_up_while_restoring()
 	await _check_perk_pick()
 	await _check_no_banner_during_a_pick()
+	await _check_latest_banner_held_through_a_pick()
+	await _check_closing_a_pick_answers_once()
 
 
 ## A camp with a recorder registered as its display.
@@ -137,7 +139,7 @@ func _check_perk_pick() -> void:
 
 
 ## While a perk pick is open no banner is handed; once it is answered
-## they are again.
+## the one held through it is, and the next ones are again.
 func _check_no_banner_during_a_pick() -> void:
 	await _start_fresh_run(_config(5.0))
 	var recorder: AnnouncementRecorder = _record()
@@ -150,8 +152,52 @@ func _check_no_banner_during_a_pick() -> void:
 	_check(recorder.banner_texts() == [LEVEL_UP], "no banner while a perk pick is open (%s)" % [recorder.banner_texts()])
 	recorder.answer_perk_pick(0)
 	_check(not PerkManager.is_picking() and PerkManager.perks_of(player).size() == 1, "answering the pick takes its card")
+	_check(recorder.banner_texts() == [LEVEL_UP, "Back to the fire!"], "the banner held through the pick shows (%s)" % [recorder.banner_texts()])
 	TimeManager.skip_phase()
 	await get_tree().process_frame
-	_check(recorder.banner_texts().size() == 2, "banners show again once the pick is answered (%s)" % [recorder.banner_texts()])
+	_check(recorder.banner_texts().size() == 3, "banners show again once the pick is answered (%s)" % [recorder.banner_texts()])
+	Announcements.unregister_display(recorder)
+	await _close_main()
+
+
+## The latest banner raised while a pick is open is held, and handed to
+## the display when the pick closes; the ones it replaced are not.
+func _check_latest_banner_held_through_a_pick() -> void:
+	await _start_fresh_run(_config(5.0))
+	var recorder: AnnouncementRecorder = _record()
+	recorder.hold_perk_picks = true
+	var player: Hero = Party.player_hero()
+	ProgressionManager.award_xp(player, ProgressionManager.get_xp_to_next_level(player), &"test")
+	TimeManager.skip_phase()
+	await get_tree().process_frame
+	TimeManager.skip_phase()
+	await get_tree().process_frame
+	_check(recorder.banner_texts() == [LEVEL_UP], "nothing handed while the pick is open (%s)" % [recorder.banner_texts()])
+	recorder.answer_perk_pick(0)
+	_check(recorder.banner_texts() == [LEVEL_UP, "Night 1!"],
+		"the latest banner raised during the pick shows when it closes, and only that one (%s)" % [recorder.banner_texts()])
+	Announcements.unregister_display(recorder)
+	await _close_main()
+
+
+## Closing a pick answers it once: a pick its answer opens stays open.
+func _check_closing_a_pick_answers_once() -> void:
+	await _start_fresh_run()
+	var recorder: AnnouncementRecorder = _record()
+	recorder.hold_perk_picks = true
+	var cards: Array[PerkDefinition] = PerkManager.offer(Party.player_hero())
+	var answers: Array = []
+	var second: Callable = func(perk: PerkDefinition) -> void:
+		answers.append(["second", perk])
+	var first: Callable = func(perk: PerkDefinition) -> void:
+		answers.append(["first", perk])
+		Announcements.pick_perk(cards, 5.0, second)
+	Announcements.pick_perk(cards, 5.0, first)
+	Announcements.close_perk_pick()
+	_check(answers == [["first", null]] and Announcements.is_picking_perk(),
+		"closing a pick answers it once, and the pick its answer opens stays open (%s)" % [answers])
+	Announcements.close_perk_pick()
+	_check(answers == [["first", null], ["second", null]] and not Announcements.is_picking_perk(),
+		"which closes in turn (%s)" % [answers])
 	Announcements.unregister_display(recorder)
 	await _close_main()

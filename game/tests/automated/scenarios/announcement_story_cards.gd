@@ -10,6 +10,7 @@ func run() -> void:
 	await _check_shard_and_dawn_cards()
 	await _check_queue_dropped_at_run_end()
 	await _check_barks_wait_for_a_card()
+	await _check_kept_card_opens_when_a_display_registers()
 
 
 ## Registers a fresh recorder as the display, in the HUD's place.
@@ -86,5 +87,18 @@ func _check_barks_wait_for_a_card() -> void:
 	recorder.dismiss_story()
 	await get_tree().process_frame
 	_check(director.bark(&"thief"), "the bark goes once the card is dismissed")
+	Announcements.unregister_display(recorder)
+	await _close_main()
+
+
+## A card kept while no display is registered opens once one registers.
+func _check_kept_card_opens_when_a_display_registers() -> void:
+	await _start_fresh_run()
+	Announcements.unregister_display(_hud())
+	ResourceManager.add(&"glow_shards", 1)
+	_check(not Announcements.is_story_open(), "with no display, the first shard's card waits")
+	var recorder: AnnouncementRecorder = _record()
+	_check(recorder.stories().size() == 1 and Announcements.is_story_open(),
+		"it opens once a display registers (%s)" % [recorder.stories()])
 	Announcements.unregister_display(recorder)
 	await _close_main()

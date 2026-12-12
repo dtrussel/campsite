@@ -1,19 +1,13 @@
-class_name AnnouncementRecorder
 extends RefCounted
 
-## AnnouncementRecorder
-##
-## The smoke tests' display for Announcements, in the HUD's place: it
-## draws nothing and records what it was handed, in order. A story card
-## stays open until the test calls dismiss_story(); a perk pick is
-## answered at once with the first card, unless hold_perk_picks is set:
-## then it stays open until the test calls answer_perk_pick().
+## The smoke tests' Announcements display: records what it is handed, in order.
 
 ## Everything handed, in order: dictionaries with a "kind" (&"banner",
-## &"story", &"toast", &"boss_bar") and that kind's fields.
+## &"story", &"toast", &"boss_bar", &"perk_pick") and that kind's fields.
 var handed: Array[Dictionary] = []
 
-## Keeps a perk pick open instead of answering it at once.
+## Keeps a perk pick open until answer_perk_pick() instead of answering
+## it at once with the first card.
 var hold_perk_picks: bool = false
 
 var _on_story_dismissed: Callable = Callable()
