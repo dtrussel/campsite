@@ -126,15 +126,17 @@ func _ready() -> void:
 	var spawner: Node = get_tree().get_first_node_in_group("mob_spawner")
 	if spawner != null and spawner.has_signal("mob_spawned"):
 		spawner.mob_spawned.connect(_on_mob_spawned)
-	TimeManager.night_started.connect(_on_night_started)
-	TimeManager.dawn_started.connect(_on_dawn_started)
 	GameManager.dawn_beat_played.connect(_on_dawn_beat_played)
-	TimeManager.day_started.connect(_on_day_started)
 	CraftingManager.crafted.connect(_on_crafted)
 	Profile.badge_earned.connect(_on_badge_earned)
 	GameManager.day_chest_placed.connect(_on_day_chest_placed)
 	_hook_world.call_deferred()
 	_refresh_tray()
+	Announcements.register_display(self)
+
+
+func _exit_tree() -> void:
+	Announcements.unregister_display(self)
 
 
 # --- Layout ------------------------------------------------------------------
@@ -889,12 +891,8 @@ func _on_level_up(character: Node, new_level: int) -> void:
 		show_banner("Level up!", Color(1.0, 0.86, 0.45))
 
 
-func _on_day_started(day_number: int) -> void:
-	show_banner("Day %d" % day_number, _PHASE_COLOR_DAY)
-
-
-func _on_sunset_warning(seconds: float) -> void:
-	show_banner("Back to the fire!", _PHASE_COLOR_SUNSET)
+## The sunset banner comes from Announcements; the vignette is the HUD's.
+func _on_sunset_warning(_seconds: float) -> void:
 	_pulse_vignette(Color(1.0, 0.42, 0.18))
 
 
@@ -963,14 +961,6 @@ func _on_lantern_stage(stage: int, max_stage: int) -> void:
 	elif stage > 0:
 		show_banner("The lantern glows brighter!", UiKit.COLOR_MOON.lightened(0.4))
 	AudioManager.play_sfx(&"level_up")
-
-
-func _on_night_started(day_number: int) -> void:
-	show_banner("Night %d!" % day_number, _PHASE_COLOR_NIGHT)
-
-
-func _on_dawn_started(_day_number: int) -> void:
-	show_banner("Good morning!", _PHASE_COLOR_DAWN)
 
 
 ## The run's dawn picked this beat and found its notes; the HUD shows it.
