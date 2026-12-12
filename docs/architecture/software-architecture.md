@@ -120,15 +120,40 @@ A display is any object with `show_banner(text, color, subtitle)`,
 `show_boss_bar(boss)`, `hide_boss_bar()` and
 `pick_perk(cards, auto_pick_seconds, on_picked)`. The perk pick is a
 request, not an announcement: it answers with the chosen perk. Two
-adapters satisfy it: the HUD (only `show_banner` is wired so far), and `AnnouncementRecorder`
+adapters satisfy it: the HUD (`show_banner`, `show_boss_bar` and `hide_boss_bar` are wired so far), and `AnnouncementRecorder`
 (`game/scripts/core/announcement_recorder.gd`), which the smoke tests
 register in the HUD's place; it records what it was handed, in order,
 and answers a perk pick at once with the first card.
 
 So far `Announcements` owns the time-of-day banners (the day, sunset,
-night and dawn). The HUD still raises its other banners, story cards,
-toasts and the boss bar itself, and keeps the sunset vignette pulse,
-which is visual feedback, not an announcement.
+night and dawn) and the mob arrivals and boss bar (below). The HUD
+still raises its other banners, story cards and toasts itself, and
+keeps the sunset vignette pulse, which is visual feedback, not an
+announcement.
+
+#### Mob arrivals and the boss bar
+
+`Announcements` connects to every `MobSpawner` that enters the tree
+(`SceneTree.node_added`) and turns each `mob_spawned` into a banner:
+
+- **First sightings.** The first mob of each kind in a run is
+  introduced with its `MobDefinition.description` as the subtitle; the
+  next only warns. The kinds met are run state: `Announcements` is a
+  saving system (`"met_mobs"`), so a Continue keeps them, a new run
+  resets them, and an old save without the key loads as none met.
+- **Banners per mob type.** The boss rises (moon colour), a
+  building-breaker (green), a thief (purple), and the thief's theft and
+  escape with what it took (red). A plain first sighting (the imp) is
+  held `FIRST_SIGHTING_DELAY` (2.5 s) so the "Night" banner reads first,
+  and dropped if the run has ended by then.
+- **The boss bar.** When the boss rises the display is handed
+  `show_boss_bar(boss)`; its reach for the lantern is announced, and
+  once it is calmed the display is handed `hide_boss_bar()` and "It let
+  the moon go!". The HUD's bar follows the boss's health and phases
+  itself (the reach bar, the summoning pulse): that is drawing.
+
+The HUD no longer listens to mob spawns or remembers which kinds it has
+introduced.
 
 ### Minimal stubs first
 
@@ -570,6 +595,7 @@ The saving systems, and what each saves:
 | `ProgressionManager` | each hero's `"xp"` |
 | `PerkManager` | each hero's `"perks"`; the reset zeroes the perk clock and reshuffles the deal |
 | `CraftingManager` | nothing; the reset clears the craft in progress |
+| `Announcements` | `"met_mobs"`: the mob kinds met this run (their ids), so a Continue does not introduce them again; an old save without it loads as none met |
 | `BaseCore` (the campfire) | `"campfire"`: HP and hearth |
 | `BuildingSaves` | `"buildings"`: each building or blueprint's type, place, HP, construction progress and paid cost (`Building.save_entry` / `Building.rebuild`) |
 | `TorchSaves` | `"torches"`: the Ember Heart torches still burning, with their dawns left and radius (`Torch.save_entry` / `Torch.rebuild`) |
@@ -672,9 +698,10 @@ up) loads each system in it:
 2. `ResourceManager`;
 3. `ProgressionManager` (it replays the level-ups quietly);
 4. `PerkManager`, then `CraftingManager`;
-5. the world: the campfire, the buildings and blueprints, the torches,
+5. `Announcements` (the mob kinds met), before any mob arrives;
+6. the world: the campfire, the buildings and blueprints, the torches,
    the Moon Lantern;
-6. the heroes: the player's hero, then the companion.
+7. the heroes: the player's hero, then the companion.
 
 Then the clock starts at the morning after the saved day, and
 `restore_finished` follows once the scene's `run_started` has gone out.

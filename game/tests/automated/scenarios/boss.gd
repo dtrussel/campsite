@@ -36,6 +36,8 @@ func _run_boss_scenario() -> void:
 	var lantern: MoonLantern = MoonLantern.find(get_tree())
 	lantern.restore(lantern.shards_for_max())
 	TimeManager.day_number = 6
+	var recorder: AnnouncementRecorder = AnnouncementRecorder.new()
+	Announcements.register_display(recorder)
 	while not TimeManager.is_night():
 		TimeManager.skip_phase()
 	var boss: BossController = null
@@ -50,8 +52,11 @@ func _run_boss_scenario() -> void:
 	if boss == null:
 		return
 	boss.set_physics_process(false)  # the test drives it from here
-	var hud: Node = _main.get_node("HUD")
-	_check(hud.call("boss_bar_visible"), "the boss bar shows")
+	_check(_boss_bars(recorder) == [boss], "the boss bar shows")
+	var risen: Array = recorder.handed.filter(func(entry: Dictionary) -> bool:
+		return entry["kind"] == &"banner" and entry["text"] == "The Moon-Eater rises!")
+	_check(risen.size() == 1 and risen[0]["subtitle"] == spawner.boss_definition.description,
+		"its rising is announced, saying what it is")
 	_check(AudioManager.mood == &"boss", "the boss music plays")
 	TimeManager.remaining_seconds = 0.01
 	await _wait(0.3)
@@ -112,6 +117,7 @@ func _run_boss_scenario() -> void:
 	while not boss.is_draining() and t < 6.0:
 		await _wait(0.25)
 		t += 0.25
+	_check(recorder.banner_texts().back() == "It wants the lantern!", "its reach is announced")
 	_check(boss.is_draining() and is_equal_approx(float(boss.get("_reach_total")), boss.reach_seconds(6)),
 		"it holds the lantern: the kids have %.0fs with a full lantern" % float(boss.get("_reach_total")))
 	_check(boss.reach_seconds(3) < boss.reach_seconds(6), "a half lantern gives less time")
@@ -147,7 +153,9 @@ func _run_boss_scenario() -> void:
 	var pile: Node3D = get_tree().get_first_node_in_group(MoonEaterVisual.PILE_GROUP) as Node3D
 	_check(pile != null and pile.get_child_count() >= 10 and pile.get_child(0).global_position.distance_to(fell_at) < 2.5,
 		"it fell apart into a heap of planks and stones where it stood")
-	_check(not hud.call("boss_bar_visible"), "the boss bar is gone")
+	_check(_boss_bars(recorder) == [boss, null] and recorder.banner_texts().has("It let the moon go!"),
+		"calmed, the boss bar is gone and its letting go is announced")
+	Announcements.register_display(_main.get_node("HUD"))
 	await get_tree().process_frame
 	var mums: Array = get_tree().get_nodes_in_group("mum")  # the newest is this run's
 	var arrival: MumArrival = mums.back() as MumArrival if not mums.is_empty() else null
@@ -184,3 +192,13 @@ func _telegraphs() -> int:
 		if node is Telegraph:
 			count += 1
 	return count
+
+
+## The boss bar's changes `recorder` was handed, in order: the boss it
+## went up for, or null where it came down.
+func _boss_bars(recorder: AnnouncementRecorder) -> Array:
+	var out: Array = []
+	for entry in recorder.handed:
+		if entry["kind"] == &"boss_bar":
+			out.append(entry["boss"])
+	return out

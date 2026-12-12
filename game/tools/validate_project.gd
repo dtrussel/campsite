@@ -820,7 +820,7 @@ func _validate_barks(line_ids: Dictionary, hero_ids: Array[String]) -> void:
 ## must reset too.
 func _validate_saving_systems() -> void:
 	var systems: Array = RunSession.autoload_systems()
-	for system in [TimeManager, GameManager, ResourceManager, ProgressionManager, PerkManager, CraftingManager]:
+	for system in [TimeManager, GameManager, ResourceManager, ProgressionManager, PerkManager, CraftingManager, Announcements]:
 		if not systems.has(system):
 			_fail("RunSession does not list %s as a saving system" % system.name)
 	var stats: CharacterStatsDefinition = HeroRoster.get_hero(&"leo").stats
@@ -852,6 +852,7 @@ func _validate_saving_systems() -> void:
 	var deal_state: int = PerkManager.rng.state
 	var loot_state: int = GameManager.loot_rng.state
 	CraftingManager.is_crafting = true
+	Announcements.load_state({"met_mobs": ["bramble_beast", "shadow_imp"]})
 	var saved: Dictionary = {}
 	for system in systems:
 		saved[system] = system.save_state()

@@ -93,12 +93,6 @@ func _run_story_scenario() -> void:
 		"and her sketch from the notebook")
 	if dawn_card != null:
 		dawn_card.dismiss()
-	var beast_intro: MobDefinition = load("res://resources/mobs/bramble_beast.tres") as MobDefinition
-	hud.call("_on_mob_spawned", player, beast_intro)
-	_check(hud.call("banner_subtitle") == beast_intro.description and beast_intro.description != "",
-		"the first Bramble Beast of a run says what it is")
-	hud.call("_on_mob_spawned", player, beast_intro)
-	_check(hud.call("banner_subtitle") == "", "the next one only warns")
 	_check(player.call("try_feed_lantern") and lantern.stage == 1 and ResourceManager.get_count(&"glow_shards") == 0,
 		"E by the lantern hands over the shards: stage 1")
 	_check(is_equal_approx(lantern.radius(), lantern.min_radius), "stage 1 lights a %.1f m ring" % lantern.radius())
