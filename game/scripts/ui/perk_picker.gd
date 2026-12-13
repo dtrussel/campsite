@@ -8,14 +8,16 @@ extends Control
 ## line. Pick by clicking a card or pressing 1/2/3. It never pauses the
 ## game: while it is open the game runs at SLOW_FACTOR speed, and after
 ## `auto_pick_seconds` of real time it takes the first card itself, so
-## it never hides a fight for long. PerkManager opens it through the HUD:
+## it never hides a fight for long. PerkManager asks Announcements for
+## the pick and the HUD, as the display, opens this:
 ##
-##   hud.show_perk_picker(cards, PerkManager.auto_pick_seconds)
+##   Announcements.pick_perk(cards, PerkManager.auto_pick_seconds, on_picked)
 
 ## The card taken, or null when it closed without a pick (run ended).
 signal closed(perk: PerkDefinition)
 
 const SLOW_FACTOR: float = 0.1
+const GROUP: StringName = &"perk_pickers"
 const CARD_SIZE: Vector2 = Vector2(230, 280)
 const FADE_SECONDS: float = 0.25
 
@@ -36,6 +38,14 @@ static func make(cards: Array[PerkDefinition], auto_pick_seconds: float) -> Perk
 	picker._auto_pick_seconds = auto_pick_seconds
 	picker._build()
 	return picker
+
+
+## The picker open in `tree` (not one fading out), or null.
+static func find(tree: SceneTree) -> PerkPicker:
+	for node in tree.get_nodes_in_group(GROUP):
+		if node is PerkPicker and not (node as PerkPicker).is_closing():
+			return node as PerkPicker
+	return null
 
 
 func cards() -> Array[PerkDefinition]:
@@ -176,8 +186,9 @@ func _make_card(perk: PerkDefinition, index: int) -> Button:
 
 
 func _ready() -> void:
-	# Slow the game (not pause it), from under any running hit-stop.
-	_saved_scale = Fx.unstopped_time_scale()
+	add_to_group(GROUP)
+	# Slow the game (not pause it).
+	_saved_scale = Engine.time_scale
 	_slow_scale = _saved_scale * SLOW_FACTOR
 	Engine.time_scale = _slow_scale
 	_opened_at = _now()
@@ -254,10 +265,9 @@ func _close(perk: PerkDefinition) -> void:
 
 
 ## Back to the speed it was opened at, unless something else (a new
-## run, a test) has set the speed since. A hit-stop that started while
-## the picker was open is seen through.
+## run, a test) has set the speed since.
 func _restore_time_scale() -> void:
-	if _slow_scale > 0.0 and is_equal_approx(Fx.unstopped_time_scale(), _slow_scale):
+	if _slow_scale > 0.0 and is_equal_approx(Engine.time_scale, _slow_scale):
 		Engine.time_scale = _saved_scale
 	_slow_scale = -1.0
 

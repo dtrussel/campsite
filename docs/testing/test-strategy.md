@@ -75,6 +75,70 @@ them in `test-plan.md` files, archived in `docs/history/features/`.)
   - With `SMOKE_FRAME_DELAY=40` (as CI runs it), a third pass sleeps
     40 ms every frame.
 - `game/tests/sim/balance_sim.tscn` is a tuning aid, not pass/fail.
+- **Hero clip checks** (in the validator, `game/tools/clip_checks.gd`).
+  For every hero, each mapped state must have its clip in the model
+  (always enforced). Then, measured as data with no scene or Blender:
+  - **loop:** idle, walk and run's last pose against their first (the
+    largest joint jump and bone turn at the wrap; limits 1 cm, 3°);
+  - **slide:** how far a foot slides per stride, at the speed the game
+    moves the hero, with the clip at the speed the game plays it (walk
+    at `CharacterVisual.walk_speed`, scaled by `walk_play_speed`; run at
+    the hero's `move_speed` and `companion_move_speed`, scaled by
+    `run_play_speed`, the worse of the two). A foot counts as down
+    within 2 cm of its lowest point (limit 4 cm);
+  - **duration:** each action's length at its gameplay play speed
+    (the hero data's `action_play_speeds()`) against its gameplay
+    length (`ACTION_SECONDS`, the stock lengths; ±0.05 s). The idle
+    fidgets play at 1x and are held to the lengths they were authored
+    at;
+  - **handoff:** the getup's first pose against the death clip's last
+    (the held down pose), and each fidget's first and last poses
+    against the idle's first (limits 1 cm, 3°).
+  - **contact time:** a hero's `attack_contact_time` must come within
+    the wind-up cap at play speed, inside the attack clip, and, for a
+    hand-made clip, equal the clip script's: `art/characters/hero_clips.py`
+    records each clip it keys in `<kid>_clips.json` beside the model
+    (`_validate_hero_clip_records`). Always enforced.
+  - **stride speed:** a hand-made walk or run cycle's reference speed in
+    the hero data (`walk_reference_speed`, `reference_speed`) must be
+    the clip script's recorded stride at the hero's model scale over
+    the clip's length (`ClipChecks.stride_problems`, within 0.01 m/s).
+    Always enforced.
+
+  Each check reports until `ENFORCED` (hero, state, checks) switches
+  it to failing the validator (so far, for both kids: the duration of
+  every action clip (attack, hit, death, getup, cheer, gather, chop,
+  pick, tinker, hammer) and of each fidget, the getup's and the fidgets'
+  handoffs, the idle loop, and the walk and run loop and slide). A hero's
+  listed idle `fidgets` must be states in its clip map (always enforced).
+  **Hero models** (`_validate_hero_models`, always enforced): each
+  hero's model stays within the 40k triangle budget, and each of its
+  `spring_chains` has sane tuning and names a chain of bones in the
+  model, each the child of the one before, that no clip moves. Mum's
+  model (`MumArrival.SPRINGS`) is held to the same. Each kid has a
+  `face_atlas` with all five face states (open, closed, happy, hurt,
+  dazed), Mum's has open and closed, every atlas texture is at most
+  1024 a side, and each model's head mesh has the atlas's face surface
+  with its face-plane UVs (`_validate_face_atlas`).
+  `tools/check.sh` shows one summary line;
+  `godot --headless --path game res://tools/validate_project.tscn -- --clips`
+  prints every number. The pure measures have unit tests
+  (`test_clip_checks.gd`).
+- **Hero captures** (review, not pass/fail): `game/tools/hero_capture.tscn`
+  records a hero playing states in the game, as the player and as the
+  companion, and writes PNG strips (or every frame, for a GIF). Besides
+  the clip states it records two motions for the spring chains, `turn`
+  (a sudden turn while running) and `stop`. The hero `mum` records Mum
+  as the story beats show her (`turn`, `stop`, `wave`, `cheer`).
+  `--face` frames the head close up instead (the blink and the
+  expressions; from above for `death`). It also
+  stacks an old capture over a new one. Usage is in its header:
+  `xvfb-run -a godot --path game --resolution 320x180 --fixed-fps 30 res://tools/hero_capture.tscn -- <out_dir> leo walk attack`.
+  The clay contact sheets come from Blender (`art/review/clip_sheet.py`,
+  see `art/README.md`). The game numbers they use are committed in
+  `art/review/game_numbers.json`; the validator fails when that file
+  no longer matches the game (`game/tools/clip_review_data.gd`), and
+  `-- --write-clip-review` writes it again.
 - `game/tests/sim/screenshots.tscn` captures the key screens under
   Xvfb for visual review.
 - Exported builds support `-- --selftest` to prove the PCK loads its

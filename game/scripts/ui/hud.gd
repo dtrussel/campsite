@@ -1,34 +1,9 @@
 extends CanvasLayer
 
-## HUD
-##
-## In-game HUD in the campcraft style, built in code
-## from HudWidgets:
-##   top centre    - one slim strip: nights-to-win moons, the day dial
-##                   medallion, campfire HP; an imp tag hangs under the
-##                   dial at night, and event banners show on a ribbon
-##   top left      - the companion: portrait, HP, current task
-##   top right     - resource tray with icons
-##   bottom centre - the played hero: portrait + level, HP and XP bars, and the
-##                   action bar (Space attack, E gather, Q torch, R eat,
-##                   C craft, B build) with counts and cooldowns
-##   left, under the companion - the dawn story card, out
-##                   of the way of the camp; left of the top strip, the
-##                   Moon Lantern dial
-##   under the top strip - the boss bar while the Moon-Eater stands,
-##                   with a thin bar for its lantern reach
-##   right, under the tray - toasts (HudToast): short notes such as the
-##                   companion's perk card, clear of the banner and the
-##                   story card; the perk picker covers them
-## Everything is signal-driven except the clock, cooldown and imp count,
-## which tick in _process. Names and portraits come from the party
-## (RunSession.config.hero / companion).
+## The in-game HUD and the Announcements display: it draws what it is
+## handed and decides nothing (see software-architecture.md).
 
 const _BANNER_SECONDS: float = 3.5
-const _PHASE_COLOR_DAY: Color = Color(1, 0.95, 0.8)
-const _PHASE_COLOR_SUNSET: Color = Color(1, 0.6, 0.45)
-const _PHASE_COLOR_NIGHT: Color = Color(0.75, 0.65, 1.0)
-const _PHASE_COLOR_DAWN: Color = Color(1, 0.88, 0.65)
 
 const _TOP_WIDTH: float = 330.0
 const _DIAL_SIZE: float = 58.0
@@ -46,8 +21,8 @@ var _vignette: TextureRect = null
 const _TRAY_ITEMS: Array[StringName] = [&"wood", &"stone", &"berries", &"clay", &"scrap", &"glow_shards", &"torch", &"snack"]
 const _ICON_DIR: String = "res://assets/icons/"
 
-var _player: Node = null
-var _companion: Node = null
+var _player: PlayerController = null
+var _companion: Companion = null
 var _base_core: Node = null
 
 var _clock: HudWidgets.DayClock = null
@@ -66,7 +41,6 @@ var _banner_sub_plate: PanelContainer = null
 ## picker is open, so "NIGHT N!" never sits on the picker's heading.
 var _banner_alpha: float = 0.0
 var _pickers_open: int = 0
-var _met_mobs: Dictionary = {}
 var _build_label: Label = null
 
 var _hero_portrait: HudWidgets.Portrait = null
@@ -85,7 +59,6 @@ var _boss_bar: HudWidgets.StatBar = null
 var _reach_bar: HudWidgets.StatBar = null
 var _boss: BossController = null
 var _story_card: StoryCard = null
-var _story_queue: Array = []
 var _perk_host: Control = null
 var _toast_stack: VBoxContainer = null
 var _lantern_dial: HudWidgets.LanternDial = null
@@ -94,7 +67,6 @@ var _tray_rows: Dictionary = {}    # StringName -> Control
 
 
 func _ready() -> void:
-	add_to_group("hud")
 	var root: Control = Control.new()
 	root.theme = UiKit.theme()
 	UiKit.full_rect(root)
@@ -123,18 +95,13 @@ func _ready() -> void:
 	ProgressionManager.xp_gained.connect(func(character: Node, _a: int, _s: StringName) -> void: _refresh_progress(character))
 	ProgressionManager.level_up.connect(_on_level_up)
 	TimeManager.sunset_warning.connect(_on_sunset_warning)
-	var spawner: Node = get_tree().get_first_node_in_group("mob_spawner")
-	if spawner != null and spawner.has_signal("mob_spawned"):
-		spawner.mob_spawned.connect(_on_mob_spawned)
-	TimeManager.night_started.connect(_on_night_started)
-	TimeManager.dawn_started.connect(_on_dawn_started)
-	GameManager.dawn_beat_played.connect(_on_dawn_beat_played)
-	TimeManager.day_started.connect(_on_day_started)
-	CraftingManager.crafted.connect(_on_crafted)
-	Profile.badge_earned.connect(_on_badge_earned)
-	GameManager.day_chest_placed.connect(_on_day_chest_placed)
 	_hook_world.call_deferred()
 	_refresh_tray()
+	Announcements.register_display(self)
+
+
+func _exit_tree() -> void:
+	Announcements.unregister_display(self)
 
 
 # --- Layout ------------------------------------------------------------------
@@ -477,28 +444,29 @@ func _build_boss_bar(root: Control) -> void:
 	_reach_bar.visible = false
 
 
-func _show_boss(boss: BossController) -> void:
+## Display (Announcements): the boss bar goes up for `boss` and follows
+## its health; the banner drops below it.
+func show_boss_bar(boss: BossController) -> void:
 	_boss = boss
 	_boss_plate.visible = true
 	_boss_bar.set_values(boss.current_hp, boss.max_hp())
 	_set_banner_y(_BANNER_Y_BOSS)
 	boss.health_changed.connect(func(hp: int, max_hp: int) -> void: _boss_bar.set_values(hp, max_hp))
 	boss.phase_changed.connect(_on_boss_phase.bind(boss))
-	boss.calmed.connect(func(_b: Node3D) -> void:
-		_boss_plate.visible = false
-		_set_banner_y(_BANNER_Y)
-		show_banner("It let the moon go!", UiKit.COLOR_MOON.lightened(0.4)))
 
 
-func boss_bar_visible() -> bool:
-	return _boss_plate.visible
+## Display (Announcements): the boss bar comes down.
+func hide_boss_bar() -> void:
+	_boss_plate.visible = false
+	_reach_bar.visible = false
+	_set_banner_y(_BANNER_Y)
 
 
+## The reach bar while it holds the lantern, and a pulse when it
+## summons: the phase banners come from Announcements.
 func _on_boss_phase(phase: int, boss: BossController) -> void:
 	_reach_bar.visible = boss.is_draining()
-	if boss.is_draining():
-		show_banner("It wants the lantern!", UiKit.COLOR_MOON.lightened(0.4))
-	elif phase == BossController.Phase.SUMMONING:
+	if phase == BossController.Phase.SUMMONING and not boss.is_draining():
 		_pulse_vignette(Color(0.45, 0.2, 0.7, 0.6))
 
 
@@ -517,29 +485,22 @@ func _build_story_host(root: Control) -> void:
 	_anchor(_story_host, Control.PRESET_TOP_LEFT, Vector2(12, 176))
 	root.add_child(_story_host)
 	GameManager.run_ended.connect(func(_won: bool, _reason: String) -> void:
-		_story_queue.clear()
-		_met_mobs.clear()
-		if story_card() != null:
-			story_card().dismiss())
+		if _open_story_card() != null:
+			_open_story_card().dismiss())
 
 
-## Shows a story card (dawn talk, first shard). A card that is still
-## talking is never cut short: the new one waits for it
-## and null is returned.
-func show_story(beat: StoryBeat, hint: String = "") -> StoryCard:
-	if beat == null:
-		return null
-	var open: StoryCard = story_card()
-	if open != null and not open.is_closing():
-		_story_queue.append([beat, hint])
-		return null
+## Draws the story card Announcements hands it (dawn talk, first shard)
+## and calls `on_dismissed` once the player has closed it. Announcements
+## decides when a card shows; one still fading out makes way at once.
+func show_story(beat: StoryBeat, hint: String, on_dismissed: Callable) -> void:
+	var open: StoryCard = _open_story_card()
 	if open != null:
 		open.queue_free()
 	_story_card = StoryCard.make(beat, RunSession.config.hero_id, hint)
-	_story_card.dismissed.connect(_show_queued_story, CONNECT_DEFERRED)
+	if on_dismissed.is_valid():
+		_story_card.dismissed.connect(on_dismissed, CONNECT_DEFERRED)
 	_story_host.add_child(_story_card)
 	PlaytestLog.write("story_card id=%s" % beat.id)
-	return _story_card
 
 
 ## Toasts stack down the right edge under the resource tray: away from
@@ -553,25 +514,12 @@ func _build_toast_stack(root: Control) -> void:
 	root.add_child(_toast_stack)
 
 
-func _on_badge_earned(badge: BadgeDefinition) -> void:
-	show_toast("Badge earned: %s!" % badge.display_name, badge.icon)
-
-
-func _on_day_chest_placed(chest: Node3D) -> void:
-	show_banner("A chest by the trees!", UiKit.COLOR_MOON.lightened(0.4), "Find it before night")
-	(chest as DayChest).opened.connect(_on_day_chest_opened)
-
-
-func _on_day_chest_opened(page: JournalPage) -> void:
-	show_toast("Mum's journal: %s!" % page.title, "crate", UiKit.COLOR_MOON.lightened(0.5))
-
-
-## Shows a toast under the tray; the newest goes at the bottom. With
+## Display (Announcements): shows a toast under the tray; the newest goes at the bottom. With
 ## more than _TOAST_MAX up, the oldest fades early.
 func show_toast(text: String, icon: String = "", color: Color = UiKit.COLOR_GOLD_LIGHT, seconds: float = HudToast.SECONDS) -> HudToast:
 	var toast: HudToast = HudToast.make(text, icon, color, seconds)
 	_toast_stack.add_child(toast)
-	var open: Array[HudToast] = toasts()
+	var open: Array[HudToast] = _toasts()
 	if open.size() > _TOAST_MAX:
 		open[0].dismiss()
 	PlaytestLog.write("toast text=%s" % text)
@@ -579,7 +527,7 @@ func show_toast(text: String, icon: String = "", color: Color = UiKit.COLOR_GOLD
 
 
 ## The toasts up now, oldest first (not the ones fading out).
-func toasts() -> Array[HudToast]:
+func _toasts() -> Array[HudToast]:
 	var out: Array[HudToast] = []
 	for child in _toast_stack.get_children():
 		if child is HudToast and not (child as HudToast).is_closing():
@@ -596,41 +544,33 @@ func _build_perk_host(root: Control) -> void:
 	root.add_child(_perk_host)
 
 
-## Opens the level-up card picker (perk cards). PerkManager calls this
-## and takes the card the picker closes with.
-func show_perk_picker(cards: Array[PerkDefinition], auto_pick_seconds: float) -> PerkPicker:
+## The display's perk pick: opens the level-up card picker (perk cards)
+## and answers `on_picked` with the card it closes with (null when it
+## closes without one). A banner already up hides under it.
+func pick_perk(cards: Array[PerkDefinition], auto_pick_seconds: float, on_picked: Callable) -> void:
 	var picker: PerkPicker = PerkPicker.make(cards, auto_pick_seconds)
 	_pickers_open += 1
-	picker.closed.connect(_on_perk_picker_closed, CONNECT_ONE_SHOT)
+	picker.closed.connect(_on_perk_picker_closed.bind(on_picked), CONNECT_ONE_SHOT)
 	_perk_host.add_child(picker)
 	_set_banner_alpha(_banner_alpha)
-	return picker
 
 
-func _on_perk_picker_closed(_perk: PerkDefinition) -> void:
+## Closes the open picker without a card.
+func close_perk_pick() -> void:
+	var picker: PerkPicker = PerkPicker.find(get_tree())
+	if picker != null and _perk_host.is_ancestor_of(picker):
+		picker.dismiss()
+
+
+func _on_perk_picker_closed(perk: PerkDefinition, on_picked: Callable) -> void:
 	_pickers_open = maxi(0, _pickers_open - 1)
 	if _banner_plate != null and is_instance_valid(_banner_plate):
 		_set_banner_alpha(_banner_alpha)
+	on_picked.call(perk)
 
 
-## True while the centre banner is hidden under an open perk picker.
-func is_banner_hidden() -> bool:
-	return _pickers_open > 0
-
-
-func _show_queued_story() -> void:
-	if not _story_queue.is_empty() and GameManager.is_playing():
-		var next: Array = _story_queue.pop_front()
-		show_story(next[0] as StoryBeat, String(next[1]))
-
-
-func story_card() -> StoryCard:
+func _open_story_card() -> StoryCard:
 	return _story_card if _story_card != null and is_instance_valid(_story_card) else null
-
-
-func _lantern_hint() -> String:
-	var lantern: MoonLantern = MoonLantern.find(get_tree())
-	return lantern.hint_text() if lantern != null else ""
 
 
 func _plate(padding_y: int, padding_x: int = -1) -> PanelContainer:
@@ -666,8 +606,8 @@ func _icon(name: String) -> Texture2D:
 # --- Wiring ----------------------------------------------------------------
 
 func _hook_world() -> void:
-	_player = get_tree().get_first_node_in_group("player")
-	_companion = get_tree().get_first_node_in_group("companions")
+	_player = Party.player_hero() as PlayerController
+	_companion = Party.companion() as Companion
 	_base_core = get_tree().get_first_node_in_group("base_core")
 	if _player != null:
 		_player.health_changed.connect(func(hp: int, max_hp: int) -> void: _hero_hp.set_values(hp, max_hp))
@@ -675,7 +615,7 @@ func _hook_world() -> void:
 		_refresh_progress(_player)
 	if _companion != null:
 		_companion.health_changed.connect(func(hp: int, max_hp: int) -> void: _sibling_hp.set_values(hp, max_hp))
-		(_companion as Hero).down_changed.connect(_on_companion_down_changed)
+		_companion.down_changed.connect(func(_down: bool) -> void: _refresh_sibling())
 		_sibling_hp.set_values(_companion.current_hp, _companion.max_hp)
 		_refresh_sibling()
 	var lantern: MoonLantern = MoonLantern.find(get_tree())
@@ -711,25 +651,23 @@ func _process(_delta: float) -> void:
 func _refresh_slots() -> void:
 	if _player == null or not is_instance_valid(_player):
 		return
-	var cooldown: float = (_player as Hero).get_attack_cooldown_ratio() if _player is Hero else 0.0
-	(_slots[&"attack"] as HudWidgets.AbilitySlot).set_state(true, "", cooldown)
-	(_slots[&"attack"] as HudWidgets.AbilitySlot).pips = (_player as Hero).tool_tier if _player is Hero else 0
+	(_slots[&"attack"] as HudWidgets.AbilitySlot).set_state(true, "", _player.get_attack_cooldown_ratio())
+	(_slots[&"attack"] as HudWidgets.AbilitySlot).pips = _player.tool_tier
 	(_slots[&"gather"] as HudWidgets.AbilitySlot).set_state(true)
+	# The torch, eat and bandage slots light when the player's hero says
+	# the action works now; they show the stash's counts.
 	var torches: int = ResourceManager.get_count(&"torch")
-	(_slots[&"torch"] as HudWidgets.AbilitySlot).set_state(torches > 0, str(torches) if torches > 0 else "")
+	(_slots[&"torch"] as HudWidgets.AbilitySlot).set_state(_player.can_place_torch(), _count_text(torches))
 	var eat_slot: HudWidgets.AbilitySlot = _slots[&"eat"] as HudWidgets.AbilitySlot
 	var snacks: int = ResourceManager.get_count(&"snack")
 	var eat_icon: Texture2D = _icon("snack" if snacks > 0 else "berries")
 	if eat_slot.icon != eat_icon:
 		eat_slot.icon = eat_icon
 		eat_slot.queue_redraw()
-	if snacks > 0:
-		eat_slot.set_state(true, str(snacks))
-	else:
-		var berries: int = ResourceManager.get_count(&"berries")
-		eat_slot.set_state(berries >= 2, str(berries) if berries > 0 else "")
+	var food: int = snacks if snacks > 0 else ResourceManager.get_count(&"berries")
+	eat_slot.set_state(_player.can_eat(), _count_text(food))
 	var bandages: int = ResourceManager.get_count(&"bandage")
-	(_slots[&"bandage"] as HudWidgets.AbilitySlot).set_state(bandages > 0, str(bandages) if bandages > 0 else "")
+	(_slots[&"bandage"] as HudWidgets.AbilitySlot).set_state(_player.can_bandage(), _count_text(bandages))
 	var craft_ready: bool = false
 	for recipe in CraftingManager.get_recipes():
 		craft_ready = craft_ready or CraftingManager.can_craft(recipe)
@@ -739,6 +677,11 @@ func _refresh_slots() -> void:
 		can_build = can_build or ResourceManager.can_afford(BuildManager.cost_of(definition))
 	(_slots[&"build"] as HudWidgets.AbilitySlot).set_state(can_build)
 	(_slots[&"build"] as HudWidgets.AbilitySlot).highlight = BuildManager.is_in_build_mode()
+
+
+## A slot's count: blank for none.
+static func _count_text(count: int) -> String:
+	return str(count) if count > 0 else ""
 
 
 func _refresh_tray() -> void:
@@ -774,8 +717,8 @@ func _refresh_progress(character: Node) -> void:
 func _refresh_sibling() -> void:
 	if _companion == null or not is_instance_valid(_companion):
 		return
-	var knocked: bool = _companion is Hero and (_companion as Hero).is_down()
-	var task: int = int(_companion.get("current_task"))
+	var knocked: bool = _companion.is_down()
+	var task: int = _companion.get_task()
 	for i in range(_task_buttons.size()):
 		(_task_buttons[i] as Button).set_pressed_no_signal(i == task)
 		(_task_buttons[i] as Button).modulate = Color(0.5, 0.5, 0.55) if knocked else Color.WHITE
@@ -789,14 +732,6 @@ func _refresh_campfire() -> void:
 	_campfire_bar.set_values(_base_core.current_hp, _base_core.max_hp)
 
 
-func _phase_color(phase: int) -> Color:
-	match phase:
-		TimeManager.Phase.SUNSET: return _PHASE_COLOR_SUNSET
-		TimeManager.Phase.NIGHT: return _PHASE_COLOR_NIGHT
-		TimeManager.Phase.DAWN: return _PHASE_COLOR_DAWN
-	return _PHASE_COLOR_DAY
-
-
 func _phase_duration(phase: int) -> float:
 	match phase:
 		TimeManager.Phase.SUNSET: return TimeManager.sunset_seconds
@@ -807,6 +742,8 @@ func _phase_duration(phase: int) -> float:
 
 # --- Events --------------------------------------------------------------------
 
+## Display (Announcements): shows `text` on the banner ribbon, with
+## `subtitle` on a plate under it, then fades it.
 func show_banner(text: String, color: Color = UiKit.COLOR_GOLD_LIGHT, subtitle: String = "") -> void:
 	_banner.text = text.to_upper()
 	_banner.add_theme_color_override("font_color", color)
@@ -823,10 +760,6 @@ func show_banner(text: String, color: Color = UiKit.COLOR_GOLD_LIGHT, subtitle: 
 	_banner_tween.tween_method(_set_banner_alpha, 1.0, 0.0, 0.6)
 
 
-func banner_subtitle() -> String:
-	return _banner_sub.text
-
-
 func _set_banner_alpha(alpha: float) -> void:
 	_banner_alpha = alpha
 	var shown: float = 0.0 if _pickers_open > 0 else alpha
@@ -834,11 +767,8 @@ func _set_banner_alpha(alpha: float) -> void:
 	_banner_sub_plate.modulate.a = shown
 
 
-func _on_resource_changed(id: StringName, _value: int, delta: int) -> void:
+func _on_resource_changed(_id: StringName, _value: int, _delta: int) -> void:
 	_refresh_tray()
-	# The first Glow Shard of a run: what the shards are (story layer 1).
-	if id == &"glow_shards" and delta > 0 and int(GameManager.stats.get(&"shards", 0)) == 0 and GameManager.is_playing():
-		show_story(StoryLibrary.first(&"shard", RunSession.config.chapter), _lantern_hint())
 
 
 func _on_build_mode_entered(definition: BuildingDefinition) -> void:
@@ -881,20 +811,14 @@ func _refresh_build_label(definition: BuildingDefinition) -> void:
 	_build_row.add_child(HudWidgets.Glyph.new("mouse_right", Color(1.0, 0.4, 0.35), 30))
 
 
-func _on_level_up(character: Node, new_level: int) -> void:
+func _on_level_up(character: Node, _new_level: int) -> void:
 	_refresh_progress(character)
 	if character == _companion:
 		_refresh_sibling()
-	elif character == _player and not RunSession.is_restoring():
-		show_banner("Level up!", Color(1.0, 0.86, 0.45))
 
 
-func _on_day_started(day_number: int) -> void:
-	show_banner("Day %d" % day_number, _PHASE_COLOR_DAY)
-
-
-func _on_sunset_warning(seconds: float) -> void:
-	show_banner("Back to the fire!", _PHASE_COLOR_SUNSET)
+## The sunset banner comes from Announcements; the vignette is the HUD's.
+func _on_sunset_warning(_seconds: float) -> void:
 	_pulse_vignette(Color(1.0, 0.42, 0.18))
 
 
@@ -924,69 +848,9 @@ func _pulse_vignette(color: Color) -> void:
 		tween.tween_property(_vignette, "modulate:a", 0.0, 0.9).set_trans(Tween.TRANS_SINE)
 
 
-## A heavy mob gets its own warning: kids should run to their fences.
-## The first of a kind in a run also says what it is.
-func _on_mob_spawned(mob: Node3D, definition: MobDefinition) -> void:
-	if definition == null:
-		return
-	var about: String = ""
-	if not _met_mobs.has(definition.id):
-		_met_mobs[definition.id] = true
-		about = definition.description
-	if definition.is_boss and mob is BossController:
-		_show_boss(mob as BossController)
-		show_banner("%s rises!" % definition.display_name, UiKit.COLOR_MOON.lightened(0.4), about)
-	elif definition.prefers_buildings:
-		show_banner("%s!" % definition.display_name, Color(0.6, 0.9, 0.35), about)
-	elif definition.steals_resources:
-		show_banner("%s!" % definition.display_name, Color(0.85, 0.55, 1.0), about)
-		mob.stole.connect(func(_m: Node3D, item: StringName, amount: int) -> void:
-			show_banner("Thief! -%d %s" % [amount, _item_name(item)], Color(1.0, 0.55, 0.5)))
-		mob.escaped.connect(func(_m: Node3D, item: StringName, amount: int) -> void:
-			show_banner("It got away with %d %s!" % [amount, _item_name(item)], Color(1.0, 0.55, 0.5)))
-	elif about != "":
-		# Imps come right after the "Night" banner: let that one read first.
-		var name_text: String = "%s!" % definition.display_name
-		get_tree().create_timer(2.5, false).timeout.connect(func() -> void:
-			if GameManager.is_playing():
-				show_banner(name_text, UiKit.COLOR_MOON.lightened(0.4), about))
-
-
-func _item_name(id: StringName) -> String:
-	var definition: ResourceDefinition = ResourceManager.get_definition(id)
-	return definition.display_name if definition != null else String(id)
-
-
-func _on_lantern_stage(stage: int, max_stage: int) -> void:
-	if stage >= max_stage:
-		show_banner("The Moon Lantern shines!", UiKit.COLOR_MOON.lightened(0.4))
-	elif stage > 0:
-		show_banner("The lantern glows brighter!", UiKit.COLOR_MOON.lightened(0.4))
+## The lantern's banners come from Announcements; the chime is the HUD's.
+func _on_lantern_stage(_stage: int, _max_stage: int) -> void:
 	AudioManager.play_sfx(&"level_up")
-
-
-func _on_night_started(day_number: int) -> void:
-	show_banner("Night %d!" % day_number, _PHASE_COLOR_NIGHT)
-
-
-func _on_dawn_started(_day_number: int) -> void:
-	show_banner("Good morning!", _PHASE_COLOR_DAWN)
-
-
-## The run's dawn picked this beat and found its notes; the HUD shows it.
-func _on_dawn_beat_played(beat: StoryBeat) -> void:
-	show_story(beat, _lantern_hint())
-
-
-func _on_crafted(recipe: CraftingRecipe, _crafter: Node) -> void:
-	if recipe.output_id == &"torch":
-		show_banner("Torch!  Q", Color(1, 0.75, 0.35))
-
-
-func _on_companion_down_changed(is_down: bool) -> void:
-	if is_down:
-		show_banner("Ouch!", Color(1, 0.6, 0.45))
-	_refresh_sibling()
 
 
 func _on_task_button(task: int) -> void:

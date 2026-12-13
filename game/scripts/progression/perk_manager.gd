@@ -4,9 +4,9 @@ extends Node
 ##
 ## Autoload that owns the perk cards each character has taken (perk
 ## cards). When the player's hero levels up it
-## deals up to three cards and opens the PerkPicker in the HUD; when the
-## companion levels up it takes a random card itself and the HUD shows a
-## toast. The gameplay hooks then ask it about the taken perks:
+## deals up to three cards and asks Announcements for a pick (the HUD's
+## PerkPicker draws it); when the companion levels up it takes a random
+## card itself and Announcements toasts it. The gameplay hooks then ask it about the taken perks:
 ##
 ##   PerkManager.multiplier(actor, &"gather_time")   # stat_mult, 1.0 if none
 ##   PerkManager.has_flag(actor, &"stand_firm")       # flag
@@ -15,7 +15,7 @@ extends Node
 ## The cards are PerkDefinition .tres files under res://resources/perks/.
 
 signal perk_taken(character: Node, perk: PerkDefinition)
-signal picker_opened(character: Node, picker: PerkPicker)
+signal picker_opened(character: Node, cards: Array[PerkDefinition])
 signal picker_closed(character: Node)
 ## Any character's held perks changed: a card taken, perks restored from
 ## a save, a run reset, or a character left. BuildManager's cached Wood
@@ -35,7 +35,7 @@ var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _definitions: Array[PerkDefinition] = []
 var _by_id: Dictionary = {}  # StringName -> PerkDefinition
 var _taken: Dictionary = {}  # Node -> Array[StringName], in the order taken
-var _picker: PerkPicker = null
+## The character whose pick is open, or null.
 var _picker_character: Node = null
 ## Level-ups that came while the picker was open, per character.
 var _pending: Dictionary = {}  # Node -> int
@@ -280,10 +280,10 @@ func on_hit_perks(character: Node, source: StringName) -> Array[PerkDefinition]:
 
 # --- The picker ---------------------------------------------------------------------
 
-## Deals cards to `character` and lets the player choose. With
-## auto_pick_seconds <= 0, or no HUD to show it in, the first card is
-## taken at once. Nothing happens when the pool is empty. If a picker is
-## already open, this one waits for it.
+## Deals cards to `character` and asks Announcements for the player's
+## pick. With auto_pick_seconds <= 0, or no display to pick on, the first
+## card is taken at once. Nothing happens when the pool is empty. If a
+## pick is already open, this one waits for it.
 func open_picker(character: Node) -> void:
 	if is_picking():
 		_pending[character] = int(_pending.get(character, 0)) + 1
@@ -291,36 +291,32 @@ func open_picker(character: Node) -> void:
 	var cards: Array[PerkDefinition] = offer(character)
 	if cards.is_empty():
 		return
-	var hud: Node = get_tree().get_first_node_in_group("hud")
-	if auto_pick_seconds <= 0.0 or hud == null or not hud.has_method("show_perk_picker"):
+	if auto_pick_seconds <= 0.0:
 		take(character, cards[0].id)
 		return
-	_picker = hud.call("show_perk_picker", cards, auto_pick_seconds) as PerkPicker
 	_picker_character = character
-	_picker.closed.connect(_on_picker_closed.bind(character), CONNECT_ONE_SHOT)
 	PlaytestLog.write("perk_picker cards=%s" % ",".join(cards.map(func(p: PerkDefinition) -> String: return String(p.id))))
-	picker_opened.emit(character, _picker)
+	picker_opened.emit(character, cards)
+	# A display may answer at once (the test recorder does).
+	if not Announcements.pick_perk(cards, auto_pick_seconds, _on_picker_closed.bind(character)):
+		_picker_character = null
+		take(character, cards[0].id)
 
 
 func is_picking() -> bool:
-	return _picker != null and is_instance_valid(_picker) and not _picker.is_closing()
+	return _picker_character != null
 
 
-## The open picker, or null.
-func picker() -> PerkPicker:
-	return _picker if is_picking() else null
-
-
-## Closes the picker without taking a card (the run ended).
+## Closes the pick without taking a card (the run ended, or a new run);
+## level-ups queued behind it are dropped with it.
 func close_picker() -> void:
-	if is_picking():
-		_picker.dismiss()
-	_picker = null
+	if _picker_character != null:
+		_pending.erase(_picker_character)
+	Announcements.close_perk_pick()
 	_picker_character = null
 
 
 func _on_picker_closed(perk: PerkDefinition, character: Node) -> void:
-	_picker = null
 	_picker_character = null
 	if perk != null and is_instance_valid(character):
 		take(character, perk.id)
@@ -357,7 +353,7 @@ func _on_leveled(_new_level: int, character: Node) -> void:
 
 
 ## The companion takes one random card from its own pool by itself (no
-## picker, so play never stops for it) and a HUD toast names it. Returns
+## picker, so play never stops for it) and a toast names it. Returns
 ## the card, or null when its pool is used up.
 func companion_pick(character: Node) -> PerkDefinition:
 	var cards: Array[PerkDefinition] = offer(character, 1)
@@ -366,9 +362,7 @@ func companion_pick(character: Node) -> PerkDefinition:
 	var perk: PerkDefinition = cards[0]
 	var hero: HeroDefinition = character.get("hero") as HeroDefinition
 	var who: String = hero.display_name if hero != null else "Your sibling"
-	var hud: Node = get_tree().get_first_node_in_group("hud")
-	if hud != null and hud.has_method("show_toast"):
-		hud.call("show_toast", "%s took %s!" % [who, perk.display_name], perk.icon)
+	Announcements.toast("%s took %s!" % [who, perk.display_name], perk.icon)
 	return perk
 
 

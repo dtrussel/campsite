@@ -24,6 +24,7 @@ Previews (Cycles renders) go to `build/art_previews/`, or to
 | `lib/paint_bake.py` | **The painted look**: bakes base colour, a warm-top/cool-bottom tint, AO, edge highlights and brush noise into one texture (`<name>_painted` material) |
 | `lib/detail.py` | Feature 031 M6: **dense detail**. `bake_prop` and `bake_prop_lows` model a prop dense and bake its painted look onto the budget mesh (`paint_bake.paint_direct`). Dense helpers: `bark_log`, `plank`, `leaf_clump`, `colour_foliage`, `cull_hidden`. M8: `scatter_leaves` and `leaf_colour` put individual leaves or needles over a foliage shell |
 | `lib/preview.py` | Preview renders |
+| `review/clip_sheet.py` | **Clip review**: clay contact sheet and GIF of one kid clip from the game camera, travelling at the game's speed (see "Clip review" below) |
 | `lib/measure.py` | Feature 043: **measured proportion checks**. `landmarks()` and `widths()` of the posed meshes as fractions of the height, and `silhouette()` (orthographic flat-white front or side). Compare them with landmarks read off a concept sheet and iterate: a measured loop, not judging renders by eye |
 | `nature/` | Trees (3 variants + stump), autumn pines (the Resin trees) and green border pines (`pine_c/d`), rocks, berry bush and flowering shrub (`flower_bush`) |
 | `props/camp.py` | Campfire, tent, fence, watch post, torch, woodpile, crate, barrel, toadstools. Feature 045: the builders' mallet (`hammer`: grip at the origin, handle up, head along X; `CharacterVisual` holds it on `handslot.r`). Feature 047: the Moon Lantern (`moon_lantern`, after `reference/concept-2026-10/16_moon_lantern_sheet.webp`: granite plinth with stone courses and a raised crescent, an open iron lamp frame (Godot adds the glass, shards and glow), stepped roof, 2.4k tris, 1024 bake) |
@@ -34,7 +35,8 @@ Previews (Cycles renders) go to `build/art_previews/`, or to
 | `characters/beast_anims.py` | Feature 026: the beast's own hand-keyed clips (idle, walk, slam, hit, spawn, death, roar), replacing the rig's stock clips in its GLB |
 | `characters/mushroom_gremlin.py` | Feature 027 remodel of the Mushroom Gremlin after `docs/history/features/027-gremlin-remodel/reference/concept.png`: sculpted face under a wide spotted cap (amber eyes with pupils, brows, hooked nose, grin and fang), long pointed ears, clawed fingers and toes, satchel with a leaf pouch; high-to-low bake |
 | `characters/gremlin_anims.py` | Feature 027: the gremlin's own clips (idle, sneak, flee, grab, hit, spawn, death) |
-| `characters/rig_anims.py` | Shared helpers for hand-keyed clips on the Skeleton Minion rig (poses in rest axes, mirroring, keying) used by the imp, the beast and the gremlin |
+| `characters/hero_clips.py` | **The heroes' own clips**, hand-keyed on the kids' adventurer rig with the `rig_anims` helpers and added next to the 76 stock clips (which stay as the fallback; the hero data's clip mapping picks). Each kid has a `Style` (bounce, arm swing, posture) that the shared clips read, and their own clips (`OWN`). Clips start from the stock Idle (`stock_pose`) and are authored at 24 fps. An attack's contact frame must come by clip second 0.145 (the 0.1 s wind-up cap at 1.45x); the script prints each clip's length and contact time and writes them to `game/assets/custom/<kid>_clips.json`, which the validator checks against the hero data's `attack_contact_time`. Leo's and Nela's builders call it (`Leo_Attack`: his stick swing; `Nela_Attack`: her slingshot shot, the fork in the lantern hand and the pouch drawn with the left; the shared `Hero_Walk` and `Hero_Run`). The walk and run are stride-matched: each kid's `Style` sets a cycle's frames and stride (model metres), each foot is placed frame by frame (planted, it moves back at the ground's speed) and the leg is solved to it, with no foot IK in the game. The record carries each cycle's `stride`, and the hero data's `walk_reference_speed` / `reference_speed` must be that stride at the model scale over the clip's length (the validator checks); the game scales the cycle's playback by the kid's real speed. Each kid also has their own idle loop (`Leo_Idle`, `Nela_Idle`) and three idle fidgets (`Leo_Look`, `Leo_Scratch`, `Leo_Stick`; `Nela_Look`, `Nela_Stretch`, `Nela_Hair`), keyed every frame from the stock Idle's first pose with the legs re-solved so the feet stay planted (`_plant`); hands are placed with a small arm solver (`_reach`), and a fidget starts and ends on the kid's idle. The hero data lists the fidgets (`fidgets`, states in its clip map); the game plays one now and then while the kid stands idle. The reactions are shared (`Hero_Hit`, `Hero_Death`, `Hero_Getup`) and the cheers each kid's own (`Leo_Cheer`, `Nela_Cheer`), built by `_posed` from sparse `Key`s: hand targets in arm lengths from the shoulder, foot moves (`Foot`) in hip heights, so one set fits both kids; the body is Bezier-keyed and sampled every frame, the legs re-solved to the feet eased from key to key, and the right hand's prop (`Key.prop`) turned so it lies on the ground when the kid is down. `Hero_Getup` starts on `Hero_Death`'s last pose, which the game holds (the validator's `handoff` check). The camp work is shared too (`Hero_Chop`, `Hero_Pick`, `Hero_Gather`, `Hero_Hammer`, `Hero_Tinker`): the build clips grip the barrel mallet with `Key.grip` (the hand slot's whole turn, `_mallet(lift)`: its handle along the slot's +Y, its barrel faces along +X), and `Hero_Hammer`'s blow lands on frame 20 of 39 (`BuildBeat.IMPACT_AT`). The action clips keep the stock lengths at their play speeds (the validator's `duration` check). Review a clip without the rebuild with `clip_sheet.py <kid> <state> --rekey` |
+| `characters/rig_anims.py` | Shared helpers for hand-keyed clips on the Skeleton Minion rig (poses in rest axes, mirroring, keying) used by the imp, the beast, the gremlin, Mum's wave and the heroes' clips (`hero_clips.py`) |
 | `characters/shadow_imp.py` | Feature 028 remodel after `docs/history/features/028-imp-remodel/reference/concept.png`: big head with oversized glowing eyes and slit pupils, magenta brows, snout, fanged grin; pink bat ears, curled horns, spiky crest, small bat wings, S-curling arrow tail; lavender belly, magenta stripes, back chevrons, cream claws; high-to-low bake. Also holds the rig helpers the other creatures import |
 | `characters/imp_anims.py` | Feature 028: the imp's own clips (idle, run, attack, hit, spawn, death) |
 | `ui/key_art.py` | Feature 029: prepares the team's key art (`ui/source/key_art.png`) and the three monster paintings (`ui/source/loading_*.png`, feature 030) as loading-screen WebPs, and the boot splash with the gold CAMPSITE logo (Pillow) |
@@ -44,9 +46,10 @@ Previews (Cycles renders) go to `build/art_previews/`, or to
 | `ui/notebook_art.py` | Feature 047: Mum's field journal: a blank page (`notebook_page.webp`, 1200×1600) and a 512 px sketch with alpha per note (`note_<n>.png`), from the team's painted pages in `ui/source/notebook/note_<n>.webp` (1024², alpha): the matte edge is tidied, and each gets tape, a slight tilt and a soft shadow |
 | `ui/story_art.py` | Feature 043: cuts Mum's six expression portraits (round, brass-ringed, 192 px) from `ui/source/mum_sheet.png` into `game/assets/ui/story/`. Feature 047: also the kids' six expressions each (`KID_FACES`: Nela's painted heads in `ui/source/nela_<face>.webp`, the rest cut from the paintings) and the storybook paintings (`ui/source/story/<page>.webp` → `story_<page>.webp`, 1600×900; `PAINTINGS` holds each page's `lift` (shift, shrink) out of the text band, and `cold_lantern` puts out Mum's lantern where the story says it is cold: the Chapter 2 intro and the Chapter 1 ending) |
 | `characters/leo.py`, `nela.py` | Leo and Nela, modelled from the concept art on the KayKit adventurer rig (all 76 clips). The concept sheets are the reference for faces, outfits and gear (feature 012); each script's docstring lists what it follows |
-| `characters/chibi.py` | Kit for the kids: fused, auto-weighted clothing; rigid gear; face decals (eyes, brows, smile); hair locks; boots, backpack parts. `QUICK=1` previews without baking |
+| `characters/chibi.py` | Kit for the kids: fused, auto-weighted clothing; rigid gear; face decals (eyes, brows, smile); hair locks; boots, backpack parts; spring chains (`add_chain`, `weight_along`, see "Spring bones" below). `QUICK=1` previews without baking |
 | `characters/head_loft.py` | **Drawn game heads** (feature 014): a loft through superellipse sections (front outline and side profile per character) with a few planar forms: a wedge nose, inset eye plates, a brow shelf, cheek, lip and chin planes. The face itself is painted. Also the sculpted ears (`ear()`). Tune with a `HeadLoft` per character |
-| `characters/face_paint.py` | LoL-style **painted faces**: numpy paints eyes (lids, liner, iris, catchlight), brushed brows, nose/lip shading, contours and face paint into a front-projected image; `head_loft` places its forms from the same `FaceLayout`, and `paint_bake`'s `overlay` bakes it under the lighting |
+| `characters/face_paint.py` | LoL-style **painted faces**: numpy paints eyes (lids, liner, iris, catchlight), brushed brows, nose/lip shading, contours and face paint into a front-projected image; `head_loft` places its forms from the same `FaceLayout`, and `paint_bake`'s `overlay` bakes it under the lighting. `expression(FACE, state)` gives the blink and the expressions |
+| `characters/face_atlas.py` | The kids' and Mum's **face atlas** (see "Face atlas" below): every face state baked under the head's lighting into one small texture, the head's face surface and its face-plane UVs, and the `FaceAtlas` resource the game reads |
 | `ground/textures.py` | Seamless hand-painted grass, dirt and leaf-litter textures (numpy brush stamps) for `painted_ground.gdshader` |
 
 ## Conventions
@@ -65,6 +68,22 @@ Previews (Cycles renders) go to `build/art_previews/`, or to
 - **High-to-low bake:** the kid scripts build dense meshes (voxel cloth with folds, the 100-ring head loft, per-vertex colours) and `chibi.lowpoly(mesh, tris)` decimates each one to its budget while keeping a dense copy. `paint_bake.paint(mesh, high=copy)` paints the look on the dense copy (so stripes, folds, AO and the face stay crisp), then transfers it onto the low mesh with a selected-to-active colour bake. `HIGH_POLY=1` skips the decimation, to compare.
 - **Prop detail:** model props dense and finish them with `detail.bake_prop(parts, name, budget, ray=...)`, so carved detail (bark, plank seams, tiles, stitching) lives in the texture. Check a model in the game look with `game/tools/model_gallery.tscn` (usage is in its header).
 - **Draft bakes:** `BAKE_SIZE=512 .venv-blender/bin/python art/characters/nela.py` bakes the painted look at low resolution with fewer samples (about a minute per kid at 256, a few minutes at 512–1024) and renders the previews, but never exports to `game/assets` (unless `DRAFT_EXPORT=1`, for a quick look in Godot; do not commit those). Use it to review paint between milestones; run the full 1024 bake only for a release.
+- **Clip review:** `.venv-blender/bin/python art/review/clip_sheet.py leo walk`
+  renders one kid clip (a state from the hero data, or a clip name) from
+  the committed GLB in matte clay, from the gameplay camera's pitch and
+  lens: a strip of 8 frames and a GIF at the game's play speed, in
+  `build/clip_sheets/`. Walk and run travel over a checked ground at
+  the game's speed, so sliding feet show. Options (`--azimuth`,
+  `--frames`, `--travel`, `--size`) are in its docstring. The build
+  states (`hammer`, `tinker`) hold the mallet, as the game does. Rebuild the
+  kid first to review a new clip. The game's numbers it needs (the hero
+  data, play speeds, camera, walk speed, mallet scale) come from
+  `art/review/game_numbers.json`, which the game's validator checks
+  against the game; after changing one of them, write it again with
+  `godot --headless --path game res://tools/validate_project.tscn -- --write-clip-review`. In the game, `game/tools/hero_capture.tscn`
+  records the same states as the player and the companion, and the
+  validator measures slide, loop pops and action lengths
+  (`docs/testing/test-strategy.md`, "Hero clip checks").
 - **Sculpt review:** `SCULPT=1 QUICK=1 .venv-blender/bin/python art/characters/leo.py` renders matte clay views (front, 3/4, side, back), game-size silhouettes and clay animation frames, without baking (`preview.render_clay`, `preview.render_silhouette`).
 - **Shape kit (chibi):** `limb` (elliptical lofted sections for anatomy), `fold` (sculpted cloth folds: parallel or radiating), `hem_ring` (rolled hems), `sculpted_hand`, `sculpted_boot`, `webbing`, `buckle`, `bedroll_detail`, `hair_clump(sharp=, twist=)`.
 - **Patterned cloth** (stripes, folk patterns) is voxel-remeshed without decimation, so painted bands stay crisp.
@@ -72,6 +91,63 @@ Previews (Cycles renders) go to `build/art_previews/`, or to
 - **Rigid gear** on characters is bound to one bone at weight 1.0.
   Weapons are built in the `handslot.r` bone frame: handle along +Y, blade
   toward -X.
+- **Spring bones** (hero animation): whatever hangs or sticks out on a
+  kid swings on a short chain of bones instead of being bound rigidly.
+  A builder lists its chains (`CHAINS` in `leo.py`: name -> parent bone
+  and 3 joints in rest space before the stretch) and calls
+  `chibi.add_chain(rig, name, joints, parent, prop=PROP)` after
+  `chibi.finish`, so the auto-weighted clothes never pick the bones up.
+  That adds `<name>.1`, `<name>.2` (deforming) and a non-deforming
+  `<name>.end` at the tip. `chibi.weight_along(obj, points, anchor, bones)`
+  weights a part along a polyline, from the anchor at the root to the
+  last bone at the tip: a hair lock along its own centre line (Leo's
+  `clump(..., chain=)`), a bag along the chain's joints (pass such a
+  rigid piece to `finish` with bone `None`, so it keeps its weights).
+  No clip keys the chain bones. In the game, the hero data's
+  `spring_chains` (`SpringChain`: the bones, stiffness, damping, gravity
+  and a reach limit in degrees) tell `CharacterVisual` which to swing
+  with `SpringChainModifier`. Leo has five: `hair.front` (the fringe),
+  `hair.back` (the nape tufts), `hair.l` / `hair.r` (the side tufts) and
+  `pack` (the bag hangs from its top; the harness, sternum strap and
+  compass stay on the chest). Nela has eight: `hair.front` (the fringe
+  wisps), `hair.back` (the nape locks), `hair.l` / `hair.r` (the
+  face-framing locks), `hair.bun` (one bone: the whole top bun wobbles),
+  `pack` (her bunny rides on `pack.1`), `scarf` (parented to `pack.1`,
+  so it hangs off the swinging bag) and `lantern` (one bone from
+  `hand.r`, hung along the hand slot after the stretch; the lantern and
+  its glow are bound to it whole). Mum has four, at no extra triangles:
+  `hair.l` / `hair.r` (the long side fall and the face-framing locks),
+  `hair.back` (the hair under her bun) and `pack` (with the mug; her
+  head-space joints go through `to_adult()` like her hair). Her bun and
+  crown stay on the head. Mum's tuning is `MumArrival.SPRINGS` (she has
+  no hero data). The validator checks the chains against the model, for
+  Mum too.
+- **Face atlas** (hero animation): the kids blink and change
+  expression without bones. `face_paint.expression(FACE, state)` gives
+  the face in each of `face_paint.STATES`: `open` (the neutral face),
+  `closed` (the blink), `happy` (smiling arcs and an open grin, for a
+  cheer), `hurt` (screwed-shut `> <` eyes, knitted brows, a gritted
+  frown, for a hit) and `dazed` (spiral eyes, one brow up, a wobbly
+  mouth, while down). In place of the head's own `paint_bake.paint`
+  call, a builder calls `face_atlas.paint_head(head, high, FACE,
+  params, kid)` (`art/characters/face_atlas.py`). It paints every
+  state, bakes each under the head's own painted lighting onto the
+  front-projected face plane (so a cell matches the baked head around
+  it), and keeps one window from the brows to below the mouth. Then it
+  paints the head as before, gives the head's front faces inside the
+  window their own material (`<Kid>_Face_painted`, the same texture)
+  with the face-plane UVs as the second UV map, and writes
+  `game/assets/custom/<kid>_face.webp` (the cells, about 670×780 for a
+  kid, one small texture beside the 1024 bakes) and `<kid>_face.tres`
+  (a `FaceAtlas`: the window, the cells and the states). The hero data
+  points at it (`face_atlas`); in the game `CharacterVisual` swaps the
+  face surface to `painted_face.gdshader` and shows one cell at a time.
+  The atlas adds no triangles. Mum has only `open` and `closed`
+  (`face_atlas.paint_head(..., states=("open", "closed"))`), so she
+  blinks. The validator checks each atlas against its model, its states
+  and a 1024 texture limit. To review the paint without a build, paint
+  the states with `face_paint.paint_face(face_paint.expression(...))`;
+  `hero_capture.tscn ... --face` records the face close up in the game.
 
 ## Audio
 

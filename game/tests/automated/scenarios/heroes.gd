@@ -41,8 +41,12 @@ func _run_hero_scenario() -> void:
 		"the player has Nela's body and health (%d HP)" % int(player.get("max_hp")))
 	_check(float(player.get("attack_range")) > 4.0 and float(companion.call("get_attack_range")) <= 2.0,
 		"Nela shoots from range; Leo fights up close")
-	var hud: Node = _main.get_node_or_null("HUD")
-	var portrait: HudWidgets.Portrait = hud.get("_hero_portrait") if hud != null else null
+	# The hero bar's portrait is the HUD's biggest; the companion's is smaller.
+	var portrait: HudWidgets.Portrait = null
+	if _hud() != null:
+		for node in _hud().find_children("*", "Control", true, false):
+			if node is HudWidgets.Portrait and (portrait == null or (node as Control).custom_minimum_size.x > portrait.custom_minimum_size.x):
+				portrait = node as HudWidgets.Portrait
 	_check(portrait != null and portrait.texture == nela.portrait, "the HUD shows Nela in the hero bar")
 
 	# A pebble flies and hits an imp a few metres away.
@@ -232,7 +236,7 @@ func _check_hero_level_up(who: Hero) -> void:
 	var seen: Array = []  # [level, max_hp] at each `leveled`
 	var reacted: Array = []  # max_hp when the perk manager reacted
 	var on_leveled: Callable = func(level: int) -> void: seen.append([level, who.max_hp])
-	var on_picker: Callable = func(character: Node, _picker: PerkPicker) -> void:
+	var on_picker: Callable = func(character: Node, _cards: Array[PerkDefinition]) -> void:
 		if character == who:
 			reacted.append(who.max_hp)
 	var on_taken: Callable = func(character: Node, _perk: PerkDefinition) -> void:
@@ -359,7 +363,8 @@ func _check_hero_attack(who: Hero) -> void:
 	_check(who.is_attack_ready() and not who.is_attacking(), "%s: ready, and not attacking yet" % label)
 	_check(who.attack(mob) and not who.is_attack_ready(), "%s: an attack starts the cooldown" % label)
 	_check(who.is_attacking(), "%s: attacking while the cooldown runs" % label)
-	await _wait(1.2)
+	# The hit comes at the contact frame (and a pebble flies): wait on it.
+	await _wait_until(func() -> bool: return mob.current_hp < beast_def.max_hp, 1.2)
 	_check(mob.current_hp < beast_def.max_hp, "%s: the attack lands (%d/%d HP)" % [label, mob.current_hp, beast_def.max_hp])
 	if not as_companion:
 		# The pointer commands ask the player's hero whether it is attacking:

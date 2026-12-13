@@ -103,6 +103,94 @@ head, in the same painted, ink-lined look. The palette is a lime jacket
 boots with red laces, an olive pack and a blue bedroll. Her storybook
 portraits are cut from the sheet's expressions. The beagle isn't adopted.
 
+## Hero motion
+
+The kids move like kids, not the rig's stock adult adventurers. Their
+own clips are hand-keyed (`art/characters/hero_clips.py`) and follow
+the animation principles: a short anticipation, a strike on the
+contact frame, follow-through and overlap, and chibi-sized
+exaggeration.
+
+- **Leo** is bouncy and eager: a little more hop, bigger arm swings, a
+  slight forward lean. His attack is an overhead bonk with his walking
+  stick: cocked up over his right shoulder, down in front of him, then
+  low across his body while his head and arm lag.
+- **Nela** is lighter and more careful: less bounce, smaller swings, a
+  more upright stance, with her lantern held steady as she runs.
+
+Standing still, each kid has their own idle and now and then a fidget
+(every 6-12 s, never the same one twice running):
+
+- **Leo** bobs on his knees and rocks foot to foot, impatient to go.
+  He shades his eyes and scans the camp, scratches his head, or lifts
+  his stick to look it over and plants it back with a tap.
+- **Nela** breathes slowly with a gentle sway and a listening tilt of
+  the head. She lifts her lantern to peer left and right, stretches her
+  free arm up, or tucks her hair behind her ear.
+
+Both kids share one walk and one run, varied by those knobs. The feet
+stay planted: each cycle is authored for a known stride (Leo's longer
+legs take longer, slower steps than Nela's quick little ones), and the
+game plays it faster or slower with the kid's real speed. The run
+leans in, with a short flight between steps and the knees driving up.
+
+Being hit, going down and getting back up are shared too, sized to
+each kid and scaled by their bounce. A hit is a flinch: knocked back
+a little, hands up in front of the face, the knees giving, then a
+wobble back to standing. Going down is a kid's flop: knocked back, a
+plop onto the bottom, then flat on the back with the arms flung out
+and the head rolled aside, the stick or lantern lying beside them.
+Getting up starts from exactly that pose: a dazed shake of the head,
+up to sitting on the hands, another shake, a push up through a crouch,
+and a quick dust-off of the front. Each kid cheers in their own way:
+
+- **Leo** crouches and leaps with his stick thrust high and his other
+  fist up, then hops into two fist pumps.
+- **Nela** clasps her hands under her chin, makes a light little hop
+  with both arms up in a V (the lantern lifted high), and waves her
+  free hand over her head while she sways.
+
+The camp work is shared and takes as long as the stock clips did.
+Chopping is a twist back and a forehand whack across into the trunk at
+waist height, a jolt off it and a shake of the stung hand (Leo's stick
+lands flat on the trunk; Nela's lantern just hangs). Picking up is a
+squat with the free left hand to the ground, a look at the find and a
+pat into the pocket. Gathering is a lean in with both hands, two tugs
+and a hug of the haul. Building swings the barrel mallet in one hand,
+up over the shoulder and down onto the plank the other hand steadies,
+landing on the blow's impact frame; between blows the kid bends to
+wiggle a peg in and seats it with two light taps.
+
+The wind-up stays within 0.1 s at play speed, so attacks still feel
+instant. On the attack's contact frame the attacker holds their pose
+for a blink (hit-stop), and so does the target as the hit lands, with
+a little squash: one moment for Leo's swing, while Nela freezes as
+she lets go and her target when the pebble lands. The camera
+never shakes. Each kid turns their head toward what they are dealing
+with: the mob they fight, the tree or building they work on, a mob
+nearby at night, or now and then the other kid.
+
+What hangs off a kid swings and settles on short spring chains: Leo's
+fringe, nape and side tufts and his camo pack; Nela's fringe, locks and
+top bun, her pack with the bunny riding on it, her scarf tails and her
+lantern; Mum's long hair and her pack. Leo's springs are a little
+stiffer, so his tufts flick; Nela's hair and lantern are softer and
+sway longer. They keep swinging through a hit-stop while the rest of
+the pose holds, so a freeze still reads as alive.
+
+The faces stay painted, in the same hand-painted style as the head,
+and change by swapping the painted eyes and mouth:
+
+- **Blink:** every 2-6 s, now and then a quick double blink.
+- **Hit:** a wince, eyes screwed shut (`> <`) under knitted brows and
+  a gritted frown, for as long as the flinch plays.
+- **Cheer:** a beam, the eyes squeezed into smiling arcs and a wide
+  open grin.
+- **Down:** dazed, swirly eyes, one brow up and a wobbly mouth, until
+  the kid is back up.
+
+Mum blinks too; her story beats keep her neutral face.
+
 ## Mobs
 
 The mob sheets in the concept set (06–08) are **not** adopted. The Shadow Imp,

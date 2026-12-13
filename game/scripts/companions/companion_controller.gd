@@ -20,10 +20,6 @@ signal task_changed(new_task: int)
 
 enum Task { IDLE, FOLLOW_PLAYER, GUARD_BASE, GATHER_NEAREST, REPAIR }
 
-## Seconds between the companion's hammer taps (slower than the player's).
-const REPAIR_TAP_SECONDS: float = 1.0
-const REPAIR_REACH: float = 1.9
-
 @export var definition: CompanionDefinition
 @export var follow_distance: float = 2.5
 @export var guard_radius: float = 3.5
@@ -35,10 +31,11 @@ var current_task: int = Task.IDLE
 
 var _player: Node3D = null
 var _base_core: Node3D = null
-var _repair_timer: float = 0.0
-## The hammering rhythm while building or repairing.
-var _build_beat: BuildBeat = BuildBeat.new()
-var _tool_busy: bool = false
+## The building the Repair task chose to repair and was still repairing
+## last frame: it carries on without a wood check until Hero reports
+## anything but WORKING. Cleared whenever the repair breaks off (a
+## blueprint, a new task, Down, a fresh run).
+var _chosen_repair: Node3D = null
 var move_speed: float = 4.8
 
 const BANDAGE_HEAL: int = 25
@@ -109,6 +106,7 @@ func _show_hurt(amount: int) -> void:
 func _on_down_changed(down: bool) -> void:
 	if down:
 		cancel_gather()
+		_chosen_repair = null
 		PlaytestLog.write("companion_knocked_out day=%d" % TimeManager.day_number)
 	_update_task_label()
 
@@ -120,10 +118,16 @@ func _on_dawn_started(_day_number: int) -> void:
 		Fx.burst(&"heal", global_position)
 
 
+## The task the companion is on now (a Task).
+func get_task() -> int:
+	return current_task
+
+
 func set_task(task: int) -> void:
 	if task == current_task:
 		return
 	cancel_gather()
+	_chosen_repair = null
 	current_task = task
 	task_changed.emit(current_task)
 	_update_task_label()
@@ -143,18 +147,24 @@ func _load_entry(entry: Dictionary) -> void:
 ## A fresh run's companion also starts idle.
 func reset() -> void:
 	super()
+	_chosen_repair = null
 	set_task(Task.IDLE)
+
+
+## Whether a bandage would help: hurt, or down.
+func needs_bandage() -> bool:
+	return is_down() or current_hp < max_hp
 
 
 ## A bandage: +25 HP, or gets a downed companion up (with 25 HP).
 ## False when they do not need one.
 func apply_bandage() -> bool:
+	if not needs_bandage():
+		return false
 	if is_down():
 		revive(BANDAGE_HEAL)
-	elif current_hp < max_hp:
-		heal(BANDAGE_HEAL)
 	else:
-		return false
+		heal(BANDAGE_HEAL)
 	Fx.float_text(self, "+%d HP" % BANDAGE_HEAL, Color(0.5, 1, 0.5))
 	Fx.burst(&"heal", global_position)
 	AudioManager.play_sfx(&"bandage", global_position)
@@ -171,16 +181,11 @@ func get_task_name() -> String:
 	return "?"
 
 
-func _physics_process(delta: float) -> void:
+## The companion's step in Hero's shared frame: its task, walked with
+## its own walker.
+func _role_step(delta: float) -> void:
 	if definition == null:
 		return
-	_tick_attack(delta)
-	_tick_health(delta)
-	if is_down():
-		_build_beat.stop(_visual)
-		return
-	_tool_busy = false
-
 	if _player == null or _base_core == null:
 		_refresh_world_refs()
 
@@ -195,17 +200,6 @@ func _physics_process(delta: float) -> void:
 			_tick_gather_nearest()
 		Task.REPAIR:
 			_tick_repair(delta)
-	if not _tool_busy:
-		_build_beat.stop(_visual)
-
-	var planar_speed: float = Vector2(velocity.x, velocity.z).length()
-	_visual.set_locomotion(planar_speed)
-	if planar_speed > 0.2 and not _visual.is_in_action():
-		_visual.face(velocity, delta)
-	elif is_gathering():
-		_visual.face(gather_target().global_position - global_position, delta)
-		if not _visual.is_in_action():
-			_visual.play_action(&"gather", 1.3)
 
 
 func _tick_idle() -> void:
@@ -267,36 +261,35 @@ func _tick_gather_nearest() -> void:
 ## Builds waiting blueprints first, then fixes the most
 ## damaged structure (the campfire first when it is low), fighting any
 ## imp that comes within reach. With nothing to do, or no wood left,
-## the companion guards the camp instead.
+## the companion guards the camp instead. Hero works the site once the
+## walker has the companion in reach.
 func _tick_repair(delta: float) -> void:
-	_repair_timer = maxf(0.0, _repair_timer - delta)
 	var mob: Node3D = nearest_mob(get_attack_range())
 	var site: Building = BuildManager.next_blueprint() if mob == null else null
 	if site != null:
-		if site.distance_to_footprint(global_position) > REPAIR_REACH - 0.6:
+		_chosen_repair = null
+		if not in_work_reach(site):
 			_walk_to(site.global_position)
 			return
 		_stop()
-		_tool_busy = true
-		if _build_beat.tick(delta, _visual, site):
-			_visual.face_instantly(site.global_position - global_position)
-		if site.add_build_progress(delta, self):
-			_build_beat.stop(_visual)
+		work_site(site, delta)
 		return
 	var target: Node3D = Repair.most_damaged(get_tree())
-	if mob != null or target == null or not ResourceManager.has(Repair.WOOD_ID, Repair.WOOD_PER_TAP):
+	# Wood is checked when choosing a building, not mid-repair: a repair
+	# that runs out of wood ends with Hero's wood popup.
+	var is_new_choice: bool = target != _chosen_repair
+	_chosen_repair = null
+	if mob != null or target == null or (is_new_choice and not ResourceManager.has(Repair.WOOD_ID, Repair.WOOD_PER_TAP)):
 		_tick_guard_base()
 		return
-	if _flat_distance(target.global_position) > REPAIR_REACH + _node_radius(target):
+	if not in_work_reach(target):
 		_walk_to(target.global_position)
 		return
 	_stop()
-	_tool_busy = true
-	_visual.face(target.global_position - global_position, delta)
-	if _repair_timer <= 0.0:
-		_repair_timer = REPAIR_TAP_SECONDS
-		if Repair.tap(target, self):
-			_build_beat.swing(_visual)
+	# Out of wood, the wood check above sends the companion to guard from
+	# the next frame.
+	if work_site(target, delta) == WorkReport.WORKING:
+		_chosen_repair = target
 
 
 # --- Walking (nav paths and a stuck watchdog) -------------------------
@@ -363,10 +356,10 @@ func _flat_direction(point: Vector3) -> Vector3:
 
 func _show_attack(target: Node3D) -> void:
 	_visual.face_instantly(target.global_position - global_position)
-	_visual.play_action(&"attack", 1.45)
+	_visual.play_action(&"attack", _attack_anim_speed())
 
 
-## The companion's quick hit: it lands at once, with a sparkle.
+## The companion's quick hit: it lands at the contact frame, with a sparkle.
 func _swing(target: Node3D) -> void:
 	_land_swing(target, &"sparkle")
 
