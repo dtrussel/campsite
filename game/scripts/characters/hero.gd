@@ -79,9 +79,12 @@ func _role_step(_delta: float) -> void:
 # walker; once `in_work_reach`, it calls `work_site` each frame and acts
 # on the report. Building a blueprint: the hammer beat in time with the
 # build progress, facing the site, and the cheer when it is finished.
-# Repairing a damaged building (Repair): a tap each tap interval, the
-# player's hero's `Repair.TAP_SECONDS`, the companion's from the hero
-# data, with the hammer swing, and the wood popup when the wood runs out.
+# Repairing a damaged building (Repair): the first tap at once, then a
+# tap each tap interval while the repair goes on, the player's hero's
+# `Repair.TAP_SECONDS`, the companion's from the hero data, with the
+# hammer swing, and the wood popup when the wood runs out. A repair goes
+# on while the hero works the same building every frame; a frame off it
+# (another order, a fight, Down) and the next repair starts afresh.
 
 ## How `work_site` went this frame.
 enum WorkReport {
@@ -109,6 +112,9 @@ const UNDEFINED_REPAIR_TAP_SECONDS: float = Repair.TAP_SECONDS
 
 ## Seconds until the next repair tap may land.
 var _repair_tap_remaining: float = 0.0
+## The site worked last frame, or null: a repair of the same building
+## goes on, any other starts afresh.
+var _last_worked_site: Node3D = null
 
 
 ## True while `site` is still something to work: a blueprint not yet
@@ -131,8 +137,9 @@ func in_work_reach(site: Node3D) -> bool:
 
 ## Works `site` for one frame (the hero should be in reach). A blueprint:
 ## advances the build with the hammer beat, facing the site, and cheers
-## when it is finished. A damaged building: faces it and taps it each tap
-## interval, with the hammer swing; with no wood for the tap, shows the
+## when it is finished. A damaged building: faces it and taps it at once
+## on a new repair, then each tap interval while the repair goes on, with
+## the hammer swing; with no wood for the tap, shows the
 ## wood popup. Down, or with nothing to work, it does nothing.
 func work_site(site: Node3D, delta: float) -> WorkReport:
 	if _down:
@@ -151,9 +158,10 @@ func work_site(site: Node3D, delta: float) -> WorkReport:
 
 
 ## The shared frame calls this every physics frame: it runs the repair
-## tap interval and clears last frame's worked site.
+## tap interval and moves last frame's worked site aside.
 func _tick_work_sites(delta: float) -> void:
 	_repair_tap_remaining = maxf(0.0, _repair_tap_remaining - delta)
+	_last_worked_site = _worked_site
 	_worked_site = null
 
 
@@ -161,6 +169,9 @@ func _tick_work_sites(delta: float) -> void:
 func _repair(damaged: Node3D, delta: float) -> WorkReport:
 	if damaged == null:
 		return WorkReport.GONE
+	if damaged != _last_worked_site:
+		# A new repair: its first tap lands at once.
+		_repair_tap_remaining = 0.0
 	_worked_site = damaged
 	_visual.face(damaged.global_position - global_position, delta)
 	if _repair_tap_remaining > 0.0:

@@ -128,3 +128,10 @@ In `issues/`, a chain, since each rewrites the same per-frame work code:
   scenario, the player's out-of-wood idle is waited on, and the fence,
   send-to-work and Down checks share helpers. Follow-up: `hero.gd` is
   large (about 950 lines); split it into smaller scripts by section.
+- **2026-12-13, decision (repair taps):** the user chose that the first
+  tap of a newly started repair lands at once; the tap interval only
+  paces taps within one continuing repair. Before, a kid ordered back
+  onto a repair within the interval of its last tap waited out the
+  rest of it. A repair goes on while Hero works the same building every
+  frame; a frame off it starts the next one afresh. New smoke check: a
+  repair re-ordered just after a tap taps again at once, in both roles.

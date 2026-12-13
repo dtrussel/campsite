@@ -405,8 +405,10 @@ gather it left. A player command or WASD always wins. The pause menu's
     campfire first when it is low. She guards the camp when there is
     nothing to fix.
   - *Hero work sites:* both kids repair from 1.4 m plus the building's
-    radius. The player's hero taps every 0.7 s, the companion every
-    1.0 s (hero data). Out of wood mid-repair, either kid shows the wood
+    radius. The first tap of a repair lands at once; after it, the
+    player's hero taps every 0.7 s, the companion every 1.0 s (hero
+    data). The interval paces taps within one repair: a kid ordered back
+    onto a repair taps straight away. Out of wood mid-repair, either kid shows the wood
     popup; the player's hero stands idle, the companion guards the camp.
   - Snap Traps are rebuilt, not repaired.
 

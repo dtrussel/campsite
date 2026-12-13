@@ -333,10 +333,14 @@ fields.
     progress, faces the site, and plays the cheer when it is finished.
   - **Repairing** a damaged building: `Hero.repair_reach` (1.4 m) plus
     the building's radius. Working it faces the building and lands a
-    `Repair.tap` (a wood, the hammer swing) each tap interval:
+    `Repair.tap` (a wood, the hammer swing) at once on a new repair,
+    then each tap interval while it goes on:
     `Repair.TAP_SECONDS` (0.7 s) for the player's hero, the hero data's
     `companion_repair_tap_seconds` (1.0 s, `HeroDefinition.repair_tap_seconds`)
-    for the companion. A tap with no wood shows the wood popup.
+    for the companion. A repair goes on while the hero works the same
+    building every frame; a frame off it (another order, a fight, Down)
+    and the next repair starts afresh, its first tap at once. A tap with
+    no wood shows the wood popup.
   `work_site` reports a `WorkReport`: `WORKING`, `FINISHED` (built, or
   whole again), `OUT_OF_WOOD` or `GONE` (freed, already built or not
   damaged); the role drops the site on anything but `WORKING`. Going

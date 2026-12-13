@@ -7,7 +7,9 @@ extends "res://tests/automated/smoke_scenario.gd"
 ## built to completion and the kid cheers, working from within the one
 ## build reach, the head on the site; a damaged building is repaired a
 ## wood per tap at the role's tap interval, from within the one repair
-## reach, the head on the building; running out of wood stops the work
+## reach, the head on the building; a repair re-ordered just after a tap
+## taps again at once (the interval only paces one continuing repair);
+## running out of wood stops the work
 ## with the wood popup (the player's hero ends idle, the companion guards
 ## the camp); going Down mid-work stops the work at once.
 
@@ -33,6 +35,9 @@ const PLAYER_TAP_SECONDS: float = 0.7
 const COMPANION_TAP_SECONDS: float = 1.0
 ## How far the measured mean tap interval may drift from the role's.
 const TAP_SLACK: float = 0.12
+## Game seconds a re-ordered repair may take to land its first tap: well
+## under either role's tap interval.
+const REORDER_TAP_SECONDS: float = 0.25
 ## Damage that leaves a 50 HP fence at 2 HP: four 12 HP taps to fix.
 const FENCE_DAMAGE: int = 48
 const TAPS_TO_FIX: int = 4
@@ -64,6 +69,8 @@ func run() -> void:
 	print("smoke: --- hero work sites: repairing a building ---")
 	for who in [player, companion]:
 		await _check_repairs_building(who)
+	for who in [player, companion]:
+		await _check_reordered_repair_taps_at_once(who)
 	for who in [player, companion]:
 		await _check_out_of_wood(who)
 	await _check_back_on_repair_checks_wood(companion as Companion)
@@ -200,6 +207,32 @@ func _check_repairs_building(who: Hero) -> void:
 	_check(worst_reach > 0.0 and worst_reach <= REPAIR_REACH + FENCE_RADIUS + REACH_SLACK,
 		"%s: repairs from within the repair reach (%.2f m, reach %.2f)" % [label, worst_reach, REPAIR_REACH + FENCE_RADIUS])
 	_check(looked, "%s: the head looks at the building while repairing" % label)
+	_stand_down(who)
+	if is_instance_valid(fence):
+		fence.queue_free()
+	await get_tree().process_frame
+
+
+## `who` taken off a repair just after a tap and sent back to it taps
+## again at once: the first tap of a new repair lands straight away, the
+## tap interval only paces taps within one continuing repair.
+func _check_reordered_repair_taps_at_once(who: Hero) -> void:
+	var label: String = _label(who)
+	var fence: Building = _damaged_fence(who)
+	_set_wood(20)
+	_send_to_work(who, fence)
+	if not await _wait_steps_until(func() -> bool: return ResourceManager.get_count(&"wood") < 20, REPAIR_SECONDS):
+		_fail("%s: taps the fence before the re-order" % label)
+		return
+	# Off the work for a physics step, as any re-order is, then back on.
+	_stand_down(who)
+	await get_tree().physics_frame
+	var wood: int = ResourceManager.get_count(&"wood")
+	_send_to_work(who, fence)
+	var tapped: bool = await _wait_steps_until(func() -> bool: return ResourceManager.get_count(&"wood") < wood,
+		REORDER_TAP_SECONDS)
+	_check(tapped, "%s: a repair re-ordered just after a tap taps again at once (within %.2f s)"
+		% [label, REORDER_TAP_SECONDS])
 	_stand_down(who)
 	if is_instance_valid(fence):
 		fence.queue_free()
