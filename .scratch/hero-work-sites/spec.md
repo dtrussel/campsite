@@ -135,3 +135,11 @@ In `issues/`, a chain, since each rewrites the same per-frame work code:
   rest of it. A repair goes on while Hero works the same building every
   frame; a frame off it starts the next one afresh. New smoke check: a
   repair re-ordered just after a tap taps again at once, in both roles.
+- **2026-12-13, done (split):** the follow-up above is done. `hero.gd`
+  is split by part, with no change in behaviour: Hero keeps the frame,
+  health and Down, progress, saving, gathering and the queries, and
+  composes `HeroWork` (work sites), `HeroAttack` (cooldown and contact
+  frame), `HeroTool` (signature tool tiers) and `HeroLook` (the head
+  look), each in its own script in `game/scripts/characters/`. Hero's
+  interface is unchanged; the player's hero reads `_work.beat.hits` and
+  starts its swing-at-nothing cooldown with `_attacks.start_cooldown()`.

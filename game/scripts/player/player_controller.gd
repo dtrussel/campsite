@@ -185,7 +185,7 @@ func is_building() -> bool:
 
 ## Hammer blows landed on build sites so far.
 func build_hits() -> int:
-	return _build_beat.hits
+	return _work.beat.hits
 
 
 ## Drops the current command, and the gather it would go back to.
@@ -403,7 +403,7 @@ func _try_attack() -> void:
 	var target: Node3D = nearest_mob(get_attack_range() * 1.2)
 	if target == null:
 		# Swing anyway so the key feels responsive.
-		_attack_cooldown_remaining = attack_cooldown_seconds
+		_attacks.start_cooldown()
 		_visual.play_action(&"attack", _attack_anim_speed())
 		return
 	_visual.face_instantly(target.global_position - global_position)

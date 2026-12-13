@@ -308,9 +308,28 @@ two role scripts extend it and keep only what differs. Outside code talks
 to a hero through the Hero interface, never through a role's private
 fields.
 
+Hero keeps the shared frame, health and Down, progress, saving,
+gathering and the shared queries itself. Its larger parts each live in
+their own script beside it, a `RefCounted` that Hero composes (as
+`CharacterVisual` composes its parts) and answers for, so callers still
+ask Hero:
+
+- `HeroWork` (`hero_work.gd`, Hero's `_work`): working a site, the
+  reaches, the hammer beat (`BuildBeat`) and the repair tap interval.
+- `HeroAttack` (`hero_attack.gd`, `_attacks`): the attack cooldown, the
+  wind-up to the contact frame, the melee vs pebble branch and the
+  once-per-attack hit-stop.
+- `HeroTool` (`hero_tool.gd`, `_tool`): the signature tool's tier, its
+  damage and range bonuses, its on-hit effects and the night light.
+- `HeroLook` (`hero_look.gd`, `_look`): where the head turns each frame.
+
+The tuning stays `@export` on Hero (the reaches, the look's idle speed
+and scan period), and the role hooks stay Hero methods, which the parts
+call.
+
 - **The shared frame** (hero-work-sites): Hero's `_physics_process`
   runs the per-frame step for both roles. It ticks the attack cooldown
-  and health; a Down hero stops its hammer beat (`BuildBeat`, Hero's)
+  and health; a Down hero stops its hammer beat (`BuildBeat`, in `HeroWork`)
   and does nothing else. Otherwise it asks the role for its own step
   through one hook, `_role_step(delta)`, in which the role decides what
   to do and moves its body however it moves it. Working a site

@@ -14,8 +14,12 @@ extends CharacterBody3D
 ## a role's private fields by name.
 ##
 ## The script is split into sections, one per part of the hero:
-## the shared Frame, Health, Attack, Progress, Gathering with the shared
-## queries, and Look.
+## the shared Frame, Work sites, Health, Attack, Signature tool,
+## Progress, Saving, Gathering with the shared queries, and Look. The
+## larger parts live in their own scripts, which Hero composes and
+## answers for: HeroWork (working a site), HeroAttack (the cooldown and
+## the contact frame), HeroTool (the signature tool's tiers) and
+## HeroLook (where the head turns).
 
 ## HP changed (a hit, a heal, regen, a level-up or a revive).
 signal health_changed(current_hp: int, max_hp: int)
@@ -29,15 +33,20 @@ signal down_changed(is_down: bool)
 
 @onready var _visual: CharacterVisual = $Visual
 
+var _work: HeroWork = HeroWork.new(self)
+var _attacks: HeroAttack = HeroAttack.new(self)
+var _tool: HeroTool = HeroTool.new(self)
+var _look: HeroLook = HeroLook.new(self)
+
 
 # --- Frame ---------------------------------------------------------------
 # The per-frame step both roles share. Hero ticks the attack cooldown,
-# health and the repair tap interval; a Down hero stops its hammer beat and does nothing else.
-# Otherwise the role takes its own step through one hook (`_role_step`:
-# what it does this frame and how it moves its body), then Hero stops
-# the hammer beat if no site was worked, and feeds the visual its speed
-# and facing, and the gather facing and clip. `_role_step` is the only
-# per-frame thing a role defines.
+# health and the repair tap interval; a Down hero stops its hammer beat
+# and does nothing else. Otherwise the role takes its own step through
+# one hook (`_role_step`: what it does this frame and how it moves its
+# body), then Hero stops the hammer beat if no site was worked, and
+# feeds the visual its speed and facing, and the gather facing and clip.
+# `_role_step` is the only per-frame thing a role defines.
 
 ## Below this ground speed (m/s) the visual keeps its facing (or faces
 ## the node being gathered) instead of turning to the motion.
@@ -47,22 +56,17 @@ signal down_changed(is_down: bool)
 ## the clip's own speed.
 const UNDEFINED_PLAY_SPEED: float = 1.0
 
-## The hammering rhythm while a site is worked (BuildBeat).
-var _build_beat: BuildBeat = BuildBeat.new()
-## The site worked this frame (set by `work_site`), or null.
-var _worked_site: Node3D = null
-
 
 func _physics_process(delta: float) -> void:
 	_tick_attack(delta)
 	_tick_health(delta)
-	_tick_work_sites(delta)
+	_work.tick(delta)
 	if _down:
-		_build_beat.stop(_visual)
+		_work.beat.stop(_visual)
 		return
 	_role_step(delta)
-	if _worked_site == null:
-		_build_beat.stop(_visual)
+	if _work.worked_site() == null:
+		_work.beat.stop(_visual)
 	_feed_visual(delta)
 
 
@@ -73,18 +77,31 @@ func _role_step(_delta: float) -> void:
 	pass
 
 
+## The visual's locomotion speed and facing: toward the motion, or toward
+## the node being gathered, playing its own gather clip (chop, pick or
+## gather) at the role's gather speed.
+func _feed_visual(delta: float) -> void:
+	var planar_speed: float = Vector2(velocity.x, velocity.z).length()
+	_visual.set_locomotion(planar_speed)
+	if planar_speed > face_motion_speed and not _visual.is_in_action():
+		_visual.face(velocity, delta)
+	elif is_gathering():
+		var node: ResourceNode = gather_target()
+		_visual.face(node.global_position - global_position, delta)
+		if not _visual.is_in_action():
+			_visual.play_action(node.gather_animation, _gather_anim_speed())
+
+
+## The gather clip's play speed in this role (the hero's data).
+func _gather_anim_speed() -> float:
+	return hero.gather_speed(_is_companion_role()) if hero != null else UNDEFINED_PLAY_SPEED
+
+
 # --- Work sites ----------------------------------------------------------
-# A hero works a work site (GLOSSARY) the same way in either role. The
-# role chooses the site and walks the hero into reach with its own
-# walker; once `in_work_reach`, it calls `work_site` each frame and acts
-# on the report. Building a blueprint: the hammer beat in time with the
-# build progress, facing the site, and the cheer when it is finished.
-# Repairing a damaged building (Repair): the first tap at once, then a
-# tap each tap interval while the repair goes on, the player's hero's
-# `Repair.TAP_SECONDS`, the companion's from the hero data, with the
-# hammer swing, and the wood popup when the wood runs out. A repair goes
-# on while the hero works the same building every frame; a frame off it
-# (another order, a fight, Down) and the next repair starts afresh.
+# A hero works a work site (GLOSSARY) the same way in either role
+# (HeroWork). The role chooses the site and walks the hero into reach
+# with its own walker; once `in_work_reach`, it calls `work_site` each
+# frame and acts on the report.
 
 ## How `work_site` went this frame.
 enum WorkReport {
@@ -106,120 +123,32 @@ enum WorkReport {
 ## building's radius: one reach for both roles.
 @export var repair_reach: float = 1.4
 
-## Seconds between repair taps for a hero with no definition: the shared
-## repair rule's.
-const UNDEFINED_REPAIR_TAP_SECONDS: float = Repair.TAP_SECONDS
-
-## Seconds until the next repair tap may land.
-var _repair_tap_remaining: float = 0.0
-## The site worked last frame, or null: a repair of the same building
-## goes on, any other starts afresh.
-var _last_worked_site: Node3D = null
-
 
 ## True while `site` is still something to work: a blueprint not yet
 ## built, or a building that needs repair. Untyped, so a site freed
 ## since the role chose it (a role's stored target) is just false.
 func can_work(site: Variant) -> bool:
-	return _blueprint_of(site) != null or _damaged_of(site) != null
+	return HeroWork.can_work(site)
 
 
 ## True when the hero stands close enough to work `site`: for a
 ## blueprint, within `build_reach` of its footprint; for a damaged
 ## building, within `repair_reach` plus its radius.
 func in_work_reach(site: Node3D) -> bool:
-	var blueprint: Building = _blueprint_of(site)
-	if blueprint != null:
-		return blueprint.distance_to_footprint(global_position) <= build_reach
-	var damaged: Node3D = _damaged_of(site)
-	return damaged != null and _flat_distance(damaged.global_position) <= repair_reach + _node_radius(damaged)
+	return _work.in_reach(site)
 
 
 ## Works `site` for one frame (the hero should be in reach). A blueprint:
 ## advances the build with the hammer beat, facing the site, and cheers
 ## when it is finished. A damaged building: faces it and taps it at once
 ## on a new repair, then each tap interval while the repair goes on, with
-## the hammer swing; with no wood for the tap, shows the
-## wood popup. Down, or with nothing to work, it does nothing.
+## the hammer swing; with no wood for the tap, shows the wood popup.
+## Down, or with nothing to work, it does nothing.
 func work_site(site: Node3D, delta: float) -> WorkReport:
 	if _down:
 		return WorkReport.GONE
-	var blueprint: Building = _blueprint_of(site)
-	if blueprint == null:
-		return _repair(_damaged_of(site), delta)
-	_worked_site = blueprint
-	if _build_beat.tick(delta, _visual, blueprint):
-		_visual.face_instantly(blueprint.global_position - global_position)
-	if not blueprint.add_build_progress(delta, self):
-		return WorkReport.WORKING
-	_build_beat.stop(_visual)
-	_visual.play_action(&"cheer", hero.cheer_play_speed if hero != null else UNDEFINED_PLAY_SPEED)
-	return WorkReport.FINISHED
+	return _work.work(site, delta, _visual)
 
-
-## The shared frame calls this every physics frame: it runs the repair
-## tap interval and moves last frame's worked site aside.
-func _tick_work_sites(delta: float) -> void:
-	_repair_tap_remaining = maxf(0.0, _repair_tap_remaining - delta)
-	_last_worked_site = _worked_site
-	_worked_site = null
-
-
-## A frame of repairing `damaged` (null: nothing to repair).
-func _repair(damaged: Node3D, delta: float) -> WorkReport:
-	if damaged == null:
-		return WorkReport.GONE
-	if damaged != _last_worked_site:
-		# A new repair: its first tap lands at once.
-		_repair_tap_remaining = 0.0
-	_worked_site = damaged
-	_visual.face(damaged.global_position - global_position, delta)
-	if _repair_tap_remaining > 0.0:
-		return WorkReport.WORKING
-	_repair_tap_remaining = hero.repair_tap_seconds(_is_companion_role()) if hero != null \
-		else UNDEFINED_REPAIR_TAP_SECONDS
-	if not Repair.tap(damaged, self):
-		Fx.icon_popup(self, Fx.icon("wood"), "", Color.WHITE, true)
-		return WorkReport.OUT_OF_WOOD
-	_build_beat.swing(_visual)
-	return WorkReport.WORKING if Repair.needs_repair(damaged) else WorkReport.FINISHED
-
-
-## `site` as a live building that needs repair, or null.
-static func _damaged_of(site: Variant) -> Node3D:
-	if not is_instance_valid(site) or not site is Node3D or not Repair.needs_repair(site):
-		return null
-	return site as Node3D
-
-
-## `site` as a live blueprint, or null (freed, or not a blueprint).
-static func _blueprint_of(site: Variant) -> Building:
-	if not is_instance_valid(site):
-		return null
-	var building: Building = site as Building
-	if building == null or building.is_queued_for_deletion() or not building.is_blueprint():
-		return null
-	return building
-
-
-## The visual's locomotion speed and facing: toward the motion, or toward
-## the node being gathered, playing its own gather clip (chop, pick or
-## gather) at the role's gather speed.
-func _feed_visual(delta: float) -> void:
-	var planar_speed: float = Vector2(velocity.x, velocity.z).length()
-	_visual.set_locomotion(planar_speed)
-	if planar_speed > face_motion_speed and not _visual.is_in_action():
-		_visual.face(velocity, delta)
-	elif is_gathering():
-		var node: ResourceNode = gather_target()
-		_visual.face(node.global_position - global_position, delta)
-		if not _visual.is_in_action():
-			_visual.play_action(node.gather_animation, _gather_anim_speed())
-
-
-## The gather clip's play speed in this role (the hero's data).
-func _gather_anim_speed() -> float:
-	return hero.gather_speed(_is_companion_role()) if hero != null else UNDEFINED_PLAY_SPEED
 
 
 # --- Health --------------------------------------------------------------
@@ -324,11 +253,10 @@ func _set_down(value: bool) -> void:
 	_down = value
 	if value:
 		velocity = Vector3.ZERO
-		_cancel_wind_up()
+		_attacks.cancel_wind_up()
 		# The work stops at once, not on the next frame (which a run
 		# ending this frame pauses).
-		_worked_site = null
-		_build_beat.stop(_visual)
+		_work.stop(_visual)
 		_visual.play_final(&"death")
 	else:
 		_visual.unlock(&"getup")
@@ -348,20 +276,14 @@ func _on_down_changed(_is_down: bool) -> void:
 
 
 # --- Attack --------------------------------------------------------------
-# Attacking a target, reach, readiness, damage and the signature tool's
-# tiers: their bonuses, the burn and the night light.
-# The module owns the cooldown and the melee vs pebble branch; HeroHits
-# stays the perk math underneath (every hit goes through its strike()).
-# The role adds the feel: `_show_attack` (the swing animation) and
-# `_swing` (the player's hit puff, the companion's sparkle).
-# Every hit that lands hit-stops the target's visual, and the attack's
-# first hit the hero's (`on_attack_hit`); the game itself never slows
-# for it.
-# The hit lands on the attack clip's contact frame (the definition's
-# `attack_contact_time`, as the visual reports it), after a short wind-up;
-# a hero without one hits the moment the attack starts.
-# Settled: the signature's float text lasts 2.8 s in both roles (the
-# companion's was 2.7 s).
+# Attacking a target, reach, readiness and damage. HeroAttack owns the
+# cooldown, the wind-up to the contact frame and the melee vs pebble
+# branch; HeroHits stays the perk math underneath (every hit goes
+# through its strike()). The role adds the feel: `_show_attack` (the
+# swing animation) and `_swing` (the player's hit puff, the companion's
+# sparkle). Every hit that lands hit-stops the target's visual, and the
+# attack's first hit the hero's (`on_attack_hit`); the game itself never
+# slows for it.
 
 ## An attack at `target` started (the swing or the pebble follows at the
 ## contact frame).
@@ -376,30 +298,6 @@ signal attacked(target: Node3D)
 ## Seconds between attacks, from the definition by role.
 @export var attack_cooldown_seconds: float = 0.65
 
-## The tier of the hero's signature tool (0: none yet), made at the
-## Crafting Table one tier at a time, per run. Read-only outside: raise
-## it with `set_tool_tier`. Save and crafting read it by name.
-var tool_tier: int = 0
-## True once the hero owns tier 1 of their signature tool (Leo's Sturdy
-## Stick, Nela's Slingshot).
-var has_signature: bool:
-	get:
-		return tool_tier > 0
-
-## The small personal light an owned `night_light` tier gives at night.
-var _tool_light: OmniLight3D = null
-
-var _attack_cooldown_remaining: float = 0.0
-## Pebbles shot this run, for the Double Sling's every-third double.
-var _shot_count: int = 0
-## What the last attack was aimed at (for `is_attacking`).
-var _attack_target: Node3D = null
-## The wind-up to the contact frame of the attack in flight (null: none).
-var _wind_up: Tween = null
-## True once the attack in flight has hit-stopped the hero: an attack
-## that strikes several mobs (Big Swing, a bounce) freezes the hero once.
-var _attack_stopped: bool = false
-
 
 ## Attacks `target` now: starts the cooldown and the attack animation,
 ## then at its contact frame fires a pebble (a ranged hero) or swings
@@ -409,74 +307,13 @@ var _attack_stopped: bool = false
 func attack(target: Node3D) -> bool:
 	if _down or target == null or not is_instance_valid(target) or not target.has_method("take_damage"):
 		return false
-	_attack_cooldown_remaining = attack_cooldown_seconds
-	_attack_target = target
-	_attack_stopped = false
-	_cancel_wind_up()
-	_show_attack(target)
-	attacked.emit(target)
-	var wind_up: float = _visual.action_contact_in()
-	if wind_up <= 0.0:
-		_on_contact_frame(target)
-		return true
-	_wind_up = create_tween()
-	_wind_up.tween_interval(wind_up)
-	_wind_up.tween_callback(_on_contact_frame.bind(target))
+	_attacks.start(target, _visual)
 	return true
-
-
-## The attack's contact frame: the pebble flies toward where the target
-## is now, or the swing lands if the target is still there and in reach
-## (else it misses quietly).
-func _on_contact_frame(target: Node3D) -> void:
-	_wind_up = null
-	if _down or not is_instance_valid(target) or (target.has_method("is_alive") and not target.call("is_alive")):
-		return
-	if hero != null and hero.ranged:
-		# A ranged hero's hit-stop is its release: the pebble lands later,
-		# when the hero may already be moving on.
-		_stop_for_attack()
-		_shoot(target)
-		return
-	var slack: float = hero.contact_reach_slack if hero != null else 1.0
-	if _flat_distance(target.global_position) <= get_attack_range() * slack:
-		_swing(target)
-
-
-## The hero's hit-stop for the attack in flight, once per attack.
-func _stop_for_attack() -> void:
-	if not _attack_stopped:
-		_attack_stopped = true
-		_visual.hit_stop()
 
 
 ## True while an attack waits for its contact frame (tests).
 func is_winding_up() -> bool:
-	return _wind_up != null and _wind_up.is_valid()
-
-
-## Drops the attack in its wind-up, if any (going down, a reset).
-func _cancel_wind_up() -> void:
-	if _wind_up != null and _wind_up.is_valid():
-		_wind_up.kill()
-	_wind_up = null
-
-
-## The attack clip's play speed in this role (the hero's data).
-func _attack_anim_speed() -> float:
-	return hero.attack_speed(_is_companion_role()) if hero != null else UNDEFINED_PLAY_SPEED
-
-
-## Fires a pebble at `target`; with the Double Sling every few shots
-## fire a second one too (launched now, so it counts with its shot,
-## and flying a moment after the first).
-func _shoot(target: Node3D) -> void:
-	_shot_count += 1
-	var damage: int = get_attack_damage()
-	PebbleShot.fire(self, target, damage)
-	var double: ToolTier = tool_effect_tier(&"double_shot")
-	if double != null and _shot_count % maxi(double.double_shot_every, 1) == 0:
-		PebbleShot.fire(self, target, damage, double.double_shot_gap_seconds)
+	return _attacks.is_winding_up()
 
 
 ## The damage of one hit now, before per-target perks (Twin Strike).
@@ -492,111 +329,43 @@ func get_attack_range() -> float:
 
 ## True when the cooldown has run out and the hero is up.
 func is_attack_ready() -> bool:
-	return not _down and _attack_cooldown_remaining <= 0.0
+	return not _down and _attacks.cooldown_remaining <= 0.0
 
 
 ## How much of the cooldown is left: 1 just after an attack, 0 when ready.
 func get_attack_cooldown_ratio() -> float:
-	return clampf(_attack_cooldown_remaining / maxf(attack_cooldown_seconds, 0.01), 0.0, 1.0)
+	return clampf(_attacks.cooldown_remaining / maxf(attack_cooldown_seconds, 0.01), 0.0, 1.0)
 
 
 ## True while the hero is fighting: its last attack's cooldown is still
 ## running and the target is still there. The player's hero also counts
 ## an attack command (walking to the target included).
 func is_attacking() -> bool:
-	return _attack_cooldown_remaining > 0.0 and is_instance_valid(_attack_target)
-
-
-## Gives the hero tier 1 of their signature tool (see `set_tool_tier`).
-func apply_signature() -> void:
-	set_tool_tier(1)
-
-
-## Raises the signature tool to `tier`, adding each new tier's damage
-## bonus and its range factor for this role (the companion reads
-## `companion_range_factor`). A tier the hero already owns, or one past
-## the hero's last, changes nothing. `quiet` skips the float text (a
-## save being restored).
-func set_tool_tier(tier: int, quiet: bool = false) -> void:
-	if hero == null:
-		return
-	tier = mini(tier, hero.tier_count())
-	if tier <= tool_tier:
-		return
-	for n in range(tool_tier + 1, tier + 1):
-		var step: ToolTier = hero.tier(n)
-		attack_damage += step.damage_bonus
-		attack_range *= _range_factor_of(step)
-	tool_tier = tier
-	_update_tool_light()
-	if not quiet:
-		Fx.float_text(self, "%s!" % hero.tier(tier).label.to_upper(), Color(1.0, 0.85, 0.4), 2.8)
-		Fx.burst(&"level_up", global_position)
-
-
-## A tier's range factor for this role (the companion reads
-## `companion_range_factor`).
-func _range_factor_of(step: ToolTier) -> float:
-	return step.companion_range_factor if _is_companion_role() else step.range_factor
-
-
-## True if a tier the hero owns has `effect` (ToolTier.EFFECTS).
-func has_tool_effect(effect: StringName) -> bool:
-	return tool_effect_tier(effect) != null
-
-
-## The highest tier the hero owns that has `effect`, whose numbers the
-## effect uses; null when no owned tier has it.
-func tool_effect_tier(effect: StringName) -> ToolTier:
-	if hero == null:
-		return null
-	for n in range(tool_tier, 0, -1):
-		if hero.tier(n).effects.has(effect):
-			return hero.tier(n)
-	return null
-
-
-## The tier that `recipe_id` makes on this hero's tool path (1-based),
-## or 0 if it is not one of this hero's tiers.
-func tier_of_recipe(recipe_id: StringName) -> int:
-	return hero.tier_of_recipe(recipe_id) if hero != null else 0
-
-
-## How far the tool's night light reaches: further with a `bright_light`
-## tier (the Blaze Stick); 0 without a light.
-func get_tool_light_range() -> float:
-	var light: ToolTier = tool_effect_tier(&"bright_light")
-	if light == null:
-		light = tool_effect_tier(&"night_light")
-	return light.light_range if light != null else 0.0
-
-
-## True while the Ember Stick's personal light is lit.
-func is_tool_light_on() -> bool:
-	return _tool_light != null and _tool_light.visible
+	return _attacks.fight_target() != null
 
 
 ## HeroHits.strike calls this for every hit the hero lands (a swing, a
 ## Big Swing extra, a pebble, a Ricochet bounce), after the damage: the
 ## hit-stop on the target (which squashes), and on a melee hero for its
 ## attack's first hit only (a ranged hero stopped as it let go), and the
-## tool's on-hit effects (the Ember Stick's burn, the Blaze Stick's
-## splash onto the mobs beside the target, and the Glow Sling's glow).
+## tool's on-hit effects (HeroTool).
 func on_attack_hit(target: Node, _damage: int) -> void:
 	if hero == null or not hero.ranged:
 		_stop_for_attack()
 	var target_visual: CharacterVisual = target.get_node_or_null("Visual") as CharacterVisual
 	if target_visual != null:
 		target_visual.hit_stop(true)
-	var glow: ToolTier = tool_effect_tier(&"glow_hit")
-	if glow != null:
-		GlowMark.light(target, glow)
-	var burn: ToolTier = tool_effect_tier(&"burn")
-	if burn != null:
-		Burn.ignite(target, burn)
-		var splash: ToolTier = tool_effect_tier(&"burn_splash")
-		if splash != null and target is Node3D:
-			Burn.splash(target as Node3D, splash.burn_splash_radius, burn)
+	_tool.on_hit(target)
+
+
+## The hero's hit-stop for the attack in flight, once per attack.
+func _stop_for_attack() -> void:
+	_attacks.stop_once(_visual)
+
+
+## The attack clip's play speed in this role (the hero's data).
+func _attack_anim_speed() -> float:
+	return hero.attack_speed(_is_companion_role()) if hero != null else UNDEFINED_PLAY_SPEED
 
 
 ## Reads reach and cooldown from the definition for this role: the
@@ -615,33 +384,8 @@ func _read_attack_tuning() -> void:
 ## The shared frame calls this every physics frame: it runs the attack
 ## cooldown and the tool's night light.
 func _tick_attack(delta: float) -> void:
-	_attack_cooldown_remaining = maxf(0.0, _attack_cooldown_remaining - delta)
+	_attacks.tick(delta)
 	_update_tool_light()
-
-
-## The night light is on at night while the hero is up, with a
-## `night_light` tier, and not inside a torch's light (it doesn't stack).
-func _update_tool_light() -> void:
-	var lit: bool = has_tool_effect(&"night_light") and TimeManager.is_night() and not _down and not _near_torch()
-	if lit and _tool_light == null:
-		_tool_light = OmniLight3D.new()
-		_tool_light.name = "ToolLight"
-		_tool_light.light_color = Color(1.0, 0.62, 0.3)
-		_tool_light.light_energy = 1.2
-		_tool_light.position = Vector3(0, 1.1, 0)
-		add_child(_tool_light)
-	if _tool_light != null:
-		_tool_light.visible = lit
-		_tool_light.omni_range = get_tool_light_range()
-
-
-func _near_torch() -> bool:
-	if not is_inside_tree():
-		return false
-	for torch in get_tree().get_nodes_in_group(Torch.GROUP):
-		if (torch as Torch).affects(global_position):
-			return true
-	return false
 
 
 ## Lands a melee hit on `target`, and on Big Swing's extra mobs, each
@@ -673,6 +417,71 @@ func _show_attack(_target: Node3D) -> void:
 ## target in reach. By default it just lands.
 func _swing(target: Node3D) -> void:
 	_land_swing(target, &"hit")
+
+
+# --- Signature tool ------------------------------------------------------
+# The signature tool's tiers (HeroTool): their bonuses, the on-hit
+# effects and the night light.
+
+## The tier of the hero's signature tool (0: none yet), made at the
+## Crafting Table one tier at a time, per run. Read-only outside: raise
+## it with `set_tool_tier`. Save and crafting read it by name.
+var tool_tier: int:
+	get:
+		return _tool.tier
+## True once the hero owns tier 1 of their signature tool (Leo's Sturdy
+## Stick, Nela's Slingshot).
+var has_signature: bool:
+	get:
+		return _tool.tier > 0
+
+
+## Gives the hero tier 1 of their signature tool (see `set_tool_tier`).
+func apply_signature() -> void:
+	set_tool_tier(1)
+
+
+## Raises the signature tool to `tier`, adding each new tier's damage
+## bonus and its range factor for this role (the companion reads
+## `companion_range_factor`). A tier the hero already owns, or one past
+## the hero's last, changes nothing. `quiet` skips the float text (a
+## save being restored).
+func set_tool_tier(tier: int, quiet: bool = false) -> void:
+	_tool.raise_to(tier, quiet)
+
+
+## True if a tier the hero owns has `effect` (ToolTier.EFFECTS).
+func has_tool_effect(effect: StringName) -> bool:
+	return _tool.effect_tier(effect) != null
+
+
+## The highest tier the hero owns that has `effect`, whose numbers the
+## effect uses; null when no owned tier has it.
+func tool_effect_tier(effect: StringName) -> ToolTier:
+	return _tool.effect_tier(effect)
+
+
+## The tier that `recipe_id` makes on this hero's tool path (1-based),
+## or 0 if it is not one of this hero's tiers.
+func tier_of_recipe(recipe_id: StringName) -> int:
+	return hero.tier_of_recipe(recipe_id) if hero != null else 0
+
+
+## How far the tool's night light reaches: further with a `bright_light`
+## tier (the Blaze Stick); 0 without a light.
+func get_tool_light_range() -> float:
+	return _tool.light_range()
+
+
+## True while the Ember Stick's personal light is lit.
+func is_tool_light_on() -> bool:
+	return _tool.is_light_on()
+
+
+## The night light is on at night while the hero is up, with a
+## `night_light` tier, and not inside a torch's light (it doesn't stack).
+func _update_tool_light() -> void:
+	_tool.update_light()
 
 
 # --- Progress ------------------------------------------------------------
@@ -752,15 +561,8 @@ func load_state(data: Dictionary) -> void:
 ## registered with ProgressionManager again at level 1 (it runs after
 ## ProgressionManager's reset). `health_changed` still updates the bars.
 func reset() -> void:
-	if tool_tier > 0 and hero != null:
-		for n in range(1, tool_tier + 1):
-			var factor: float = _range_factor_of(hero.tier(n))
-			if factor > 0.0:
-				attack_range /= factor
-		tool_tier = 0
-		_update_tool_light()
-	_shot_count = 0
-	_cancel_wind_up()
+	_tool.clear()
+	_attacks.reset()
 	if stats != null:
 		max_hp = stats.base_max_health
 		attack_damage = stats.base_attack_damage
@@ -889,9 +691,9 @@ static func _node_radius(node: Node3D) -> float:
 
 
 # --- Look ----------------------------------------------------------------
-# What the hero's head turns toward (HeadLook's order), picked every
-# frame in both roles and handed to the visual. In `_process`, not the
-# role's physics tick, so it follows a hero whose AI is held still.
+# What the hero's head turns toward (HeroLook), picked every frame in
+# both roles. In `_process`, not the role's physics tick, so it follows a
+# hero whose AI is held still.
 
 ## Below this ground speed (m/s), with nothing to fight or work on, the
 ## hero counts as idle for the look.
@@ -901,51 +703,21 @@ static func _node_radius(node: Node3D) -> float:
 ## skipped).
 @export var look_mob_scan_seconds: float = 0.25
 
-var _glance: HeadLook.Glance = HeadLook.Glance.new()
-var _watched_mobs: Array = []
-var _mob_scan_left: float = 0.0
-
 
 func _process(delta: float) -> void:
 	if _visual == null:
 		return
-	var glancing: bool = _glance.tick(delta)
-	if _down:
-		_visual.set_look_focus(null)
-		return
-	var fight: Node3D = _fight_target()
-	var work: Node3D = _work_target()
-	var idle: bool = fight == null and work == null and Vector2(velocity.x, velocity.z).length() < look_idle_speed
-	var watching: bool = idle and TimeManager.is_night()
-	_scan_watched_mobs(delta, watching)
-	_visual.set_look_focus(HeadLook.pick(global_position, fight, work, watching, _watched_mobs,
-		Party.other(self), glancing))
-
-
-## Refreshes the mobs an idle hero watches at night every
-## `look_mob_scan_seconds` (at once when it starts watching).
-func _scan_watched_mobs(delta: float, watching: bool) -> void:
-	if not watching:
-		_mob_scan_left = 0.0
-		_watched_mobs.clear()
-		return
-	_mob_scan_left -= delta
-	if _mob_scan_left <= 0.0:
-		_watched_mobs = get_tree().get_nodes_in_group("mobs")
-		_mob_scan_left = look_mob_scan_seconds
+	_look.tick(delta, _visual)
 
 
 ## The mob the hero is fighting, or null: its last attack's target while
 ## the cooldown runs. The player's hero also counts its attack command.
 func _fight_target() -> Node3D:
-	if _attack_cooldown_remaining > 0.0 and is_instance_valid(_attack_target):
-		return _attack_target
-	return null
+	return _attacks.fight_target()
 
 
 ## What the hero is working on, or null: the site it worked this frame
 ## (a blueprint or a building it repairs), else the node it gathers.
 func _work_target() -> Node3D:
-	if is_instance_valid(_worked_site):
-		return _worked_site
-	return gather_target()
+	var site: Node3D = _work.worked_site()
+	return site if site != null else gather_target()
