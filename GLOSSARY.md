@@ -5,10 +5,12 @@ The words this project uses for its own concepts. Use them in code, tickets and 
 ## Heroes
 
 - **Hero:** Leo or Nela. A hero takes hits, heals, attacks, gathers and levels up the same way whichever role it plays. The shared Hero module holds that behaviour. *Avoid:* "player" when you mean either hero.
-- **Role:** how a hero is being played, either **the player's hero** (driven by input and pointer commands) or **the companion** (driven by its task AI). Each role adds only what differs: the player's hero ends the run when it is down, and the companion revives at dawn.
+- **Role:** how a hero is being played, either **the player's hero** (driven by input and pointer commands) or **the companion** (driven by its task AI). Each role adds only what differs: the player's hero takes the player's commands, and the companion revives at dawn if nobody rescued it.
 - **Party:** the two heroes of a run, and who plays which role. Ask the party for "the player's hero", "the companion" or "the other hero" instead of looking heroes up by group name.
-- **Down:** a hero at 0 HP. *Avoid:* "knocked out" in new code.
+- **Down:** a hero at 0 HP, waiting for a rescue. Being down does not by itself end the run; it ends when no rescue can come (both heroes down, the rescue already used that night, or the time ran out). *Avoid:* "knocked out" in new code.
+- **Rescue:** one hero getting the other back up by staying beside them, free, once per night for each hero. *Not* a bandage, which is a crafted item that revives the companion at once.
 - **Signature tool:** a hero's crafted tool (Leo's stick, Nela's sling).
+- **Signature move:** a hero's one strong, aimed move on a cooldown (Leo's Big Whirl, Nela's Star Shot). The player always chooses when to use it; the companion uses its own by itself. *Not* the signature tool, which is crafted.
 - **Tool tier:** one step of a hero's signature tool, crafted at the Crafting Table in order (tier 1: the Sturdy Stick or the Slingshot; up to tier 3). *Avoid:* "upgrade level".
 - **Perk:** a card picked at level-up that changes a hero's stats or hits.
 - **Contact frame:** the moment in an attack where the blow connects (the stick strikes, the sling lets go). A hero's hit lands then, after a short wind-up, not when the attack starts. *Avoid:* "hit frame", which is easily confused with the hit reaction.
@@ -17,6 +19,9 @@ The words this project uses for its own concepts. Use them in code, tickets and 
 ## Runs
 
 - **Run:** one play from hero select to a win or a loss. A run ends at the end screen. It is made of days and **nights**, and each night ends at **dawn**, when the game autosaves.
+- **Wave:** all the mobs of one night. It arrives as pushes.
+- **Push:** one group of mobs within a wave, coming from one or two sides after a warning, with a breather before the next. *Avoid:* "wave" for a single group.
+- **Omen:** the twist a night will have (such as Swarm Night), made known that morning so the day can be spent preparing. Night 1 and the Moon-Eater's night have none.
 - **Run state:** everything that belongs to one run and is gone when it ends. That includes resources, levels, perks, the time of day, the campfire, buildings, blueprints, torches and the heroes. It lives in the run save.
 - **Saving system:** any module that holds run state. It saves, loads and resets its own state.
 - **Run session:** the one module that starts, continues and resets a run. It walks the saving systems in a declared order and says when a restore has finished.
