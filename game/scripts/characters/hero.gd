@@ -443,7 +443,7 @@ func _swing(target: Node3D) -> void:
 
 # --- Signature move ------------------------------------------------------
 # The hero's one strong move on a cooldown (HeroSignatureMove). The role
-# only decides when to use it.
+# only decides when to use it, and where to aim it.
 
 ## The hero's signature move, or null.
 func signature_move() -> SignatureMove:
@@ -456,16 +456,17 @@ func can_use_signature_move() -> bool:
 	return not _down and _signature_move.is_ready()
 
 
-## Uses the signature move now. It breaks off a gather, an attack in its
+## Uses the signature move now, a thrown one at `aim` (pulled in to the
+## hero's reach). It breaks off a gather, an attack in its
 ## wind-up and any work; it may hit nothing, and the cooldown runs all the
 ## same. False if it does not work now.
-func use_signature_move() -> bool:
+func use_signature_move(aim: Vector3 = global_position) -> bool:
 	if not can_use_signature_move():
 		return false
 	cancel_gather()
 	_attacks.give_way()
 	_work.stop(_visual)
-	_signature_move.start(_visual)
+	_signature_move.start(_visual, aim)
 	return true
 
 

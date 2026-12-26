@@ -188,7 +188,7 @@ func _tick_thief(delta: float) -> void:
 				_visual.set_move_clip(&"flee")
 			return
 	var to_target: Vector3 = _flat_to(target)
-	var speed: float = definition.move_speed * _torch_slow_factor()
+	var speed: float = definition.move_speed * _slow_factor()
 	velocity = to_target.normalized() * speed + _knockback
 	velocity.y = 0.0
 	move_and_slide()
@@ -279,6 +279,11 @@ func is_stunned() -> bool:
 	return _stun_remaining > 0.0
 
 
+## Walks at `factor` of its speed for `seconds` (Nela's Star Shot).
+func slow(factor: float, seconds: float) -> void:
+	Slow.put_on(self, factor, seconds)
+
+
 ## Loot for young players: a chance per kill, with pity so a dry spell
 ## never lasts long (GameManager.roll_loot).
 func _maybe_drop_loot() -> void:
@@ -363,7 +368,7 @@ func _physics_process(delta: float) -> void:
 		move_and_slide()
 		_try_attack(direct_target)
 	else:
-		var speed: float = definition.move_speed * _torch_slow_factor()
+		var speed: float = definition.move_speed * _slow_factor()
 		velocity = (to_dest / distance) * speed if distance > 0.05 else Vector3.ZERO
 		velocity += _knockback
 		velocity.y = 0.0
@@ -469,6 +474,11 @@ func _is_valid_character(node: Node3D) -> bool:
 		return false
 	# A downed hero is left alone.
 	return not (node is Hero and (node as Hero).is_down())
+
+
+## The strongest slow on the mob now: slows do not add up.
+func _slow_factor() -> float:
+	return minf(_torch_slow_factor(), Slow.factor_on(self))
 
 
 ## The strongest slow from lit torches and the Moon Lantern's ring.

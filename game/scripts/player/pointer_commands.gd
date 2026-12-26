@@ -1,3 +1,4 @@
+class_name PointerCommands
 extends Node
 
 ## PointerCommands
@@ -114,10 +115,8 @@ func _pick_at(mouse: Vector2) -> void:
 	)
 	var space: PhysicsDirectSpaceState3D = camera.get_world_3d().direct_space_state
 	var hit: Dictionary = space.intersect_ray(query)
-	# Ground point under the cursor (plane y=0) for proximity picking.
-	var ground: Vector3 = origin
-	if absf(direction.y) > 0.001:
-		ground = origin + direction * (-origin.y / direction.y)
+	# The ground under the cursor, for proximity picking.
+	var ground: Vector3 = _ground_at(camera, mouse)
 	_hover_point = ground
 
 	var collider: Node = hit.get("collider") as Node
@@ -155,6 +154,21 @@ func _pick_at(mouse: Vector2) -> void:
 		_set_hover(Hover.CAMPFIRE, base)
 		return
 	_set_hover(Hover.GROUND, null)
+
+
+## The spot on the ground (y = 0) under the mouse.
+static func ground_under_mouse(viewport: Viewport) -> Vector3:
+	var camera: Camera3D = viewport.get_camera_3d()
+	return _ground_at(camera, viewport.get_mouse_position()) if camera != null else Vector3.ZERO
+
+
+## The spot on the ground at `mouse` on the screen.
+static func _ground_at(camera: Camera3D, mouse: Vector2) -> Vector3:
+	var origin: Vector3 = camera.project_ray_origin(mouse)
+	var direction: Vector3 = camera.project_ray_normal(mouse)
+	if absf(direction.y) <= 0.001:
+		return origin
+	return origin + direction * (-origin.y / direction.y)
 
 
 func _nearest_in_group(group: StringName, point: Vector3, radius: float) -> Node3D:

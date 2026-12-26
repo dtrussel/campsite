@@ -300,6 +300,27 @@ static func particle_material(additive: bool) -> StandardMaterial3D:
 	return material
 
 
+## A glowing ring flat on the ground, drawn over grass and mobs' smoke;
+## the caller places it. Its material is its own, so it can be faded.
+static func ground_ring(radius: float, width: float, color: Color) -> MeshInstance3D:
+	var torus: TorusMesh = TorusMesh.new()
+	torus.inner_radius = radius - width
+	torus.outer_radius = radius
+	torus.rings = 40
+	var material: StandardMaterial3D = StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.albedo_color = color
+	material.no_depth_test = true
+	var ring: MeshInstance3D = MeshInstance3D.new()
+	ring.mesh = torus
+	ring.material_override = material
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	ring.set_meta(&"stylized", "skip")
+	ring.scale.y = 0.05
+	return ring
+
+
 static func _get_burst_material(additive: bool) -> StandardMaterial3D:
 	if not _burst_materials.has(additive):
 		_burst_materials[additive] = particle_material(additive)

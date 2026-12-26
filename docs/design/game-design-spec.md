@@ -423,16 +423,24 @@ the move hits nothing.
 | Hero | Move | Effect |
 |------|------|--------|
 | Leo | Big Whirl | Hits every mob within 2.6 m for 1.5&times; his attack damage and knocks them back 1.8 times as hard as a normal hit. 8 s cooldown. |
+| Nela | Star Shot | A big pebble flies to where the mouse points, or as far that way as her attacks reach. It hits every mob within 2.2 m of where it lands for 1.5&times; her attack damage and halves their speed for 2.5 s. 8 s cooldown. |
+
+The companion uses their own move by themselves, on any task, as soon as
+it would hit two or more mobs. A companion Nela aims at the mob with the
+most others around it.
 
 - It breaks off a gather or work; the hero goes back to it after.
 - Tool effects on a hit (the burn) come with it. Perks that add targets
-  to a normal attack (Big Swing) do not.
+  to a normal attack (Big Swing, Ricochet, the Double Sling, the Glow
+  Sling's pierce) do not.
 - A mob's own knockback scale applies: a Bramble Beast barely moves, the
-  Moon-Eater not at all.
+  Moon-Eater not at all. The Moon-Eater is not slowed either.
+- Slows do not add up: the strongest one counts, so a mob in torchlight
+  (45% speed) is no slower for the Star Shot (50%).
 - It cannot be used while down, and its cooldown is not saved.
 - The numbers are the hero's `SignatureMove`
-  (`HeroDefinition.signature_move`), so a new hero brings their own. A
-  hero without one has no Space slot on the HUD.
+  (`HeroDefinition.signature_move`), so a new hero brings their own.
+  Every hero must have one (the validator checks).
 
 ### Building health and repair
 

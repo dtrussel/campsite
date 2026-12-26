@@ -42,7 +42,8 @@ extends Node
 ## s of regen would do, but nothing is gathered, eaten or repaired by
 ## hand and the campfire is never mended), the prepared camp has no
 ## Crafting Table, the Moon Lantern gets no shards, and the hero never
-## dodges, retreats, picks targets cleverly or uses the signature move.
+## dodges, retreats, picks targets cleverly or uses the signature move
+## (the sibling does use theirs).
 
 const MAIN_SCENE: PackedScene = preload("res://scenes/main/Main.tscn")
 const Prep = preload("res://tests/sim/sim_prep.gd")

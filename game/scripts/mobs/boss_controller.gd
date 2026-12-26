@@ -137,6 +137,11 @@ func stun(_seconds: float) -> void:
 	pass
 
 
+## Too big for the Star Shot to slow, too.
+func slow(_factor: float, _seconds: float) -> void:
+	pass
+
+
 func take_damage(amount: int, source: Node = null) -> void:
 	if state == State.DYING or phase == Phase.CALMED:
 		return

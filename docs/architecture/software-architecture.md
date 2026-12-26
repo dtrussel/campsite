@@ -431,16 +431,23 @@ call.
   which tier a recipe makes. The definition's `companion_` reach and cooldown, and
   each tier's `companion_range_factor`, are read for the companion
   role.
-- **Signature move:** `use_signature_move()` performs the hero's
+- **Signature move:** `use_signature_move(aim)` performs the hero's
   `SignatureMove` (data on the definition) in either role; the role only
-  decides when. `can_use_signature_move()` (has one, up, cooldown over)
+  decides when and where. The player's hero aims at
+  `PointerCommands.ground_under_mouse()`; the companion uses the move
+  from its `_role_step` once `HeroSignatureMove.best_aim()` would hit
+  `signature_move_mobs` (2). `can_use_signature_move()` (has one, up, cooldown over)
   is also what lights the HUD's Space slot, with
   `get_signature_move_cooldown_ratio()`. The move breaks off a gather, an
   attack in its wind-up and work. While `is_using_signature_move()`,
   `is_attack_ready()` is false, `start_gather` refuses and `work_site`
   waits, so nothing plays over it. Its hits land together at the attack
-  clip's contact frame, each through `HeroHits.strike()` and then
-  `Mob.knock_back(from, strength)`. The spin is
+  clip's contact frame, around the hero; a `thrown` move leaves the hand
+  then and hits where its `StarShot` comes down (`center_for(aim)`, within
+  the attack reach). Each goes through `HeroHits.strike()` and then
+  `Mob.knock_back(from, strength)`, and a move with `slow_seconds` calls
+  `Mob.slow(factor, seconds)` (a `Slow` on the mob; the strongest of it
+  and the torches' slow counts, and the Moon-Eater ignores it). The spin is
   `CharacterVisual.spin(turns, seconds)`, which turns the model and not
   the facing.
 - **Progress:** each role calls `_setup_progress()` once; on

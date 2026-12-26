@@ -6,10 +6,12 @@ extends RefCounted
 ## A hero performing their signature move (SignatureMove, on the
 ## definition), the same in either role (Hero composes one and answers
 ## for it: `use_signature_move`, `can_use_signature_move` and the rest).
-## The role only decides when. The hits land together on the attack
-## clip's contact frame, each through HeroHits.strike(), so the damage
+## The role only decides when and where. The hits land together: around
+## the hero on the attack clip's contact frame, or for a thrown move,
+## which leaves the hand then, around the spot where it comes down. Each
+## goes through HeroHits.strike(), so the damage
 ## perks and the tool's on-hit effects apply and the ones that multiply
-## an attack (Big Swing) do not.
+## an attack (Big Swing, Ricochet, the Double Sling) do not.
 
 ## Puffs of dust drawn round the edge as it lands.
 const EDGE_PUFFS: int = 10
@@ -20,6 +22,8 @@ var _cooldown_remaining: float = 0.0
 var _busy_remaining: float = 0.0
 ## Seconds until the hits land (< 0: none pending).
 var _contact_in: float = -1.0
+## Where the move in progress hits.
+var _center: Vector3 = Vector3.ZERO
 
 
 func _init(hero: Hero) -> void:
@@ -44,11 +48,23 @@ func cooldown_ratio() -> float:
 	return clampf(_cooldown_remaining / move.cooldown_seconds, 0.0, 1.0) if move != null else 0.0
 
 
-## Starts the move (Hero has checked `is_ready`).
-func start(visual: CharacterVisual) -> void:
+## Where the move would hit, aimed at `aim`: around the hero, or for a
+## thrown one at `aim`, pulled in to the hero's reach.
+func center_for(aim: Vector3) -> Vector3:
+	var from: Vector3 = _hero.global_position
+	if not definition().thrown:
+		return from
+	return from + (Vector3(aim.x, from.y, aim.z) - from).limit_length(_hero.get_attack_range())
+
+
+## Starts the move at `aim` (Hero has checked `is_ready`).
+func start(visual: CharacterVisual, aim: Vector3) -> void:
 	var move: SignatureMove = definition()
 	_cooldown_remaining = move.cooldown_seconds
 	_busy_remaining = move.seconds
+	_center = center_for(aim)
+	if move.thrown:
+		visual.face_instantly(_center - _hero.global_position)
 	visual.play_action(&"attack", _hero._attack_anim_speed())
 	visual.spin(move.spin_turns, move.seconds)
 	_contact_in = maxf(visual.action_contact_in(), 0.0)
@@ -63,10 +79,15 @@ func tick(delta: float) -> void:
 	_contact_in -= delta
 	if _contact_in <= 0.0:
 		_contact_in = -1.0
-		_land(_hero.global_position)
+		if definition().thrown:
+			_hero._stop_for_attack()
+			StarShot.throw(_hero, _center, _land)
+		else:
+			_land(_hero.global_position)
 
 
-## Drops the move in progress (going down); its cooldown runs on.
+## Drops the move in progress (going down; what is already thrown still
+## lands); its cooldown runs on.
 func cancel() -> void:
 	_busy_remaining = 0.0
 	_contact_in = -1.0
@@ -89,6 +110,22 @@ func mobs_in_area(center: Vector3) -> Array[Mob]:
 	return out
 
 
+## The mob to aim at for the most mobs in the area, or null when no aim
+## would hit any.
+func best_aim() -> Mob:
+	var best: Mob = null
+	var most: int = 0
+	for node in _hero.get_tree().get_nodes_in_group("mobs"):
+		var mob: Mob = node as Mob
+		if mob == null:
+			continue
+		var count: int = mobs_in_area(center_for(mob.global_position)).size()
+		if count > most:
+			most = count
+			best = mob
+	return best
+
+
 func _land(center: Vector3) -> void:
 	var move: SignatureMove = definition()
 	var damage: int = roundi(_hero.get_attack_damage() * move.damage_factor)
@@ -96,7 +133,11 @@ func _land(center: Vector3) -> void:
 	for mob in hit:
 		HeroHits.strike(_hero, mob, damage)
 		mob.knock_back(center, move.knockback)
+		if move.slow_seconds > 0.0:
+			mob.slow(move.slow_factor, move.slow_seconds)
 		Fx.burst(&"hit", mob.global_position + Vector3(0, 0.7, 0))
+	if move.thrown:
+		StarShot.burst(center, move.radius, _hero.get_tree().current_scene)
 	for i in EDGE_PUFFS:
 		Fx.burst(&"step_dust", center + Vector3(move.radius * 0.8, 0.1, 0).rotated(Vector3.UP, TAU * i / EDGE_PUFFS))
 	AudioManager.play_sfx(&"dust", center)
