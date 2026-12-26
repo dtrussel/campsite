@@ -15,8 +15,8 @@ extends Hero
 ## direct override and cancels the current command.
 ##
 ## The played hero's health lives in Hero: mobs hurt them, they
-## regenerate slowly outside of night, eating berries heals, and being
-## down ends the run (GameManager listens to `down_changed`).
+## regenerate slowly outside of night, and eating berries heals. Down,
+## they take no commands and wait for the companion (Rescue has the rules).
 ##
 ## The body, stats and fighting style come from the party's
 ## HeroDefinition (Leo swings a stick; Nela shoots pebbles from range).
@@ -25,10 +25,13 @@ extends Hero
 ## picks the nearest mob within `auto_attack_radius()` and fights it,
 ## chains to the next one, then goes back to the interrupted gather.
 ## Any player command wins; the pause menu can switch it off.
+##
+## A downed companion is helped up (Rescue) by standing beside them, with
+## or without the rescue command (walk over, stay until they are up).
 
 signal command_changed(command: int, target: Node)
 
-enum Command { NONE, MOVE, ATTACK, GATHER, CAMPFIRE, REPAIR, BUILD }
+enum Command { NONE, MOVE, ATTACK, GATHER, CAMPFIRE, REPAIR, BUILD, RESCUE }
 
 const TORCH_ITEM_ID: StringName = &"torch"
 const BERRY_ITEM_ID: StringName = &"berries"
@@ -173,6 +176,16 @@ func command_build(target: Building) -> void:
 	_agent.target_position = target.global_position
 
 
+## Walk to a downed companion and stay until they are up.
+func command_rescue(fallen: Hero) -> void:
+	if not _can_command() or fallen == null or Rescue.target_of(self) != fallen:
+		return
+	cancel_gather()
+	_resume_node = null
+	_set_command(Command.RESCUE, fallen)
+	_agent.target_position = fallen.global_position
+
+
 ## True while the hero follows a pointer command of any kind.
 func has_command() -> bool:
 	return command != Command.NONE
@@ -212,12 +225,13 @@ func _show_hurt(amount: int) -> void:
 	AudioManager.play_sfx(hero.hurt_sfx if hero != null else &"player_hurt", global_position)
 
 
-## Down: drop whatever the hero was doing. GameManager ends the run.
+## Down: drop whatever the hero was doing.
 func _on_down_changed(down: bool) -> void:
 	if not down:
 		return
 	cancel_gather()
-	_set_command(Command.NONE, null)
+	stop_commands()
+	BuildManager.exit_build_mode()
 	PlaytestLog.write("player_knocked_out day=%d" % TimeManager.day_number)
 
 
@@ -257,6 +271,19 @@ func _role_step(delta: float) -> void:
 ## Returns the desired velocity for the current command.
 func _tick_command(delta: float) -> Vector3:
 	match command:
+		Command.NONE:
+			# Standing beside a downed companion helps them up.
+			var beside: Hero = Rescue.helping(self)
+			if beside != null:
+				_help_up(beside, delta)
+		Command.RESCUE:
+			var fallen: Hero = Rescue.target_of(self)
+			if fallen == null:
+				_set_command(Command.NONE, null)
+			elif Rescue.helping(self) != null:
+				_help_up(fallen, delta)
+			else:
+				return _path_velocity(fallen.global_position)
 		Command.MOVE:
 			if _flat_distance(_move_goal) <= _agent.target_desired_distance + 0.1:
 				_set_command(Command.NONE, null)
@@ -416,19 +443,19 @@ func _try_attack() -> void:
 
 ## Q works now: a torch in the stash, and not mid-gather.
 func can_place_torch() -> bool:
-	return not is_gathering() and ResourceManager.has(TORCH_ITEM_ID, 1)
+	return not is_down() and not is_gathering() and ResourceManager.has(TORCH_ITEM_ID, 1)
 
 
 ## R works now: hurt, with a Berry Snack or enough berries for a meal.
 func can_eat() -> bool:
-	return current_hp < max_hp and (ResourceManager.has(SNACK_ITEM_ID, 1)
+	return not is_down() and current_hp < max_hp and (ResourceManager.has(SNACK_ITEM_ID, 1)
 		or ResourceManager.has(BERRY_ITEM_ID, BERRIES_PER_MEAL))
 
 
 ## X works now: a bandage, and the companion in reach and hurt (or down).
 func can_bandage() -> bool:
 	var sibling: Companion = Party.companion() as Companion
-	return ResourceManager.has(BANDAGE_ITEM_ID, 1) and sibling != null \
+	return not is_down() and ResourceManager.has(BANDAGE_ITEM_ID, 1) and sibling != null \
 		and _flat_distance(sibling.global_position) <= BANDAGE_REACH and sibling.needs_bandage()
 
 
@@ -464,7 +491,7 @@ func try_eat_berries() -> void:
 	Fx.burst(&"heal", global_position)
 
 
-## X: bandage the companion when they are close and hurt (or knocked out).
+## X: bandage the companion when they are close and hurt (or down).
 func try_use_bandage() -> bool:
 	if not can_bandage():
 		Fx.icon_popup(self, Fx.icon("bandage"), "", Color.WHITE, true)
@@ -492,7 +519,8 @@ func _show_level_up(level: int, quiet: bool) -> void:
 func _tick_auto() -> void:
 	if not _can_command() or _keyboard_direction().length() > 0.0:
 		return
-	if command != Command.NONE:
+	# Not lured away from a downed companion while helping them up.
+	if command != Command.NONE or Rescue.helping(self) != null:
 		return
 	var target: Node3D = nearest_mob(auto_attack_radius()) if auto_attack else null
 	if target != null:

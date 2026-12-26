@@ -87,7 +87,7 @@ func _run_hero_scenario() -> void:
 
 ## Leo and Nela take hits, heal and go down the same way
 ## in both roles, through the Hero interface. The companion revives at
-## dawn; the player's hero going down ends the run.
+## dawn; the run ends with both down (rescue.gd has the rest).
 func _run_hero_health_scenario() -> void:
 	print("smoke: --- hero health scenario ---")
 	for hero_id in [&"leo", &"nela"]:
@@ -117,15 +117,18 @@ func _run_hero_health_scenario() -> void:
 			t += 1
 		_check(not companion.is_down() and companion.current_hp == companion.max_hp and downs == [true, false],
 			"%s: revives at dawn at full HP (%d/%d, %s)" % [label, companion.current_hp, companion.max_hp, downs])
-		# The player's hero going down ends the run.
+		# The player's hero goes down: the run goes on until both are.
 		var player_downs: Array[bool] = []
 		player.down_changed.connect(func(is_down: bool) -> void: player_downs.append(is_down))
 		player.clear_invulnerability()
 		player.take_damage(9999)
 		label = "%s as player" % _hero_id(player)
 		_check(player.is_down() and player_downs == [true], "%s: going down emits down_changed(true)" % label)
+		_check(GameManager.is_playing(), "%s: alone, that does not end the run" % label)
+		companion.clear_invulnerability()
+		companion.take_damage(9999)
 		_check(GameManager.run_state == GameManager.RunState.LOST and GameManager.end_trigger == &"loss_hero",
-			"%s: being down ends the run (%s)" % [label, GameManager.end_reason])
+			"%s: both down ends the run (%s)" % [label, GameManager.end_reason])
 
 
 ## A level-up applies the stat bumps, then emits

@@ -105,7 +105,7 @@ func close() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not event.is_action_pressed("open_crafting") or not GameManager.is_playing():
+	if not event.is_action_pressed("open_crafting") or not GameManager.is_playing() or Party.is_player_down():
 		return
 	get_viewport().set_input_as_handled()
 	if is_open():
@@ -121,11 +121,11 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _process(_delta: float) -> void:
-	# Walking away from the fire (or table) closes the panel.
+	# Walking away from the fire (or table), or going down, closes the panel.
 	if is_open():
 		var player: Node3D = _get_player()
 		var station: StringName = _station_near(player) if player != null else &""
-		if station == &"":
+		if station == &"" or Party.is_player_down():
 			close()
 		else:
 			_station = station

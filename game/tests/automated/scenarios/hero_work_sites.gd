@@ -74,7 +74,6 @@ func run() -> void:
 	for who in [player, companion]:
 		await _check_out_of_wood(who)
 	await _check_back_on_repair_checks_wood(companion as Companion)
-	# The player's hero last: its going Down ends the run.
 	for who in [companion, player]:
 		await _check_down_stops_build(who)
 		_get_back_up(who)
@@ -152,9 +151,6 @@ func _check_down_stops_work(who: Hero, site: Building, when: String, started: Ca
 	who.take_damage(who.max_hp + 10)
 	_check(who.is_down() and visual.tool_shown() == &"",
 		"%s: going Down %s puts the hammer away at once (%s)" % [label, when, visual.tool_shown()])
-	# The player's hero going Down ends the run, which pauses the camp;
-	# run it on so only the hero itself can stop the work.
-	get_tree().paused = false
 	var before: Variant = work_done.call()
 	await _wait(watch_seconds)
 	var after: Variant = work_done.call() if is_instance_valid(site) else null

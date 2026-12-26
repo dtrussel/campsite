@@ -81,6 +81,9 @@ func _ready() -> void:
 	_build_story_host(root)
 	_build_toast_stack(root)
 	_build_perk_host(root)
+	var rescue_plate: RescuePlate = RescuePlate.new()
+	_anchor(rescue_plate, Control.PRESET_CENTER_BOTTOM, Vector2(0, RescuePlate.PLACE_Y))
+	root.add_child(rescue_plate)
 
 	ResourceManager.resource_changed.connect(_on_resource_changed)
 	ResourceManager.caps_changed.connect(_refresh_tray)

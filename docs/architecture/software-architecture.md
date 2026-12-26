@@ -151,7 +151,8 @@ lives in `Announcements`, and the display applies none of them:
   calming hides the bar with another.
 - **Progress:** the player's hero's "Level up!" (held back while
   `RunSession.is_restoring()`), the Moon Lantern's glow stages, the
-  first torch crafted, the companion going down and a day chest
+  first torch crafted, the companion going down (with how to help, while
+  a rescue is left) and a day chest
   appearing.
 - **Toasts:** a badge earned, a journal page found in a chest, and a
   hero taking a perk, which `PerkManager` raises with
@@ -204,7 +205,7 @@ through `Party` (portraits, health, XP), reads the companion's task
 with `Companion.get_task()`, lights the torch, eat and bandage slots
 from the player's hero's `can_place_torch()`, `can_eat()` and
 `can_bandage()`, and draws the resource tray, the day dial, the lantern
-dial and build mode's hints. It keeps the sunset vignette pulse, the
+dial, build mode's hints and the `RescuePlate`. It keeps the sunset vignette pulse, the
 boss's summoning pulse and the lantern chime, which are feedback, not
 announcements.
 
@@ -366,7 +367,8 @@ call.
   Down stops the work at once (`_set_down` puts the hammer away).
 - **Health:** `take_damage(amount, source)`, `heal(amount)`, `is_down()`,
   `revive(hp)`, `max_hp` / `current_hp`, `is_invulnerable()`,
-  `clear_invulnerability()` and `health_bar()`. Regen and the
+  `make_invulnerable(seconds)`, `clear_invulnerability()` and
+  `health_bar()`. Regen and the
   invulnerability window run inside. Signals: `health_changed(hp, max)`
   and `down_changed(is_down)` (the only "downed" signal).
 - **Attack:** `attack(target)`, `get_attack_damage()`,
@@ -455,8 +457,11 @@ not mid-gather), `can_eat()` (hurt, with a Berry Snack or two berries)
 and `can_bandage()` (a bandage, the companion in reach and
 `needs_bandage()`). The actions refuse exactly when the answer is no,
 and the HUD's torch, eat and bandage slots light from the same answers
-(they keep showing the stash's counts). When it is down, GameManager
-ends the run.
+(they keep showing the stash's counts). Down, it takes no input or
+commands, and crafting and build mode close and stay shut
+(`Party.is_player_down()`). `command_rescue(companion)` walks over to a
+downed companion; standing beside them without a command helps too, and
+holds auto-attack and auto-build back meanwhile.
 
 **The companion** (`Companion`, `companion_controller.gd`) adds the task
 AI (`set_task(Companion.Task.…)`, run from its `_role_step`; its Repair
@@ -464,8 +469,21 @@ task walks to waiting blueprints first, then to the most damaged
 building, and Hero works them; it checks for wood, and for a mob in
 reach, before it chooses a building, and guards the camp when the wood
 runs out mid-repair), its nav walker with the stuck
-watchdog and the quick sparkle hit. When it is down,
-it revives at dawn. Its sparkle hit lands at the contact frame too.
+watchdog and the quick sparkle hit. While the player's hero can be
+rescued, the rescue comes before its task, which it keeps
+(`_tick_rescue`); getting no closer for 2.5 s, it climbs over what is in
+the way. Its sparkle hit lands at the contact frame too.
+
+**Rescue** (`game/scripts/characters/rescue.gd`, one node Main adds to the
+camp) holds the rules of being down: who can still be rescued tonight
+(`can_rescue(hero)`), a rescue's `progress(hero)`, the countdown
+(`seconds_left()`), and the dawn that gets downed heroes up and gives the
+rescues back (on `dawn_started`, so before the autosave). It measures
+only that the other hero is beside them; each role walks its own hero
+there, asking `Rescue.target_of(self)` and `Rescue.helping(self)`. When
+no rescue can come it emits `lost(reason)`, and GameManager ends the run
+(`loss_hero`). The HUD's `RescuePlate` draws it. Nothing of it is saved:
+the autosave comes at dawn, when nobody is down and no rescue is used.
 
 **Party** (`game/scripts/characters/party.gd`, static) answers who is who
 in the running camp: `Party.player_hero()`, `Party.companion()`,

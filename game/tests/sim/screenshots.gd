@@ -327,6 +327,21 @@ func _ready() -> void:
 	player.global_position = spot
 	await get_tree().create_timer(3.0, true, false, true).timeout
 	_shot("07_night_later")
+	# The hero down: help on its way with the seconds left, then helping.
+	var rescue: Rescue = Rescue.find(get_tree())
+	(companion as Node3D).global_position = player.global_position + Vector3(-9, 0, 0)
+	player.call("clear_invulnerability")
+	player.call("take_damage", 9999)
+	await _settle(1.2)
+	_shot("07b_rescue_coming")
+	(companion as Node3D).global_position = player.global_position + Vector3(-1.3, 0, 0)
+	for i in 60:
+		if rescue.progress(player as Hero) > 0.4:
+			break
+		await _settle(0.05)
+	_shot("07b2_rescue_helping")
+	(player as Hero).revive((player as Hero).max_hp)
+	await _settle(2.0)
 	# Perk cards: the level-up picker over the night. A fixed deal.
 	PerkManager.rng.seed = 3
 	ProgressionManager.award_xp(player, ProgressionManager.get_xp_to_next_level(player), &"screenshot")

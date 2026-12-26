@@ -174,7 +174,7 @@ The two run lengths become chapters of one story.
 A defeat is a story beat, not an error. The end screen shows a line
 for the reason:
 - The fire went out: "The dark came in... but the moon will rise again."
-- The played hero was knocked out: "[Hero] was too tired to stand.
+- The played hero went down and no rescue could come: "[Hero] was too tired to stand.
   [Companion] needs you tomorrow."
 - The end screen's Again button is the "try again".
 
@@ -261,7 +261,8 @@ barks only for the first beast of a run).
 - Triggers: `low_hp`, `thief`, `thief_caught`, `thief_escaped` (a
   gremlin got home with its loot, 046), `first_beast`, `level_up`,
   `sunset`, `night_start`, `lantern_stage`, `companion_down`,
-  `companion_up`, `danger_behind` (the companion's "Behind you!"), and
+  `companion_up` (these two are for either hero: the other one calls out,
+  and back up they say so), `danger_behind` (the companion's "Behind you!"), and
   the Moon-Eater's `boss` (it rises) and `boss_lantern` (it reaches for
   the lantern).
   Dawn has no bark, because every dawn already has its story card.
@@ -272,7 +273,7 @@ barks only for the first beast of a run).
   and no placeholders (write one line per hero). `tools/check.sh` fails
   anything else.
 - No chatter: 6 s between barks, a cooldown per trigger, and nothing
-  while a story card or book is open. Hurt, knocked out, danger and
+  while a story card or book is open. Hurt, down, danger and
   level-up are urgent and skip the 6 s gap.
 
 ## Art plan

@@ -6,9 +6,9 @@ extends CharacterBody3D
 ## Everything Leo or Nela does whichever role they play.
 ## The two role scripts extend it and add only what differs:
 ## - the player's hero (`player_controller.gd`): input, pointer commands
-##   and the hit feel. Being down ends the run (GameManager listens).
+##   and the hit feel.
 ## - the companion (`Companion`): the task AI and the stuck watchdog.
-##   Being down lasts until dawn.
+## A downed hero waits for the other one or for dawn (Rescue has the rules).
 ##
 ## Outside code talks to a hero through this interface only: never read
 ## a role's private fields by name.
@@ -187,6 +187,11 @@ func health_bar() -> HealthBar3D:
 	return _hp_bar
 
 
+## Ignores hits for `seconds` from now (a rescue's grace).
+func make_invulnerable(seconds: float) -> void:
+	_invulnerable_remaining = maxf(_invulnerable_remaining, seconds)
+
+
 ## Ends the invulnerability window now (tests and scripted hits).
 func clear_invulnerability() -> void:
 	_invulnerable_remaining = 0.0
@@ -223,6 +228,14 @@ func revive(hp: int) -> void:
 	current_hp = clampi(hp, 1, max_hp)
 	_set_down(false)
 	health_changed.emit(current_hp, max_hp)
+
+
+## Beside a downed hero, helping them up: stands facing `fallen` and
+## works its hands (the gather clip). The Rescue counts the time.
+func _help_up(fallen: Hero, delta: float) -> void:
+	_visual.face(fallen.global_position - global_position, delta)
+	if not _visual.is_in_action():
+		_visual.play_action(&"gather", _gather_anim_speed())
 
 
 ## The shared frame calls this every physics frame: it runs the
@@ -513,7 +526,8 @@ func _on_progression_level_up(character: Node, level: int) -> void:
 		return
 	attack_damage += stats.attack_damage_per_level
 	max_hp += stats.max_health_per_level
-	current_hp = mini(max_hp, current_hp + stats.max_health_per_level)
+	if not _down:  # a downed hero stays at 0 HP
+		current_hp = mini(max_hp, current_hp + stats.max_health_per_level)
 	health_changed.emit(current_hp, max_hp)
 	leveled.emit(level)
 	_show_level_up(level, RunSession.is_restoring())

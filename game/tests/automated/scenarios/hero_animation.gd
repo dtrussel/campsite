@@ -112,7 +112,7 @@ func _check_face(hero: Hero, visual: CharacterVisual, label: String) -> void:
 ## For Leo and Nela, played and as the companion: the swing lands, or the
 ## pebble leaves the sling, at the contact frame and not on the attack's
 ## first frame. Then the wind-up rules in both roles; the player's hero
-## goes last, as going down ends its run.
+## goes last.
 func _run_contact_frame_scenario() -> void:
 	print("smoke: --- hero animation: contact frame ---")
 	for played in [&"leo", &"nela"]:
@@ -155,7 +155,7 @@ func _check_contact_frame(who: Hero) -> void:
 
 ## Being hit during the wind-up does not lose the hit; a melee target
 ## that left reach or died by the contact frame is missed quietly; going
-## down loses the hit (last: the player's hero going down ends the run).
+## down loses the hit (last).
 func _check_wind_up_rules(who: Hero) -> void:
 	var label: String = _label(who)
 	var visual: CharacterVisual = who.get_node("Visual") as CharacterVisual
@@ -286,8 +286,7 @@ func _run_fidget_scenario() -> void:
 	player.stop_commands()
 
 
-## Each kid as the companion (the player's hero going down ends the
-## run): going down plays the death clip through and holds its last
+## Each kid as the companion: going down plays the death clip through and holds its last
 ## frame; revived, as at dawn, the kid plays the getup from there and
 ## stands.
 func _run_down_scenario() -> void:
