@@ -134,8 +134,13 @@ func _is_up(node: Node) -> bool:
 	return not (node is Hero and (node as Hero).is_down())
 
 
+## Each speaker's line in turn. A reply is dropped once another bark has
+## spoken: it must not replace an urgent "Behind you!".
 func _speak_all(trigger: StringName, speakers: Array) -> void:
+	var spoken_at: float = _last_any
 	for i in speakers.size():
+		if _last_any != spoken_at:
+			return
 		var node: Node3D = speakers[i] as Node3D
 		if not is_instance_valid(node) or not node.is_inside_tree():
 			return
