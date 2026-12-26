@@ -82,6 +82,9 @@ func _ready() -> void:
 	_build_story_host(root)
 	_build_toast_stack(root)
 	_build_perk_host(root)
+	var rescue_plate: RescuePlate = RescuePlate.new()
+	_anchor(rescue_plate, Control.PRESET_CENTER_BOTTOM, Vector2(0, RescuePlate.PLACE_Y))
+	root.add_child(rescue_plate)
 
 	ResourceManager.resource_changed.connect(_on_resource_changed)
 	ResourceManager.caps_changed.connect(_refresh_tray)
@@ -673,14 +676,14 @@ func _process(_delta: float) -> void:
 func _refresh_slots() -> void:
 	if _player == null or not is_instance_valid(_player):
 		return
-	(_slots[&"attack"] as HudWidgets.AbilitySlot).set_state(true, "", _player.get_attack_cooldown_ratio())
+	(_slots[&"attack"] as HudWidgets.AbilitySlot).set_state(not _player.is_down(), "", _player.get_attack_cooldown_ratio())
 	(_slots[&"attack"] as HudWidgets.AbilitySlot).pips = _player.tool_tier
 	if _slots.has(&"signature_move"):
 		# While it cools down the slot counts the seconds.
 		var left: float = _player.get_signature_move_cooldown_ratio()
 		(_slots[&"signature_move"] as HudWidgets.AbilitySlot).set_state(_player.can_use_signature_move(),
 			_count_text(ceili(left * _player.signature_move().cooldown_seconds)), left)
-	(_slots[&"gather"] as HudWidgets.AbilitySlot).set_state(true)
+	(_slots[&"gather"] as HudWidgets.AbilitySlot).set_state(not _player.is_down())
 	# The torch, eat and bandage slots light when the player's hero says
 	# the action works now; they show the stash's counts.
 	var torches: int = ResourceManager.get_count(&"torch")

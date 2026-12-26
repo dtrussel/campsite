@@ -5,8 +5,9 @@ extends Hero
 ##
 ## Task-driven AI used by family / pet companions. Always present in
 ## the world; the player assigns tasks via hotkeys (see HUD hint).
-## Mobs can hurt companions (health lives in Hero); a downed companion
-## stays down until the next dawn, then gets back up at full health.
+## Mobs can hurt companions (health lives in Hero). When the player's hero
+## is down, the companion leaves its task to help them up (Rescue), then
+## goes back to it.
 ##
 ## The companion is a hero too (Nela, or Leo when the
 ## player plays Nela). Body, stats, speed, reach and fighting style come
@@ -47,12 +48,21 @@ const NAV_RETARGET_DISTANCE: float = 0.5
 const STUCK_PROGRESS_RATIO: float = 0.25
 const STUCK_REPATH_SECONDS: float = 1.0
 const STUCK_SNAP_SECONDS: float = 3.0
+## Getting no closer to a downed hero for this long, the companion climbs
+## over whatever is between them.
+const RESCUE_STALL_SECONDS: float = 2.5
+## A climb goes at least this far (a fence, with room on both sides).
+const CLIMB_DISTANCE: float = 1.5
 
 var _agent: NavigationAgent3D = null
 var _nav_goal: Vector3 = Vector3.INF
 var _stuck_seconds: float = 0.0
 var _detour_point: Vector3 = Vector3.ZERO
 var _detour_remaining: float = 0.0
+## On the way to a downed hero: the closest it has been to them (m), and
+## how long it has got no closer (s). Fenced off from them, it climbs over.
+var _rescue_closest: float = INF
+var _rescue_stalled: float = 0.0
 ## How often the watchdog had to hop the companion free (for tests).
 var unstuck_count: int = 0
 
@@ -93,7 +103,6 @@ func _ready() -> void:
 		move_speed = hero.companion_move_speed
 	_read_attack_tuning()
 	_setup_progress()
-	TimeManager.dawn_started.connect(_on_dawn_started)
 	_attach_health_bar(2.2, 1.1)
 
 
@@ -111,13 +120,6 @@ func _on_down_changed(down: bool) -> void:
 		_chosen_repair = null
 		PlaytestLog.write("companion_knocked_out day=%d" % TimeManager.day_number)
 	_update_task_label()
-
-
-## A downed companion gets back up at dawn, at full health.
-func _on_dawn_started(_day_number: int) -> void:
-	if is_down():
-		revive(max_hp)
-		Fx.burst(&"heal", global_position)
 
 
 ## The task the companion is on now (a Task).
@@ -182,6 +184,11 @@ func _role_step(delta: float) -> void:
 		_refresh_world_refs()
 	_try_signature_move()
 
+	var fallen: Hero = Rescue.target_of(self)
+	if fallen != null:
+		_tick_rescue(fallen, delta)
+		return
+	_rescue_closest = INF
 	match current_task:
 		Task.IDLE:
 			_tick_idle()
@@ -195,14 +202,57 @@ func _role_step(delta: float) -> void:
 			_tick_repair(delta)
 
 
-## On any task: the companion's own signature move, where it hits the
-## most mobs, when that is enough of them.
+## The companion's own signature move, where it hits the most mobs, when
+## that is enough of them: on any task, and while going to the player's
+## hero and helping them up (it does not stop the rescue).
 func _try_signature_move() -> void:
 	if not can_use_signature_move():
 		return
 	var aim: Mob = _signature_move.best_aim()
 	if aim != null and _signature_move.mobs_in_area(_signature_move.center_for(aim.global_position)).size() >= signature_move_mobs:
 		use_signature_move(aim.global_position)
+
+
+## The player's hero is down: drop everything, run over and help them up.
+## The task itself is kept, and goes on once they are up.
+func _tick_rescue(fallen: Hero, delta: float) -> void:
+	cancel_gather()
+	_chosen_repair = null
+	if Rescue.helping(self) != null:
+		_stop()
+		_help_up(fallen, delta)
+		return
+	_walk_to(fallen.global_position)
+	var away: float = _flat_distance(fallen.global_position)
+	if away < _rescue_closest - 0.25:
+		_rescue_closest = away
+		_rescue_stalled = 0.0
+		return
+	_rescue_stalled += delta
+	if _rescue_stalled >= RESCUE_STALL_SECONDS:
+		_climb_toward(fallen.global_position)
+		_rescue_closest = INF
+		_rescue_stalled = 0.0
+
+
+## Hops over what is in the way (a closed ring of fences has no path
+## through it): to the first open ground at least CLIMB_DISTANCE nearer
+## to `goal`, or right beside it.
+func _climb_toward(goal: Vector3) -> void:
+	var from: Vector3 = global_position
+	var away: float = _flat_distance(goal)
+	var landing: Vector3 = Vector3(goal.x, from.y, goal.z) - _flat_direction(goal) * 0.6
+	var step: float = CLIMB_DISTANCE
+	while step < away:
+		var spot: Vector3 = NavSteer.closest_point(_agent, from + _flat_direction(goal) * step)
+		if Vector2(goal.x - spot.x, goal.z - spot.z).length() <= away - CLIMB_DISTANCE:
+			landing = spot
+			break
+		step += 0.5
+	global_position = landing
+	Fx.burst(&"step_dust", global_position)
+	_nav_goal = Vector3.INF
+	unstuck_count += 1
 
 
 func _tick_idle() -> void:

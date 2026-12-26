@@ -5,9 +5,9 @@ The words this project uses for its own concepts. Use them in code, tickets and 
 ## Heroes
 
 - **Hero:** Leo or Nela. A hero takes hits, heals, attacks, gathers and levels up the same way whichever role it plays. The shared Hero module holds that behaviour. *Avoid:* "player" when you mean either hero.
-- **Role:** how a hero is being played, either **the player's hero** (driven by input and pointer commands) or **the companion** (driven by its task AI). Each role adds only what differs: the player's hero takes the player's commands, and the companion revives at dawn if nobody rescued it.
+- **Role:** how a hero is being played, either **the player's hero** (driven by input and pointer commands) or **the companion** (driven by its task AI). Each role adds only what differs: the player's hero takes the player's commands, and the companion does its task.
 - **Party:** the two heroes of a run, and who plays which role. Ask the party for "the player's hero", "the companion" or "the other hero" instead of looking heroes up by group name.
-- **Down:** a hero at 0 HP, waiting for a rescue. Being down does not by itself end the run; it ends when no rescue can come (both heroes down, the rescue already used that night, or the time ran out). *Avoid:* "knocked out" in new code.
+- **Down:** a hero at 0 HP, waiting for a rescue. Being down does not by itself end the run; it ends when the player's hero is down and no rescue can come (both heroes down, the rescue already used that night, or the time ran out). Dawn gets a downed hero up. *Avoid:* "knocked out" in new code.
 - **Rescue:** one hero getting the other back up by staying beside them, free, once per night for each hero. *Not* a bandage, which is a crafted item that revives the companion at once.
 - **Signature tool:** a hero's crafted tool (Leo's stick, Nela's sling).
 - **Signature move:** a hero's one strong, aimed move on a cooldown (Leo's Big Whirl, Nela's Star Shot). The player always chooses when to use it; the companion uses its own by itself. *Not* the signature tool, which is crafted.

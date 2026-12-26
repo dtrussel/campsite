@@ -228,7 +228,8 @@ the team will revisit.
 - **OQ-COMP-DEATH.** Can companions be defeated, injured, scared, or only
   temporarily disabled?
   *Working assumption: companions are knocked out (not killed) and recover
-  by day. Reduces emotional weight in a kid-fronted game.*
+  by day. Reduces emotional weight in a kid-fronted game. Since fun
+  nights, either hero can be helped up by the other once a night.*
 - **OQ-BASE-DEATH.** Is the camp destroyed immediately on base health
   reaching zero, or does the player get recovery chances?
   *Working assumption: a grace period: when the core hits zero, a short
