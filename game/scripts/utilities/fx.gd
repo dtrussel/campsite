@@ -161,39 +161,6 @@ static func icon(name: String) -> Texture2D:
 	return load(path) as Texture2D if ResourceLoader.exists(path) else null
 
 
-## Creates an overhead HP label as a child of `owner_node`.
-static func make_hp_label(owner_node: Node3D, height: float) -> Label3D:
-	var label: Label3D = Label3D.new()
-	label.name = "HPLabel"
-	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	label.no_depth_test = true
-	label.font_size = 48
-	label.pixel_size = 0.009
-	label.outline_size = 12
-	label.outline_modulate = Color(0, 0, 0, 1)
-	label.position = Vector3(0, height, 0)
-	owner_node.add_child(label)
-	return label
-
-
-## Renders current / max as a compact bar, e.g. "||||||....  30/50".
-static func hp_bar_text(current: int, maximum: int, segments: int = 10) -> String:
-	if maximum <= 0:
-		return ""
-	var filled: int = int(ceil(float(current) / float(maximum) * segments))
-	filled = clampi(filled, 0, segments)
-	return "%s%s %d/%d" % ["|".repeat(filled), ".".repeat(segments - filled), current, maximum]
-
-
-static func hp_color(current: int, maximum: int) -> Color:
-	var ratio: float = 0.0 if maximum <= 0 else float(current) / float(maximum)
-	if ratio > 0.6:
-		return Color(0.55, 1.0, 0.55)
-	if ratio > 0.3:
-		return Color(1.0, 0.85, 0.35)
-	return Color(1.0, 0.4, 0.35)
-
-
 static func _get_flash_material(color: Color) -> StandardMaterial3D:
 	if not _flash_materials.has(color):
 		var material: StandardMaterial3D = StandardMaterial3D.new()

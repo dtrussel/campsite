@@ -19,27 +19,20 @@ func _init(file_path: String, old_story: String) -> void:
 
 ## Whether the profile was ever written here (else it is new).
 func exists() -> bool:
-	return FileAccess.file_exists(path)
+	return SafeFile.exists(path)
 
 
 ## The text kept, or "" when there is none.
 func read() -> String:
-	var file: FileAccess = FileAccess.open(path, FileAccess.READ) if exists() else null
-	return file.get_as_text() if file != null else ""
+	return SafeFile.read(path)
 
 
 func write(text: String) -> void:
-	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
-	if file == null:
-		push_warning("Profile: cannot write %s" % path)
-		return
-	file.store_string(text)
-	file.close()
+	SafeFile.write(path, text)
 
 
 func remove() -> void:
-	if exists():
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	SafeFile.remove(path)
 
 
 ## Where it is, for the playtest log.

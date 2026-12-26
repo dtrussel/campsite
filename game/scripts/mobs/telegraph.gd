@@ -71,13 +71,8 @@ func _ready() -> void:
 	tween.tween_callback(queue_free)
 
 
-## Whether a point is inside the warned area.
-func covers(point: Vector3) -> bool:
-	return Telegraph.in_area(global_position, rotation.y, radius, arc_degrees, point)
-
-
-## The same test without a node: within `area_radius` of `center`, and
-## inside the slice of `arc` degrees facing `yaw`.
+## Whether `point` is in a warned area: within `area_radius` of `center`,
+## and inside the slice of `arc` degrees facing `yaw`.
 static func in_area(center: Vector3, yaw: float, area_radius: float, arc: float, point: Vector3) -> bool:
 	var offset: Vector3 = point - center
 	offset.y = 0.0

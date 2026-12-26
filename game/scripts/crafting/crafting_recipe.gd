@@ -38,15 +38,6 @@ const STATION_TABLE: StringName = &"table"
 @export var sort_order: int = 100
 
 
-func input_summary() -> String:
-	var parts: PackedStringArray = PackedStringArray()
-	for key in inputs.keys():
-		var def: ResourceDefinition = ResourceManager.get_definition(StringName(key))
-		var label: String = def.display_name if def != null else String(key).capitalize()
-		parts.append("%d %s" % [int(inputs[key]), label])
-	return ", ".join(parts)
-
-
 ## The picture for the recipe's result: the output item's icon, or
 ## `icon_name` for effect recipes.
 func result_icon() -> Texture2D:

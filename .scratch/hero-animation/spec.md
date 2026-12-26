@@ -1,6 +1,6 @@
 # Hero animation
 
-Status: ready-for-agent
+Status: ready-for-human
 
 From a `/grill-with-docs` session on 2026-10-25. The user asked to improve the game's graphics, especially the main characters' animation, following current best practice. The session narrowed that to the two heroes' animation; any other graphics work becomes its own feature.
 

@@ -28,36 +28,12 @@ const COLOR_MUTED: Color = Color(0.7, 0.62, 0.5)
 const COLOR_GOLD: Color = COLOR_BRASS
 const COLOR_GOLD_DARK: Color = COLOR_BRASS_DARK
 const COLOR_GOLD_LIGHT: Color = Color(1.0, 0.9, 0.68)
-const COLOR_NAVY: Color = COLOR_WOOD
-const COLOR_NAVY_LIGHT: Color = COLOR_WOOD_LIGHT
-const COLOR_TEAL: Color = COLOR_LEAF
-const COLOR_ACCENT: Color = COLOR_GOLD
-const COLOR_PANEL: Color = COLOR_NAVY
 
 const _ART_DIR: String = "res://assets/ui/hud/"
 ## 9-slice margins (px of the source texture) per piece.
 const _ART_MARGINS: Dictionary = {
 	"plate": 18, "slot": 12, "canvas": 12, "button": 16, "button_hover": 16, "button_pressed": 16,
 }
-
-const GOAL_TEXT: String = "Survive 3 nights. Keep the campfire burning!"
-
-## [keys, action] rows shared by the title screen and the in-game overlay.
-const CONTROLS: Array = [
-	["Right click", "Move / attack an imp / gather / use the campfire"],
-	["Left click", "Attack or use what you click (never moves)"],
-	["Mouse wheel", "Zoom"],
-	["Space", "Attack the nearest imp"],
-	["E", "Gather the nearest resource"],
-	["Q", "Plant a crafted torch"],
-	["R", "Eat 2 berries to heal"],
-	["C", "Crafting (near the campfire)"],
-	["B, then 1 / 2", "Build: Wooden Fence / Watch Post  (R rotate, LMB place, RMB cancel)"],
-	["F / G / T / Y", "{companion}: Follow / Guard camp / Gather / Idle"],
-	["N", "Call the night early (daytime only)"],
-	["W A S D", "Walk directly (optional)"],
-	["H  /  Esc", "Help  /  Pause"],
-]
 
 static var _theme: Theme = null
 static var _art: Dictionary = {}
@@ -345,19 +321,6 @@ static func goal_picture(nights: int = 3) -> HBoxContainer:
 	for i in range(nights):
 		row.add_child(HudWidgets.Glyph.new("moon", Color(1.0, 0.92, 0.55), 48 if nights <= 4 else 34))
 	return row
-
-
-static func controls_grid() -> GridContainer:
-	var grid: GridContainer = GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 24)
-	grid.add_theme_constant_override("v_separation", 5)
-	for row in CONTROLS:
-		var keys: Label = label(row[0], 16, COLOR_GOLD)
-		keys.add_theme_font_override("font", Fx.bold_font())
-		grid.add_child(keys)
-		grid.add_child(label(party_text(row[1]), 16))
-	return grid
 
 
 ## Fills "{hero}" and "{companion}" with the party's names.

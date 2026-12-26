@@ -17,7 +17,6 @@ extends Node
 const RIM_SHADER: Shader = preload("res://shaders/hover_rim.gdshader")
 const PICK_MASK: int = 1 | 2 | 4 | 8
 const MOB_PICK_RADIUS: float = 1.0
-const NODE_PICK_RADIUS: float = 0.9
 
 enum Hover { NONE, GROUND, MOB, RESOURCE, CAMPFIRE, REPAIR }
 
