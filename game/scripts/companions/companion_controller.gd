@@ -24,6 +24,8 @@ enum Task { IDLE, FOLLOW_PLAYER, GUARD_BASE, GATHER_NEAREST, REPAIR }
 @export var follow_distance: float = 2.5
 @export var guard_radius: float = 3.5
 @export var detection_radius: float = 6.0
+## The companion uses their signature move once it would hit this many mobs.
+@export var signature_move_mobs: int = 2
 
 var current_task: int = Task.IDLE
 
@@ -178,6 +180,7 @@ func _role_step(delta: float) -> void:
 		return
 	if _player == null or _base_core == null:
 		_refresh_world_refs()
+	_try_signature_move()
 
 	match current_task:
 		Task.IDLE:
@@ -190,6 +193,16 @@ func _role_step(delta: float) -> void:
 			_tick_gather_nearest()
 		Task.REPAIR:
 			_tick_repair(delta)
+
+
+## On any task: the companion's own signature move, where it hits the
+## most mobs, when that is enough of them.
+func _try_signature_move() -> void:
+	if not can_use_signature_move():
+		return
+	var aim: Mob = _signature_move.best_aim()
+	if aim != null and _signature_move.mobs_in_area(_signature_move.center_for(aim.global_position)).size() >= signature_move_mobs:
+		use_signature_move(aim.global_position)
 
 
 func _tick_idle() -> void:

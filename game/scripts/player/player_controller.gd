@@ -398,11 +398,11 @@ func _on_interactor_exited(node: ResourceNode) -> void:
 		cancel_gather()
 
 
-## Space: the signature move. The hero goes back to a gather it broke
-## off, as after an auto-attack.
+## Space: the signature move, aimed where the mouse points. The hero
+## goes back to a gather it broke off, as after an auto-attack.
 func _try_signature_move() -> void:
 	var interrupted: ResourceNode = gather_target()
-	if use_signature_move() and interrupted != null:
+	if use_signature_move(PointerCommands.ground_under_mouse(get_viewport())) and interrupted != null:
 		_resume_node = interrupted
 
 

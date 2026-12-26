@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="HeroDefinition" load_steps=19 format=3 uid="uid://b0campsiteheronela"]
+[gd_resource type="Resource" script_class="HeroDefinition" load_steps=21 format=3 uid="uid://b0campsiteheronela"]
 
 [ext_resource type="Script" path="res://scripts/characters/hero_definition.gd" id="1_def"]
 [ext_resource type="Texture2D" path="res://assets/icons/portrait_nela.png" id="2_portrait"]
@@ -8,6 +8,23 @@
 [ext_resource type="Script" path="res://scripts/characters/tool_tier.gd" id="5_tier"]
 [ext_resource type="Script" path="res://scripts/characters/spring_chain.gd" id="6_spring"]
 [ext_resource type="Resource" path="res://assets/custom/nela_face.tres" id="7_face"]
+[ext_resource type="Script" path="res://scripts/characters/signature_move.gd" id="8_move"]
+
+[sub_resource type="Resource" id="star_shot"]
+script = ExtResource("8_move")
+id = &"star_shot"
+label = "Star Shot"
+description = "Nela slings a big pebble to where you point. It bursts, and hurts and slows every monster there."
+icon = "stone"
+cooldown_seconds = 8.0
+damage_factor = 1.5
+radius = 2.2
+knockback = 1.0
+thrown = true
+slow_factor = 0.5
+slow_seconds = 2.5
+seconds = 0.45
+spin_turns = 0
 
 [sub_resource type="Resource" id="tier_1"]
 script = ExtResource("5_tier")
@@ -157,6 +174,7 @@ attack_cooldown = 0.75
 companion_attack_cooldown = 0.75
 ranged = true
 signature_tiers = Array[ExtResource("5_tier")]([SubResource("tier_1"), SubResource("tier_2"), SubResource("tier_3")])
+signature_move = SubResource("star_shot")
 rating_health = 2
 rating_power = 2
 rating_reach = 3

@@ -39,8 +39,12 @@ CONTROLS (like League of Legends)
                          use the campfire / repair a damaged building
   Left click ........... attack or use what you click
   Mouse wheel .......... zoom
-  Space ................ Leo's Big Whirl: hits and knocks back every
-                         monster around him, then needs 8 seconds
+  Space ................ your hero's big move, then it needs 8 seconds.
+                         Leo's Big Whirl hits and knocks back every
+                         monster around him. Nela's Star Shot bursts
+                         where the mouse points, and hurts and slows
+                         the monsters there. Your sibling uses theirs
+                         on their own
   E .................... gather the nearest resource
   Q .................... plant a torch
   R .................... eat 2 berries to heal
