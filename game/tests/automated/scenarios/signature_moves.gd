@@ -108,7 +108,10 @@ func _run_gather_scenario() -> void:
 	leo.global_position = tree.global_position + Vector3(1.2, 0, 0)
 	leo.start_gather(tree)
 	_press_space()
-	_check(await _wait_until(func() -> bool: return leo.is_using_signature_move(), 1.0) and not leo.is_gathering(),
+	# Looked at as the key lands: at the smoke test's speed one long frame
+	# can hold the whole move.
+	Input.flush_buffered_events()
+	_check(leo.is_using_signature_move() and not leo.is_gathering(),
 		"Space breaks off a gather for the move")
 	_check(await _wait_until(func() -> bool: return leo.is_gathering() and leo.gather_target() == tree, 3.0),
 		"and Leo goes back to the gather after it")

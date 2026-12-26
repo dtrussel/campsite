@@ -24,4 +24,4 @@ Blocked by: 01
   - **Story and voice:** the loss line ("[Hero] was too tired to stand. [Companion] needs you tomorrow.") fits all three ways of losing. The `companion_down` and `companion_up` barks now also play when it is the player's hero who goes down or gets up. No new recordings.
   - **Left for 08:** the help screen, loading tips and playtest README.
   - **With ticket 03 merged:** Space does nothing while down and spends no cooldown, and the attack, gather and move slots go dark. The player can use the move while helping the companion up; it does not stop the rescue.
-  - **Smoke races fixed on the way:** in `barks.gd` a live imp could bite Nela before her warning. `signature_moves.gd` no longer cuts Leo's `down_changed`, as going down alone does not end the run.
+  - **Smoke races fixed on the way:** in `barks.gd` a live imp could bite Nela before her warning. `signature_moves.gd` no longer cuts Leo's `down_changed`, as going down alone does not end the run. `hero_animation.gd` tries a hit again when one long frame swallows the whole hit-stop.
