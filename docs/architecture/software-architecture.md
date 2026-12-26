@@ -807,6 +807,11 @@ deferred call happening to come last.
   half-loaded;
 - `delete_save`.
 
+`SaveManager` and `ProfileFileStore` read, write and remove their files
+through `SafeFile` (`game/scripts/utilities/safe_file.gd`): a write goes
+to `<path>.new`, which replaces the file only once it is complete, so a
+crash or a full disk mid-write keeps the old save and profile.
+
 The version changes only when an old save can no longer be read the old
 way. Keys added since version 2 are optional, so older saves still load.
 `game/tests/fixtures/save_v2_day1.json`, a save from before the run

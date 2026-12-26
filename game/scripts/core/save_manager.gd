@@ -40,20 +40,16 @@ func has_save() -> bool:
 
 ## The parsed save, or {} when there is none or it cannot be used.
 func load_save() -> Dictionary:
-	if not FileAccess.file_exists(_save_path):
+	if not SafeFile.exists(_save_path):
 		return {}
-	var file: FileAccess = FileAccess.open(_save_path, FileAccess.READ)
-	if file == null:
-		return {}
-	var data: Dictionary = parse(file.get_as_text())
+	var data: Dictionary = parse(SafeFile.read(_save_path))
 	if data.is_empty():
 		PlaytestLog.write("save_ignored path=%s" % _save_path)
 	return data
 
 
 func delete_save() -> void:
-	if FileAccess.file_exists(_save_path):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(_save_path))
+	SafeFile.remove(_save_path)
 
 
 ## JSON text for a snapshot (stamps the version).
@@ -83,12 +79,8 @@ static func parse(text: String) -> Dictionary:
 func write(snapshot: Dictionary) -> bool:
 	if snapshot.is_empty():
 		return false
-	var file: FileAccess = FileAccess.open(_save_path, FileAccess.WRITE)
-	if file == null:
-		push_warning("SaveManager: cannot write %s" % _save_path)
+	if not SafeFile.write(_save_path, serialize(snapshot)):
 		return false
-	file.store_string(serialize(snapshot))
-	file.close()
 	var day: int = int(snapshot.get("day", 0))
 	PlaytestLog.write("autosaved day=%d" % day)
 	saved.emit(day)
