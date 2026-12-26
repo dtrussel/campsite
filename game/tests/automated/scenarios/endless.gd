@@ -56,7 +56,7 @@ func _run_endless_scenario() -> void:
 	# Watch what the spawner sends: the Moon-Eater would come first.
 	var spawned: Array = []
 	spawner.mob_spawned.connect(func(_mob: Node3D, definition: MobDefinition) -> void: spawned.append(definition))
-	await _wait(spawner.initial_delay_seconds + 1.0)
+	await _wait_until(func() -> bool: return not spawned.is_empty(), spawner.first_push_seconds + 3.0)
 	_check(TimeManager.day_number == 8 and not spawned.is_empty() and not spawned.any(func(d: MobDefinition) -> bool: return d.is_boss),
 		"night 8 comes, and no Moon-Eater rises (%d mobs so far)" % spawned.size())
 	TimeManager.skip_phase()  # dawn 8

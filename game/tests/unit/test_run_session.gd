@@ -38,13 +38,14 @@ func test_continue_takes_the_seeds_from_the_given_config() -> void:
 	var seeds: RunConfig = RunConfig.for_endless()
 	seeds.perk_seed = 11
 	seeds.loot_seed = 12
+	seeds.wave_seed = 14
 	seeds.chest_seed = 13
 	seeds.perk_auto_pick_seconds = 0.0
 	var data: Dictionary = {"version": SaveManager.VERSION, "day": 1, "nights_to_win": 3.0}
 	RunSession.continue_from(data, seeds, false)
 	var run: RunConfig = RunSession.config
 	check(run.chapter == 1 and not run.endless, "the shape comes from the save, not the given config")
-	check(run.perk_seed == 11 and run.loot_seed == 12 and run.chest_seed == 13,
+	check(run.perk_seed == 11 and run.loot_seed == 12 and run.wave_seed == 14 and run.chest_seed == 13,
 		"the seeds come from the given config")
 	check_eq(run.perk_auto_pick_seconds, 0.0, "the auto-pick time comes from the given config")
 

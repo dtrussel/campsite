@@ -201,8 +201,6 @@ mob_definition = ExtResource("10_mobdef")
 heavy_definition = ExtResource("23_bramble")
 boss_definition = ExtResource("28_boss")
 sneak_definition = ExtResource("24_gremlin")
-spawn_interval_seconds = 2.5
-initial_delay_seconds = 2.0
 
 [node name="SpawnPointN" type="Marker3D" parent="MobSpawner"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -16)

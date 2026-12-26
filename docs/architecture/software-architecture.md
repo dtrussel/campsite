@@ -108,7 +108,7 @@ autoloads: they read and write the profile through its verbs.
 ### Announcements and the display seam
 
 An **Announcement** (see `GLOSSARY.md`) is a banner, a story card, a
-toast or the boss bar. `Announcements`
+toast, the boss bar or a push warning. `Announcements`
 (`game/scripts/core/announcements.gd`) listens to the run's events and
 hands each announcement to one registered **display**; it never draws.
 The HUD calls `Announcements.register_display(self)` when it enters the
@@ -118,14 +118,15 @@ and open when a display registers.
 
 A display is any object with `show_banner(text, color, subtitle)`,
 `show_story(beat, hint, on_dismissed)`, `show_toast(text, icon, color)`,
-`show_boss_bar(boss)`, `hide_boss_bar()` and
+`show_boss_bar(boss)`, `hide_boss_bar()`,
+`show_push_warning(points, seconds)`, `hide_push_warning()` and
 `pick_perk(cards, auto_pick_seconds, on_picked)`. `show_story` calls
 `on_dismissed` once the player has closed the card, and `pick_perk`
 calls `on_picked` with the chosen perk (or the auto-pick). The perk pick is a
 request, not an announcement: it answers with the chosen perk. A
 display may also have `close_perk_pick()`, which closes an open pick
 without a card. Two adapters satisfy it: the HUD (`show_banner`,
-`show_story`, `show_toast`, `show_boss_bar`, `hide_boss_bar` and the
+`show_story`, `show_toast`, the boss bar, the push warning and the
 perk pick), and `AnnouncementRecorder`
 (`game/tests/automated/announcement_recorder.gd`, preloaded as
 `AnnouncementRecorder` by `smoke_scenario.gd`; tests only, so not
@@ -146,6 +147,11 @@ lives in `Announcements`, and the display applies none of them:
   replaced (during a perk pick) is introduced again; a plain first sighting (an imp)
   waits `FIRST_SIGHTING_DELAY` (2.5 s) so the "Night" banner reads
   first, and is dropped if the run has ended by then.
+- **Pushes:** when a `MobSpawner` warns of a push (`push_warned`), it
+  hands the points its mobs will come from and the seconds left
+  (`show_push_warning`), even under a perk pick, since later would be too
+  late. Dawn and the end of the run take a warning down
+  (`hide_push_warning`).
 - **The boss:** its rise shows the boss bar (`show_boss_bar(boss)`) with
   its banner, its reach for the lantern has its own banner, and its
   calming hides the bar with another.
@@ -195,7 +201,9 @@ ribbon (dropped below the boss bar while that is up, and hidden under
 an open perk picker), the story card down the left edge (replacing one
 still fading out, reporting the dismissal, and closing it when the run
 ends), the toasts down the right edge, the boss bar following the
-boss's health and lantern reach, and the `PerkPicker`. It holds no rule
+boss's health and lantern reach, the push warning (`PushWarning`: a badge
+at the screen's edge toward each side and a `PushMark` there in the
+world, with the `push_warning` sound), and the `PerkPicker`. It holds no rule
 about what is worth showing, and no module looks it up to announce:
 they go through `Announcements`.
 
@@ -275,7 +283,9 @@ game/scripts/player/pointer_commands.gd
 game/scripts/companions/companion_controller.gd  # the companion role (Companion, extends Hero)
 
 game/scripts/mobs/mob_controller.gd
-game/scripts/mobs/mob_spawner.gd
+game/scripts/mobs/mob_spawner.gd               # plans a night's pushes, then plays them
+game/scripts/mobs/wave_push.gd                 # WavePush: one push's mobs, sides and latest start
+game/scripts/mobs/push_mark.gd                 # a push's side, marked in the world
 game/scripts/mobs/boss_controller.gd           # the Moon-Eater (038), extends Mob
 game/scripts/mobs/moon_eater_visual.gd         # its model (assets/custom/moon_eater.glb) and tween clips
 game/scripts/mobs/telegraph.gd                 # ground warnings for big blows
@@ -617,7 +627,9 @@ Initial signal vocabulary (declared on the relevant autoload or scene):
 | `base_damaged`           | `BaseCore`           | `(new_hp: int)`                   |
 | `building_placed`        | `BuildManager`       | `(building_node: Node3D)` (a blueprint since 044) |
 | `building_completed`     | `BuildManager`       | `(building_node: Node3D)`         |
-| `mob_spawned`            | `MobSpawner`         | `(mob_node: Node3D)`              |
+| `wave_started`           | `MobSpawner`         | `(night_number: int, mob_count: int)` |
+| `push_warned`            | `MobSpawner`         | `(points: Array[Vector3], seconds: float)` |
+| `mob_spawned`            | `MobSpawner`         | `(mob: Node3D, definition: MobDefinition)` |
 | `mob_defeated`           | `MobController`      | `(mob_node: Node3D)`              |
 | `xp_gained`              | `ProgressionManager` | `(character: Node, amount: int)`  |
 | `level_up`               | `ProgressionManager` | `(character: Node, new_level: int)`|
@@ -768,8 +780,8 @@ a run's lifecycle:
 A `RunConfig` (`game/scripts/core/run_config.gd`, a `RefCounted`) is
 what a run starts from: the hero and companion (`set_party`, `hero()`,
 `companion()`), the chapter and the endless flag, the nights to win, the
-seeds of the perk deal, the loot rolls and the day chest (`perk_seed`,
-`loot_seed`, `chest_seed`), the starting perk and the perk auto-pick
+seeds of the perk deal, the loot rolls, the pushes' sides and the day
+chest (`perk_seed`, `loot_seed`, `wave_seed`, `chest_seed`), the starting perk and the perk auto-pick
 time.
 
 - **Builders:** `RunConfig.for_chapter(n)` (nights to win from
@@ -791,7 +803,8 @@ time.
   infers the chapter from the run length when `"chapter"` is missing).
   The seeds are not saved.
 
-A test that passes the same config replays the same deals and drops.
+A test that passes the same config replays the same deals, drops and
+push sides.
 `RunOutcome` (`game/scripts/core/run_outcome.gd`) is how a run ended, as
 the profile hears it: the config, whether it was won, the night it ended
 on and a copy of the run's stats (see "Profile").

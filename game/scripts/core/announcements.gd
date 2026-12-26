@@ -20,6 +20,11 @@ func _ready() -> void:
 		_banner("Night %d!" % day_number, COLOR_NIGHT))
 	TimeManager.dawn_started.connect(func(_day_number: int) -> void:
 		_banner("Good morning!", COLOR_DAWN))
+	# Nothing comes after dawn or the end of the run.
+	TimeManager.dawn_started.connect(func(_day_number: int) -> void:
+		_to_display(&"hide_push_warning", []))
+	GameManager.run_ended.connect(func(_won: bool, _reason: String) -> void:
+		_to_display(&"hide_push_warning", []))
 	_hook_progress()
 	_connect_story_cards()
 	# The spawners, the lantern and the heroes come and go with the camp.
@@ -339,6 +344,7 @@ func _on_node_added(node: Node) -> void:
 		var spawned: Signal = (node as MobSpawner).mob_spawned
 		if not spawned.is_connected(_on_mob_spawned):
 			spawned.connect(_on_mob_spawned)
+			(node as MobSpawner).push_warned.connect(_on_push_warned)
 	elif node is MoonLantern:
 		var stage: Signal = (node as MoonLantern).stage_changed
 		if not stage.is_connected(_on_lantern_stage):
@@ -386,6 +392,12 @@ func _boss_rises(boss: BossController, definition: MobDefinition, about: String,
 	boss.calmed.connect(func(_b: Node3D) -> void:
 		_to_display(&"hide_boss_bar", [])
 		_banner("It let the moon go!", _moon_color()))
+
+
+## A push is coming from `points` in `seconds`: marked at once, even
+## under a perk pick (held back, it would come too late to help).
+func _on_push_warned(points: Array[Vector3], seconds: float) -> void:
+	_to_display(&"show_push_warning", [points, seconds])
 
 
 func _moon_color() -> Color:
