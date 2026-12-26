@@ -3,7 +3,7 @@ extends RefCounted
 ## The smoke tests' Announcements display: records what it is handed, in order.
 
 ## Everything handed, in order: dictionaries with a "kind" (&"banner",
-## &"story", &"toast", &"boss_bar", &"perk_pick") and that kind's fields.
+## &"story", &"toast", &"boss_bar", &"push_warning", &"perk_pick") and that kind's fields.
 var handed: Array[Dictionary] = []
 
 ## Keeps a perk pick open until answer_perk_pick() instead of answering
@@ -34,6 +34,14 @@ func show_boss_bar(boss: BossController) -> void:
 
 func hide_boss_bar() -> void:
 	handed.append({"kind": &"boss_bar", "boss": null, "shown": false})
+
+
+func show_push_warning(points: Array[Vector3], seconds: float) -> void:
+	handed.append({"kind": &"push_warning", "points": points, "seconds": seconds, "shown": true})
+
+
+func hide_push_warning() -> void:
+	handed.append({"kind": &"push_warning", "points": [], "seconds": 0.0, "shown": false})
 
 
 func pick_perk(cards: Array[PerkDefinition], _auto_pick_seconds: float, on_picked: Callable) -> void:

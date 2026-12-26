@@ -10,7 +10,7 @@ extends Node
 ##
 ##   hero=leo|nela  who is played (default leo; the other is the sibling)
 ##   prepared       a modestly prepared camp (below); else nothing is built
-##   seed=N         fixes everything random: spawn sides, loot, perks (1)
+##   seed=N         fixes everything random: the pushes' sides, loot, perks (1)
 ##   chapter=1|2    the chapter's rules and length (1)
 ##   nights=N       another run length
 ##   start=N        the first night played (1). Heroes start it at level 1
@@ -138,6 +138,7 @@ func _run_config(seed_number: int) -> RunConfig:
 	config.set_party(StringName(_options.get("hero", "leo")))
 	config.perk_seed = seed_number
 	config.loot_seed = seed_number
+	config.wave_seed = seed_number
 	config.chest_seed = seed_number
 	config.day_chest_day = 0
 	# Level-ups take the first perk card at once; the picker never opens.
