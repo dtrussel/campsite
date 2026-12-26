@@ -332,8 +332,8 @@ func _build_hero_bar(root: Control) -> void:
 	slots.add_theme_constant_override("separation", 6)
 	column.add_child(slots)
 	var definitions: Array = [
-		[&"attack", "slingshot" if hero.ranged else "axe", "SP",
-			"Shoot (Space, or click an imp)" if hero.ranged else "Attack (Space, or click an imp)"],
+		[&"attack", "slingshot" if hero.ranged else "axe", "Click",
+			"Shoot (click an imp)" if hero.ranged else "Attack (click an imp)"],
 		[&"gather", "wood", "E", "Gather the nearest resource (E, or right-click it)"],
 		[&"torch", "torch", "Q", "Plant a torch (Q). Craft torches at the campfire."],
 		[&"eat", "berries", "R", "Eat (R): a Berry Snack gives +35 HP, else 2 berries give +15 HP"],
@@ -341,6 +341,9 @@ func _build_hero_bar(root: Control) -> void:
 		[&"craft", "campfire", "C", "Crafting (C, near the campfire or a Crafting Table)"],
 		[&"build", "fence", "B", "Build (B), then 1-7: fence, wall, watch post, snap trap, glow lantern, crate, crafting table"],
 	]
+	var move: SignatureMove = hero.signature_move
+	if move != null:
+		definitions.insert(1, [&"signature_move", move.icon, "Space", "%s (Space): %s" % [move.label, move.description]])
 	for entry in definitions:
 		var slot: HudWidgets.AbilitySlot = HudWidgets.AbilitySlot.new(_icon(entry[1]), entry[2])
 		slot.tooltip_text = entry[3]
@@ -653,6 +656,11 @@ func _refresh_slots() -> void:
 		return
 	(_slots[&"attack"] as HudWidgets.AbilitySlot).set_state(true, "", _player.get_attack_cooldown_ratio())
 	(_slots[&"attack"] as HudWidgets.AbilitySlot).pips = _player.tool_tier
+	if _slots.has(&"signature_move"):
+		# While it cools down the slot counts the seconds.
+		var left: float = _player.get_signature_move_cooldown_ratio()
+		(_slots[&"signature_move"] as HudWidgets.AbilitySlot).set_state(_player.can_use_signature_move(),
+			_count_text(ceili(left * _player.signature_move().cooldown_seconds)), left)
 	(_slots[&"gather"] as HudWidgets.AbilitySlot).set_state(true)
 	# The torch, eat and bandage slots light when the player's hero says
 	# the action works now; they show the stash's counts.

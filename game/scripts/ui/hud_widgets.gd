@@ -180,7 +180,8 @@ class AbilitySlot extends Control:
 			draw_style_box(_glow(), rect.grow(3.0))
 		draw_style_box(_frame, rect)
 		if icon != null:
-			draw_texture_rect(icon, rect.grow(-5.0), false, Color.WHITE if enabled else Color(0.5, 0.43, 0.38, 0.75))
+			# Cooling down, the wedge does the darkening.
+			draw_texture_rect(icon, rect.grow(-5.0), false, Color.WHITE if enabled or cooldown > 0.0 else Color(0.5, 0.43, 0.38, 0.75))
 		if cooldown > 0.0:
 			var center: Vector2 = size * 0.5
 			var points: PackedVector2Array = PackedVector2Array([center])

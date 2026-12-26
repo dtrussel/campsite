@@ -389,6 +389,26 @@ that mob is beaten it moves on to the next one, then goes back to the
 gather it left. A player command or WASD always wins. The pause menu's
 **Auto-fight** switch turns it off.
 
+### Signature moves
+
+Each hero has one strong move on **Space**. The player chooses when to
+use it. It costs nothing, but it has a cooldown, which runs even when
+the move hits nothing.
+
+| Hero | Move | Effect |
+|------|------|--------|
+| Leo | Big Whirl | Hits every mob within 2.6 m for 1.5&times; his attack damage and knocks them back 1.8 times as hard as a normal hit. 8 s cooldown. |
+
+- It breaks off a gather or work; the hero goes back to it after.
+- Tool effects on a hit (the burn) come with it. Perks that add targets
+  to a normal attack (Big Swing) do not.
+- A mob's own knockback scale applies: a Bramble Beast barely moves, the
+  Moon-Eater not at all.
+- It cannot be used while down, and its cooldown is not saved.
+- The numbers are the hero's `SignatureMove`
+  (`HeroDefinition.signature_move`), so a new hero brings their own. A
+  hero without one has no Space slot on the HUD.
+
 ### Building health and repair
 
 - Each building has HP.

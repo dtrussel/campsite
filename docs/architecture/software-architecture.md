@@ -201,9 +201,9 @@ they go through `Announcements`.
 
 The rest of the HUD reads the camp for display: it finds both heroes
 through `Party` (portraits, health, XP), reads the companion's task
-with `Companion.get_task()`, lights the torch, eat and bandage slots
-from the player's hero's `can_place_torch()`, `can_eat()` and
-`can_bandage()`, and draws the resource tray, the day dial, the lantern
+with `Companion.get_task()`, lights the signature move, torch, eat and
+bandage slots from the player's hero's `can_use_signature_move()`,
+`can_place_torch()`, `can_eat()` and `can_bandage()`, and draws the resource tray, the day dial, the lantern
 dial and build mode's hints. It keeps the sunset vignette pulse, the
 boss's summoning pulse and the lantern chime, which are feedback, not
 announcements.
@@ -319,6 +319,8 @@ ask Hero:
 - `HeroAttack` (`hero_attack.gd`, `_attacks`): the attack cooldown, the
   wind-up to the contact frame, the melee vs pebble branch and the
   once-per-attack hit-stop.
+- `HeroSignatureMove` (`hero_signature_move.gd`, `_signature_move`):
+  performing the signature move: its cooldown, who it hits and the hits.
 - `HeroTool` (`hero_tool.gd`, `_tool`): the signature tool's tier, its
   damage and range bonuses, its on-hit effects and the night light.
 - `HeroLook` (`hero_look.gd`, `_look`): where the head turns each frame.
@@ -328,8 +330,8 @@ and scan period), and the role hooks stay Hero methods, which the parts
 call.
 
 - **The shared frame** (hero-work-sites): Hero's `_physics_process`
-  runs the per-frame step for both roles. It ticks the attack cooldown
-  and health; a Down hero stops its hammer beat (`BuildBeat`, in `HeroWork`)
+  runs the per-frame step for both roles. It ticks the attack and
+  signature move cooldowns and health; a Down hero stops its hammer beat (`BuildBeat`, in `HeroWork`)
   and does nothing else. Otherwise it asks the role for its own step
   through one hook, `_role_step(delta)`, in which the role decides what
   to do and moves its body however it moves it. Working a site
@@ -413,6 +415,18 @@ call.
   which tier a recipe makes. The definition's `companion_` reach and cooldown, and
   each tier's `companion_range_factor`, are read for the companion
   role.
+- **Signature move:** `use_signature_move()` performs the hero's
+  `SignatureMove` (data on the definition) in either role; the role only
+  decides when. `can_use_signature_move()` (has one, up, cooldown over)
+  is also what lights the HUD's Space slot, with
+  `get_signature_move_cooldown_ratio()`. The move breaks off a gather, an
+  attack in its wind-up and work. While `is_using_signature_move()`,
+  `is_attack_ready()` is false, `start_gather` refuses and `work_site`
+  waits, so nothing plays over it. Its hits land together at the attack
+  clip's contact frame, each through `HeroHits.strike()` and then
+  `Mob.knock_back(from, strength)`. The spin is
+  `CharacterVisual.spin(turns, seconds)`, which turns the model and not
+  the facing.
 - **Progress:** each role calls `_setup_progress()` once; on
   ProgressionManager's raw `level_up`, Hero applies the stat bumps and
   then emits `leveled(level)`. PerkManager listens to `leveled`

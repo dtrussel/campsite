@@ -215,7 +215,7 @@ static func divider(width: float = 320.0) -> Control:
 	return rule
 
 
-## `focusable = false` for in-game overlays, so Space (attack) is never
+## `focusable = false` for in-game overlays, so Space (the signature move) is never
 ## swallowed by a focused button.
 static func button(text: String, on_pressed: Callable, focusable: bool = true) -> Button:
 	var result: Button = Button.new()
@@ -266,12 +266,17 @@ const PICTURE_GUIDE: Array = [
 ]
 
 
-static func picture_guide(columns: int = 2) -> GridContainer:
+## The keys as pictures; with `hero`, their signature move too.
+static func picture_guide(columns: int = 2, hero: HeroDefinition = null) -> GridContainer:
 	var grid: GridContainer = GridContainer.new()
 	grid.columns = columns
 	grid.add_theme_constant_override("h_separation", 40)
 	grid.add_theme_constant_override("v_separation", 10)
-	for entry in PICTURE_GUIDE:
+	var entries: Array = PICTURE_GUIDE.duplicate()
+	var move: SignatureMove = hero.signature_move if hero != null else null
+	if move != null:
+		entries.append(["key:Space", move.icon, move.label])
+	for entry in entries:
 		var row: HBoxContainer = HBoxContainer.new()
 		row.add_theme_constant_override("separation", 10)
 		var input: String = entry[0]

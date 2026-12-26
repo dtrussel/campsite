@@ -36,7 +36,7 @@ func _init(hero: Hero) -> void:
 ## cooldown, the role's attack animation and `attacked`, then the hit at
 ## the clip's contact frame, as `visual` reports it (at once for none).
 func start(at: Node3D, visual: CharacterVisual) -> void:
-	start_cooldown()
+	cooldown_remaining = _hero.attack_cooldown_seconds
 	target = at
 	_stopped = false
 	cancel_wind_up()
@@ -49,11 +49,6 @@ func start(at: Node3D, visual: CharacterVisual) -> void:
 	_wind_up = _hero.create_tween()
 	_wind_up.tween_interval(wind_up)
 	_wind_up.tween_callback(_on_contact_frame.bind(at))
-
-
-## Starts the cooldown alone (the player's swing at nothing).
-func start_cooldown() -> void:
-	cooldown_remaining = _hero.attack_cooldown_seconds
 
 
 ## Every physics frame: runs the cooldown.
@@ -71,6 +66,13 @@ func cancel_wind_up() -> void:
 	if _wind_up != null and _wind_up.is_valid():
 		_wind_up.kill()
 	_wind_up = null
+
+
+## Another move of the hero's takes over: the attack in its wind-up is
+## dropped, and the first hit of the move hit-stops the hero again.
+func give_way() -> void:
+	cancel_wind_up()
+	_stopped = false
 
 
 ## The mob being fought, or null: the last attack's target while the

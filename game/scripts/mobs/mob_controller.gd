@@ -109,13 +109,19 @@ func take_damage(amount: int, source: Node = null) -> void:
 		_visual.play_action(&"hit", 1.5)
 	var source_3d: Node3D = source as Node3D
 	if source_3d != null:
-		var away: Vector3 = global_position - source_3d.global_position
-		away.y = 0.0
-		if away.length() > 0.01:
-			var push: float = definition.knockback_scale if definition != null else 1.0
-			_knockback = away.normalized() * KNOCKBACK_DISTANCE * KNOCKBACK_DECAY * push
+		knock_back(source_3d.global_position)
 	if current_hp == 0:
 		_die()
+
+
+## Shoves the mob away from `from`, `strength` times as hard as a normal
+## hit, by its own knockback scale.
+func knock_back(from: Vector3, strength: float = 1.0) -> void:
+	var away: Vector3 = global_position - from
+	away.y = 0.0
+	if away.length() > 0.01:
+		var push: float = definition.knockback_scale if definition != null else 1.0
+		_knockback = away.normalized() * KNOCKBACK_DISTANCE * KNOCKBACK_DECAY * push * strength
 
 
 func _die() -> void:
