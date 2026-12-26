@@ -305,7 +305,9 @@ func _run_hud() -> void:
 	_down(player)
 	await _frames(2)
 	_check(_label_on_screen(_hud(), "Nela is coming!"), "down: Nela is coming")
-	_check(_label_on_screen(_hud(), str(ceili(rescue.seconds_left()))), "with the seconds left")
+	# The label is drawn before the countdown moves on in a long frame.
+	var shown: int = ceili(rescue.seconds_left())
+	_check(_any_shown([str(shown), str(shown + 1)]), "with the seconds left")
 	companion.global_position = player.global_position + Vector3(1, 0, 0)
 	await _wait_until(func() -> bool: return rescue.progress(player) > 0.1, 2.0)
 	await _frames(2)

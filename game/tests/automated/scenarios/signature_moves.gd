@@ -52,9 +52,6 @@ func _run_cooldown_scenario() -> void:
 	_check(beast.current_hp == beast.max_hp() and not leo.is_attacking(),
 		"Space again does nothing before the cooldown ends, not even an attack")
 	_check(await _wait_until(func() -> bool: return leo.can_use_signature_move(), 8.0), "8 s after the use it is ready again")
-	# Being down ends the run, so nothing listens for it here.
-	for connection in leo.down_changed.get_connections():
-		leo.down_changed.disconnect(connection["callable"])
 	leo.clear_invulnerability()
 	leo.take_damage(leo.current_hp)
 	_press_space()
