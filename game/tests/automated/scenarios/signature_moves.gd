@@ -32,6 +32,8 @@ func run() -> void:
 	await _run_star_shot_boss_scenario()
 	await _run_companion_scenario(&"nela", &"leo", Vector3(1.5, 0, 0), WHIRL_DAMAGE)
 	await _run_companion_scenario(&"leo", &"nela", Vector3(1.8, 0, 0), STAR_DAMAGE)
+	await _run_guard_scenario(&"nela", WHIRL_DAMAGE)
+	await _run_guard_scenario(&"leo", STAR_DAMAGE)
 
 
 ## Space hurts every mob around Leo and pushes them away, and leaves the
@@ -257,6 +259,30 @@ func _run_companion_scenario(played: StringName, helper: StringName, offset: Vec
 		"nor while %s is down" % helper)
 	companion.revive(companion.max_hp)
 	_check(await _wait_until(func() -> bool: return _hp_lost(beasts) == [damage * 2, damage * 2], 2.0), "back up, %s uses it again" % helper)
+
+
+## On Guard the companion runs out to a bunch of mobs near the camp to use
+## its move on them, then back to the fire. It does not go out for one mob
+## that far off, nor for a bunch at the forest's edge.
+func _run_guard_scenario(played: StringName, damage: int) -> void:
+	print("smoke: --- the companion guards against a bunch (played: %s) scenario ---" % played)
+	await _start_as(played)
+	var companion: Companion = Party.companion() as Companion
+	companion.set_task(Companion.Task.GUARD_BASE)
+	var fire: Vector3 = _campfire().global_position
+	companion.global_position = fire + Vector3(-2, 0, 0)
+	var far: Array[Mob] = [_still_mob(BEAST, fire + Vector3(-14, 0, 0)), _still_mob(BEAST, fire + Vector3(-14, 0, 0.8)),
+		_still_mob(BEAST, fire + Vector3(0, 0, 9))]
+	await _wait(3.0)
+	_check(_flat(companion.global_position).distance_to(_flat(fire)) <= companion.guard_radius and _hp_lost(far) == [0, 0, 0],
+		"on Guard they stay by the fire for a bunch far off and for one mob")
+	var near: Array[Mob] = [_still_mob(BEAST, fire + Vector3(-8.5, 0, 0)), _still_mob(BEAST, fire + Vector3(-8.5, 0, 0.8))]
+	_check(await _wait_until(func() -> bool: return _hp_lost(near) == [damage, damage], 6.0),
+		"for two mobs together near the camp they run out and use the move on both (%s)" % [_hp_lost(near)])
+	for mob in near:
+		mob.take_damage(99999, null)
+	_check(await _wait_until(func() -> bool: return _flat(companion.global_position).distance_to(_flat(fire)) <= companion.guard_radius, 6.0),
+		"and then go back to the fire")
 
 
 # --- Helpers -----------------------------------------------------------------

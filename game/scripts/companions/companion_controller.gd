@@ -27,6 +27,9 @@ enum Task { IDLE, FOLLOW_PLAYER, GUARD_BASE, GATHER_NEAREST, REPAIR }
 @export var detection_radius: float = 6.0
 ## The companion uses their signature move once it would hit this many mobs.
 @export var signature_move_mobs: int = 2
+## On Guard the companion runs out to that many mobs standing together,
+## if they are within this distance (m) of the campfire.
+@export var signature_move_sortie: float = 10.0
 
 var current_task: int = Task.IDLE
 
@@ -270,14 +273,24 @@ func _tick_guard_base() -> void:
 	if _base_core == null:
 		_stop()
 		return
-	# First priority: kill nearby mobs.
+	if is_using_signature_move():
+		_stop()
+		return
+	# First priority: a bunch of mobs near the camp, for the signature move
+	# (_try_signature_move uses it once they are in its area).
+	if can_use_signature_move():
+		var bunch: Mob = _signature_move.bunch_near(_base_core.global_position, signature_move_sortie, signature_move_mobs)
+		if bunch != null:
+			_walk_to(bunch.global_position)
+			return
+	# Second: kill nearby mobs.
 	var mob: Node3D = nearest_mob(get_attack_range())
 	if mob != null:
 		_stop()
 		if is_attack_ready():
 			attack(mob)
 		return
-	# Second: move into guard radius if outside.
+	# Third: move into guard radius if outside.
 	if _flat_distance(_base_core.global_position) > guard_radius:
 		_walk_to(_base_core.global_position)
 		return

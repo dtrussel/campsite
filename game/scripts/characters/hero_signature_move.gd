@@ -126,6 +126,23 @@ func best_aim() -> Mob:
 	return best
 
 
+## The mob with the most others around it (as many as the move could hit
+## there), of those within `within` metres of `point`; null when fewer
+## than `least` stand together.
+func bunch_near(point: Vector3, within: float, least: int) -> Mob:
+	var best: Mob = null
+	var most: int = least - 1
+	for node in _hero.get_tree().get_nodes_in_group("mobs"):
+		var mob: Mob = node as Mob
+		if mob == null or Vector2(mob.global_position.x - point.x, mob.global_position.z - point.z).length() > within:
+			continue
+		var count: int = mobs_in_area(mob.global_position).size()
+		if count > most:
+			most = count
+			best = mob
+	return best
+
+
 func _land(center: Vector3) -> void:
 	var move: SignatureMove = definition()
 	var damage: int = roundi(_hero.get_attack_damage() * move.damage_factor)
