@@ -198,6 +198,14 @@ them in `test-plan.md` files, archived in `docs/history/features/`.)
   (`SMOKE_FRAME_DELAY`) rarely catches it, because it does not make one
   long frame. To check a fix, run
   `godot --headless --path game res://tests/automated/smoke_run.tscn -- --scenario <name> --frame-stall 150`.
+- **A short state can pass unseen.** Smoke runs at 4x speed, so one long
+  frame covers about 0.53 game seconds: a state shorter than that (the
+  signature move's 0.45 s) can begin and end between two looks of
+  `_wait_until`. Check what it leaves behind, or, for a key press, call
+  `Input.flush_buffered_events()` after it and look at once. To make every
+  frame long, run
+  `godot --headless --frame-delay 200 --path game res://tests/automated/smoke_run.tscn -- --scenario <name>`
+  (it is the engine's option, so after `--` it does nothing).
 - `tools/check.sh` gives every run its own `user://`, so parallel runs
   (one per worktree) never share save or profile files.
 

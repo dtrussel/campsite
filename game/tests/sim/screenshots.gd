@@ -318,7 +318,7 @@ func _ready() -> void:
 	Engine.time_scale = 3.0
 	await get_tree().create_timer(4.0, true, false, true).timeout
 	Engine.time_scale = 1.0
-	player.call("_try_attack")
+	player.call("use_signature_move")
 	await _settle(0.1)
 	_shot("06_night_wave")
 	# The Moon Lantern at stage 2 of 3, its ring and dial.

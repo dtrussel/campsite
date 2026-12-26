@@ -92,6 +92,8 @@ const WIND_UP_CAP_SECONDS: float = 0.1
 ## The hero's signature tool path (tool tiers), tier 1 first: each tier
 ## is made at the Crafting Table once the one before it is owned.
 @export var signature_tiers: Array[ToolTier] = []
+## The hero's signature move; null for none.
+@export var signature_move: SignatureMove
 
 @export_group("Select screen")
 ## 1-3 pips per row on the hero card.

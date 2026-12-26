@@ -100,7 +100,7 @@ Controls (LoL-style; also shown in-game with **H**):
 | Right click | Move / attack an imp / gather a resource / use the campfire / repair a damaged building |
 | Left click | Attack or use what you click (never moves) |
 | Mouse wheel | Zoom |
-| Space | Attack the nearest imp |
+| Space | Your hero's signature move. Leo: the Big Whirl, which hits and knocks back everything around him (8 s cooldown) |
 | E | Gather the nearest resource |
 | Q | Plant a crafted torch |
 | R | Eat: a Berry Snack (+35 HP) if you have one, else 2 berries (+15 HP) |

@@ -527,9 +527,7 @@ func _check_nela_perks(nela: Node3D) -> void:
 
 	# Eagle Eye: 20% more reach, for the attack and for finding a target.
 	var reach: float = float(nela.call("get_attack_range"))
-	# The player looks a little past her reach (x1.2), the companion at it.
-	var past: float = 1.3 if nela.is_in_group("player") else 1.1
-	var far: Mob = _spawn_mob(beast_def, spot + Vector3(reach * past, 0, 0))
+	var far: Mob = _spawn_mob(beast_def, spot + Vector3(reach * 1.1, 0, 0))
 	far.set_physics_process(false)
 	await get_tree().process_frame
 	var found_before: bool = _would_target(nela, far, reach)
@@ -574,9 +572,7 @@ func _attack_and_wait_until(hero: Node3D, mob: Mob, landed: Callable) -> bool:
 
 ## True if `hero` would pick `mob` as a target at its current reach.
 func _would_target(hero: Node3D, mob: Mob, reach: float) -> bool:
-	# The player's hero targets a little past its reach (Space, 1.2x).
-	var within: float = reach * 1.2 if Party.role_of(hero) == Party.PLAYER else reach
-	return (hero as Hero).nearest_mob(within) == mob
+	return (hero as Hero).nearest_mob(reach) == mob
 
 
 func _check_twin_strike(hero: Node3D, other: Node3D) -> void:

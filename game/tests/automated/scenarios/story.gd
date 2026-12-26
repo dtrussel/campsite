@@ -25,8 +25,8 @@ func _run_story_scenario() -> void:
 	var turned: Array = [false]
 	book.finished.connect(func() -> void: turned[0] = true)
 	_check(book.page == 0, "the intro opens on page 1")
-	book.next()
-	_check(book.page == 1, "Space turns the page")
+	_press_space()
+	_check(await _wait_until(func() -> bool: return book.page == 1, 1.0), "Space turns the page")
 	var esc: InputEventAction = InputEventAction.new()
 	esc.action = &"ui_cancel"
 	esc.pressed = true

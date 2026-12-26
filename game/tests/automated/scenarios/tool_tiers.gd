@@ -43,7 +43,7 @@ func _run_tool_tiers_scenario() -> void:
 			"Leo as %s: the Ember Stick is tier 2 and spends 2 Glow Shards (%d left)" % [role, ResourceManager.get_count(&"glow_shards")])
 		if party_hero == &"leo":
 			await get_tree().process_frame
-			var slot: HudWidgets.AbilitySlot = _slot_for_key("SP")
+			var slot: HudWidgets.AbilitySlot = _slot_for_key("Click")
 			_check(slot != null and slot.pips == 2, "the HUD's attack slot shows tier pips (%d)" % (slot.pips if slot != null else -1))
 
 		# A hit burns: 1 damage a second, 3 ticks, then it is out.

@@ -85,6 +85,9 @@ func _reset() -> void:
 	for child in get_children():
 		child.queue_free()
 	await get_tree().process_frame
+	# A won run's storybook is on the root, and would take the keys.
+	for book in get_tree().get_nodes_in_group("story_book"):
+		book.queue_free()
 	SaveManager.delete_save()
 	Profile.set_path(TEST_PROFILE_PATH)
 	Profile.delete()

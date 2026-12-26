@@ -287,7 +287,7 @@ func _toasts_shown() -> Array[HudToast]:
 	return out
 
 
-## The HUD's ability slot bound to `key` ("SP", "E", "Q", "R", ...),
+## The HUD's ability slot bound to `key` ("Space", "E", "Q", "R", ...),
 ## found among the HUD's controls, or null.
 func _slot_for_key(key: String) -> HudWidgets.AbilitySlot:
 	var hud: Node = _hud()
@@ -297,3 +297,13 @@ func _slot_for_key(key: String) -> HudWidgets.AbilitySlot:
 		if node is HudWidgets.AbilitySlot and (node as HudWidgets.AbilitySlot).key_text == key:
 			return node as HudWidgets.AbilitySlot
 	return null
+
+
+## Presses and lets go of the Space key, as a player does.
+func _press_space() -> void:
+	for pressed in [true, false]:
+		var key: InputEventKey = InputEventKey.new()
+		key.keycode = KEY_SPACE
+		key.physical_keycode = KEY_SPACE
+		key.pressed = pressed
+		Input.parse_input_event(key)
