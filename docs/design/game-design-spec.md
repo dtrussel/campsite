@@ -66,7 +66,7 @@ story ([spec](../../.scratch/endless-mode/spec.md)).
   can you last by the campfire?") with no intro.
 - **The nights never end:** dawn 7 is no win, and there is no Moon-Eater
   and no eyes at the treeline. It ends only when the campfire goes out
-  or the hero is knocked out. Autosave and Continue work as in the
+  or the hero is down and no rescue can come. Autosave and Continue work as in the
   chapters; the title shows "Endless - Night N" under Continue.
 - **Shards:** the Moon Lantern starts lit, so Glow Shards go to Glow
   Lanterns and tool tiers.
@@ -215,6 +215,31 @@ Sticks for Leo, the Slingshot, Double Sling and Glow Sling for Nela.
 With more heroes, the
 screen gets a second step to pick the companion. The autosave remembers
 the party, so Continue skips the screen.
+
+### Down and rescue (fun nights)
+
+A hero at 0 HP is **down**, which by itself does not end the run. The
+other hero gets them up by staying beside them for 3 s: up with 40% HP,
+and safe from hits for 2 s.
+
+- **The player's hero down:** the companion drops its task, runs over
+  (climbing over fences if there is no way through), helps, and goes back
+  to its task. The player gives no commands, crafts and builds nothing
+  meanwhile, and sees the seconds left and the rescue's progress.
+- **The companion down:** stand beside them, or right-click them.
+- **Once a night for each hero**, given back at dawn. A Bandage gets the
+  companion up at once and does not use the rescue up.
+- **The run is lost** when both are down, when the player's hero goes
+  down again after a rescue that night, or after 20 s in which no rescue
+  started (the countdown stops while one is under way). A companion past
+  their rescue stays down until dawn or a bandage.
+- Mobs leave a downed hero alone. Hits do not interrupt a rescue; the
+  rescuer going down does.
+- Dawn gets anyone still down up at full health. A winning dawn wins with
+  the hero down, and nobody loses to the countdown once the Moon-Eater is
+  calmed.
+
+The numbers are exported on `Rescue` (`game/scripts/characters/rescue.gd`).
 
 Family members and pets form a small team around the boy. Each companion
 has a clear role.

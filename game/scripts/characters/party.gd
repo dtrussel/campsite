@@ -47,6 +47,13 @@ static func companion() -> Hero:
 	return _first(COMPANION)
 
 
+## Whether the player's hero is down: commands, crafting and building
+## wait until they are up. False outside a run.
+static func is_player_down() -> bool:
+	var hero: Hero = player_hero()
+	return hero != null and hero.is_down()
+
+
 ## Both heroes in the camp, the player's hero first.
 static func heroes() -> Array[Hero]:
 	var out: Array[Hero] = []

@@ -74,13 +74,13 @@ triggers = {
 &"companion_down": {
 "cooldown": 10.0,
 "once": "",
-"role": "hero",
+"role": "subject",
 "urgent": true
 },
 &"companion_up": {
 "cooldown": 10.0,
 "once": "",
-"role": "companion",
+"role": "subject",
 "urgent": false
 },
 &"danger_behind": {

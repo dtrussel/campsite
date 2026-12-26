@@ -58,8 +58,8 @@ func _check_queue_dropped_at_run_end() -> void:
 	ResourceManager.add(&"glow_shards", 1)
 	await _skip_to_dawn(1)
 	_check(recorder.stories().size() == 1, "the dawn card waits behind the shard card")
-	var player: Node = get_tree().get_first_node_in_group("player")
-	player.call("take_damage", 99999)
+	for hero in Party.heroes():
+		hero.take_damage(99999)
 	_check(not GameManager.is_playing(), "the run has ended")
 	recorder.dismiss_story()
 	await get_tree().process_frame

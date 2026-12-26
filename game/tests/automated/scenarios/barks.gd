@@ -62,6 +62,9 @@ func _run_bark_scenario() -> void:
 	var imp_def: MobDefinition = get_tree().get_first_node_in_group("mob_spawner").get("mob_definition")
 	var facing: Vector3 = player.call("get_facing")
 	var imp: Mob = _spawn_mob(imp_def, player.global_position - facing * 3.0)
+	# Held still: a bite would make Nela say she is hurt instead, and
+	# shield her from the hit below.
+	imp.set_physics_process(false)
 	await get_tree().process_frame
 	_check(director.danger_behind(), "an imp 3 m behind the player counts as danger")
 	# Wait for the director's next poll in game time, frame by frame: on a

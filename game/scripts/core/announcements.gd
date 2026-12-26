@@ -144,11 +144,13 @@ func _on_lantern_stage(stage: int, max_stage: int) -> void:
 		_banner("The lantern glows brighter!", _moon_color())
 
 
-## Only the companion going down is announced; the player's hero has
-## its own fanfare.
+## The companion going down is announced, saying how to help them up
+## while that is still possible; the HUD's rescue plate says the rest.
 func _on_hero_down_changed(is_down: bool, hero: Node) -> void:
 	if is_down and Party.role_of(hero) == Party.COMPANION:
-		_banner("Ouch!", COLOR_OUCH)
+		var rescue: Rescue = Rescue.find(get_tree())
+		var help: String = "Stand by {companion} to help!" if rescue != null and rescue.can_rescue(hero as Hero) else ""
+		_banner("Ouch!", COLOR_OUCH, UiKit.party_text(help))
 
 
 # --- The perk pick --------------------------------------------------------------

@@ -97,7 +97,7 @@ Controls (LoL-style; also shown in-game with **H**):
 
 | Input | Action |
 |-------|--------|
-| Right click | Move / attack an imp / gather a resource / use the campfire / repair a damaged building |
+| Right click | Move / attack an imp / gather a resource / use the campfire / repair a damaged building / help a downed Nela up (standing close is enough) |
 | Left click | Attack or use what you click (never moves) |
 | Mouse wheel | Zoom |
 | Space | Your hero's signature move. Leo: the Big Whirl, which hits and knocks back everything around him (8 s cooldown) |
