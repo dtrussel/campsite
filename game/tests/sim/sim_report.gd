@@ -1,0 +1,82 @@
+extends RefCounted
+
+## Sums up balance sim runs, one block per setup. A run is what
+## balance_sim.gd prints as JSON after RUN_PREFIX: {setup, seed, won,
+## reason, nights}, each night {night, seconds, dawned, fire, hero,
+## sibling, level, planned, arrived}.
+
+const RUN_PREFIX: String = "sim-run: "
+
+
+## The summary of `runs`, setups in the order they first appear.
+static func summary(runs: Array) -> String:
+	var by_setup: Dictionary = {}
+	for run in runs:
+		if not by_setup.has(run["setup"]):
+			by_setup[run["setup"]] = []
+		(by_setup[run["setup"]] as Array).append(run)
+	var lines: PackedStringArray = PackedStringArray()
+	for setup in by_setup.keys():
+		lines.append_array(_setup_lines(String(setup), by_setup[setup]))
+	return "\n".join(lines)
+
+
+static func _setup_lines(setup: String, runs: Array) -> PackedStringArray:
+	var wins: int = 0
+	var losses: Dictionary = {}
+	var nights: Dictionary = {}
+	for run in runs:
+		for night in run["nights"]:
+			var number: int = int(night["night"])
+			if not nights.has(number):
+				nights[number] = []
+			(nights[number] as Array).append(night)
+		if run["won"]:
+			wins += 1
+		else:
+			var key: Array = [int(run["nights"][-1]["night"]), run["reason"]]
+			losses[key] = int(losses.get(key, 0)) + 1
+	var lines: PackedStringArray = PackedStringArray()
+	lines.append("%s: won %d of %d (%d%%)" % [setup, wins, runs.size(), roundi(100.0 * wins / runs.size())])
+	var numbers: Array = nights.keys()
+	numbers.sort()
+	for number in numbers:
+		lines.append(_night_line(number, nights[number]))
+	var lost: Array = losses.keys()
+	lost.sort()
+	for key in lost:
+		lines.append("  lost on night %d: %d x %s" % [key[0], losses[key], key[1]])
+	return lines
+
+
+## Night lengths and HP are of the nights that dawned: a lost night
+## stops where it was lost.
+static func _night_line(number: int, nights: Array) -> String:
+	var dawned: Array = nights.filter(func(night: Dictionary) -> bool: return night["dawned"])
+	var line: String = "  night %d: %d of %d dawned" % [number, dawned.size(), nights.size()]
+	if dawned.is_empty():
+		return line
+	var planned: float = 0.0
+	var missed: float = 0.0
+	for night in dawned:
+		planned += float(night["planned"]) / dawned.size()
+		missed += maxf(0.0, float(night["planned"]) - float(night["arrived"])) / dawned.size()
+	return line + ", %s s%s | at dawn: fire %s, hero %s, sibling %s, level %s | never arrived %.1f of %d" % [
+		_mean(dawned, "seconds"), _range(dawned, "seconds"), _spread(dawned, "fire"), _spread(dawned, "hero"),
+		_spread(dawned, "sibling"), _spread(dawned, "level"), missed, roundi(planned)]
+
+
+static func _spread(nights: Array, key: String) -> String:
+	return _mean(nights, key) + _range(nights, key)
+
+
+static func _mean(nights: Array, key: String) -> String:
+	var total: float = 0.0
+	for night in nights:
+		total += float(night[key])
+	return "%d" % roundi(total / nights.size())
+
+
+static func _range(nights: Array, key: String) -> String:
+	var values: Array = nights.map(func(night: Dictionary) -> float: return float(night[key]))
+	return " (%d-%d)" % [roundi(values.min()), roundi(values.max())]

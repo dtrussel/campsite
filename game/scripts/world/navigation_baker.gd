@@ -14,6 +14,9 @@ const SOURCE_GROUP: StringName = &"nav_source"
 const REBAKE_DELAY: float = 0.3
 
 @export var half_extent: float = 21.0
+## Off, a bake finishes in the frame it starts, so when its paths change
+## does not depend on how busy the machine is (the balance sim).
+@export var bake_on_thread: bool = true
 
 var _pending: bool = false
 
@@ -51,7 +54,7 @@ func _request_bake() -> void:
 	if is_inside_tree():
 		if is_baking():
 			await bake_finished
-		bake_navigation_mesh(true)
+		bake_navigation_mesh(bake_on_thread)
 
 
 func _on_building_placed(building: Node) -> void:

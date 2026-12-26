@@ -74,7 +74,24 @@ them in `test-plan.md` files, archived in `docs/history/features/`.)
     is long. It adds about 25 s to `tools/check.sh`.
   - With `SMOKE_FRAME_DELAY=40` (as CI runs it), a third pass sleeps
     40 ms every frame.
-- `game/tests/sim/balance_sim.tscn` is a tuning aid, not pass/fail.
+- **Balance sim** (a tuning aid, not pass/fail). `tools/balance_sim.sh`
+  plays `game/tests/sim/balance_sim.tscn` over many seeds, one process
+  per seed, and sums each setup up: wins, the night and reason of each
+  loss, night lengths in game seconds, HP at each dawn, and mobs that
+  never arrived. With no arguments it plays Chapter 1 as Leo and as
+  Nela, prepared and unprepared, 20 seeds each (about a minute a setup
+  on 4 cores). Each argument is one setup:
+  `SEEDS=40 tools/balance_sim.sh "hero=nela chapter=2 prepared"`.
+  - The options, and what the prepared camp has on each night, are in the
+    header of `balance_sim.gd`, with what the sim leaves out. Read that
+    before trusting a number.
+  - A seed fixes the whole run, however busy the machine is: the script
+    runs Godot with `--fixed-fps 60`, and `sim_dice.gd` keeps the spawn
+    sides apart from cosmetic random picks. Gameplay code that draws from
+    the global random stream (`randi()`, `randf()`) needs its node watched
+    there; code with its own seeded generator needs nothing.
+  - Its pure parts (the prepared camp, the summary) have a unit test,
+    `test_balance_sim.gd`.
 - **Hero clip checks** (in the validator, `game/tools/clip_checks.gd`).
   For every hero, each mapped state must have its clip in the model
   (always enforced). Then, measured as data with no scene or Blender:

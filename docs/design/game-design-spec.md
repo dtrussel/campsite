@@ -553,6 +553,9 @@ movement, fights and day/night cycle too fast.
 | Spawn interval | 4.0 s | 5.5 s |
 | Hero regen | 1.5 HP/s | 1.2 HP/s |
 
+The spawn interval changed only in `mob_spawner.gd`: `TestWorld.tscn` sets
+its own, 2.5 s, so that is what the game plays.
+
 HP and damage did not change, so a fight takes the same number of hits
 but more time. The durations live in `TimeManager`, the speeds in the
 hero and mob `.tres` files.
