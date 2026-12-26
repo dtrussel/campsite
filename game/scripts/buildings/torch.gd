@@ -45,8 +45,8 @@ var _reach_factor: float = 1.0
 
 func _ready() -> void:
 	# The ghost's ring too: it shows how far the lantern would reach now.
-	TimeManager.phase_changed.connect(func(_phase: int) -> void: _follow_omen())
-	_follow_omen()
+	TimeManager.phase_changed.connect(_follow_omen)
+	_follow_omen(TimeManager.current_phase)
 	# Inside a build-mode ghost (the Glow Lantern preview) stay inert.
 	if owner != null and owner.has_meta(&"build_ghost"):
 		set_physics_process(false)
@@ -100,8 +100,8 @@ func reach() -> float:
 
 
 ## Takes up the reach tonight's omen leaves it: full but at night.
-func _follow_omen() -> void:
-	var omen: OmenDefinition = RunSession.omen_tonight() if TimeManager.is_night() else null
+func _follow_omen(phase: int) -> void:
+	var omen: OmenDefinition = RunSession.omen_tonight() if phase == TimeManager.Phase.NIGHT else null
 	var factor: float = omen.light_reach_factor if omen != null else 1.0
 	if factor == _reach_factor:
 		return
