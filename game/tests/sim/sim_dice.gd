@@ -2,7 +2,7 @@ extends Node
 
 ## Makes one node's global random draws repeat from run to run.
 ##
-## The spawn sides, the Moon-Eater's summons and the companion's sidestep
+## The sides on the Moon-Eater's night, its summons and the companion's sidestep
 ## draw from the engine's one global stream, which cosmetic picks (sound
 ## variants, popup jitter) draw from too. How many of those there are
 ## depends on real time, so seeding the stream once is not enough. This

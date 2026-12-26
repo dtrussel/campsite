@@ -59,6 +59,7 @@ var _boss_bar: HudWidgets.StatBar = null
 var _reach_bar: HudWidgets.StatBar = null
 var _boss: BossController = null
 var _story_card: StoryCard = null
+var _push_warning: PushWarning = null
 var _perk_host: Control = null
 var _toast_stack: VBoxContainer = null
 var _lantern_dial: HudWidgets.LanternDial = null
@@ -460,6 +461,24 @@ func hide_boss_bar() -> void:
 	_boss_plate.visible = false
 	_reach_bar.visible = false
 	_set_banner_y(_BANNER_Y)
+
+
+## Display (Announcements): marks the sides a push comes from in
+## `seconds`, with its call. The badges sit under everything else.
+func show_push_warning(points: Array[Vector3], seconds: float) -> void:
+	hide_push_warning()
+	_push_warning = PushWarning.make(points, seconds)
+	var root: Node = _perk_host.get_parent()
+	root.add_child(_push_warning)
+	root.move_child(_push_warning, 0)
+	AudioManager.play_sfx(&"push_warning")
+
+
+## Display (Announcements): the push warning comes down.
+func hide_push_warning() -> void:
+	if _push_warning != null and is_instance_valid(_push_warning):
+		_push_warning.queue_free()
+	_push_warning = null
 
 
 ## The reach bar while it holds the lantern, and a pulse when it

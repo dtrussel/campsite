@@ -5,7 +5,8 @@ extends RefCounted
 ##
 ## What a run starts from (run lifecycle): the party, the chapter (or an
 ## endless run), the nights to win, the seeds of the perk deal, the loot
-## rolls and the day chest, and the perk picker's auto-pick time.
+## rolls, the pushes' sides and the day chest, and the perk picker's
+## auto-pick time.
 ## RunSession holds it for the run in play, and it never changes once
 ## the run has started; the same config plays the same deals, drops and
 ## chest, so a test or a bug report can replay a run.
@@ -39,6 +40,8 @@ var nights_to_win: int = 3
 var perk_seed: int = randi()
 ## Seeds GameManager.loot_rng, which rolls the shard drops.
 var loot_seed: int = randi()
+## Picks the sides each night's pushes come from (MobSpawner.plan_night).
+var wave_seed: int = randi()
 ## Real seconds the perk picker waits before it auto-picks; 0 (or less)
 ## skips the picker and takes the first card at once.
 var perk_auto_pick_seconds: float = DEFAULT_AUTO_PICK_SECONDS
@@ -122,11 +125,13 @@ func again() -> RunConfig:
 	return config
 
 
-## Takes `other`'s seeds (the perk deal, loot rolls and day chest) and
-## its auto-pick time, keeping this config's shape and party.
+## Takes `other`'s seeds (the perk deal, loot rolls, the pushes' sides
+## and day chest) and its auto-pick time, keeping this config's shape and
+## party.
 func take_seeds_of(other: RunConfig) -> void:
 	perk_seed = other.perk_seed
 	loot_seed = other.loot_seed
+	wave_seed = other.wave_seed
 	chest_seed = other.chest_seed
 	perk_auto_pick_seconds = other.perk_auto_pick_seconds
 

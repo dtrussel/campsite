@@ -86,8 +86,10 @@ them in `test-plan.md` files, archived in `docs/history/features/`.)
     header of `balance_sim.gd`, with what the sim leaves out. Read that
     before trusting a number.
   - A seed fixes the whole run, however busy the machine is: the script
-    runs Godot with `--fixed-fps 60`, and `sim_dice.gd` keeps the spawn
-    sides apart from cosmetic random picks. Gameplay code that draws from
+    runs Godot with `--fixed-fps 60`, and `sim_dice.gd` keeps
+    gameplay's global random picks (the Moon-Eater's summons, the
+    sibling's sidestep) apart from cosmetic ones. The pushes' sides come
+    from the run config's `wave_seed`. Gameplay code that draws from
     the global random stream (`randi()`, `randf()`) needs its node watched
     there; code with its own seeded generator needs nothing.
   - Its pure parts (the prepared camp, the summary) have a unit test,

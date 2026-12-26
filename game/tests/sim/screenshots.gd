@@ -289,6 +289,18 @@ func _ready() -> void:
 	await _settle(0.3)
 	_shot("05_sunset")
 	TimeManager.skip_phase()
+	# The first push's warning: its badges, and its mark seen from close by.
+	while hud.find_children("*", "PushWarning", true, false).is_empty():
+		await _settle(0.1)
+	await _settle(0.8)
+	_shot("05b_push_warning")
+	var camp_spot: Vector3 = player.global_position
+	var marks: Array[Node] = get_tree().get_nodes_in_group(PushMark.GROUP)
+	if not marks.is_empty():
+		player.global_position = (marks[0] as Node3D).global_position * 0.75
+		await _settle(1.2)
+		_shot("05c_push_mark")
+	player.global_position = camp_spot
 	# A Bramble Beast lumbering toward the fence.
 	var beast: Node3D = (load("res://scenes/mobs/BrambleBeast.tscn") as PackedScene).instantiate() as Node3D
 	get_tree().current_scene.add_child(beast)

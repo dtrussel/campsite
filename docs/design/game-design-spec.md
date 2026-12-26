@@ -533,11 +533,25 @@ Implement **Shadow Imp** only.
 
 ### Wave logic
 
-- Night start triggers a `MobSpawner` to begin spawning at intervals.
-- A wave is a count, e.g. 6 Shadow Imps over 20 seconds for the first
-  night.
-- When all mobs in the wave are defeated *or* a wave timer expires, the
-  wave ends and `night_ended` is signaled.
+A night's **wave** arrives as **pushes**, planned by `MobSpawner` at
+nightfall. Its numbers live in `mob_spawner.gd` alone; the world scene
+sets only the mobs.
+
+- **Pushes:** two on night 1 and three on later nights. Each comes from
+  one or two of the camp's four sides, picked from the run's seed.
+  Thieves come in the early pushes and Bramble Beasts in the late ones.
+- **Warning:** 5 s before a push, a badge at the screen's edge and a ring
+  of light in the world mark each side it comes from, with a sound.
+- **Arrival:** the first push starts 7 s into the night, and the mobs of
+  a push come about 1 s apart. With 14 mobs on the field the others wait
+  until there is room.
+- **Breather:** the next push comes 12 s after the last one is beaten.
+  If one drags on, the next comes anyway: by 45 s and 83 s into the
+  120 s night.
+- **Dawn** comes early once the last push is beaten. Mobs still about at
+  the end of the night are gone at dawn.
+- **The Moon-Eater's night** has no pushes: it rises 2 s in, and its
+  escort follows from any side, one every 2.5 s.
 
 ### Pacing
 
@@ -550,11 +564,10 @@ movement, fights and day/night cycle too fast.
 | Hero and companion speed | 5.0 and 4.8–4.9 m/s | 4.0 and 3.9 m/s |
 | Imp / bramble / gremlin / Moon-Eater speed | 2.4 / 1.5 / 3.1 / 0.9 | 1.9 / 1.2 / 2.5 / 0.75 |
 | Attack cooldowns | Leo 0.5, Nela 0.6, mobs 1.0–3.0 s | ×1.25 (Leo 0.65, Nela 0.75) |
-| Spawn interval | 4.0 s | 5.5 s |
 | Hero regen | 1.5 HP/s | 1.2 HP/s |
 
-The spawn interval changed only in `mob_spawner.gd`: `TestWorld.tscn` sets
-its own, 2.5 s, so that is what the game plays.
+The slower spawn interval of 044 never took effect (the world scene set
+its own, 2.5 s). Pushes replaced it (see "Wave logic").
 
 HP and damage did not change, so a fight takes the same number of hits
 but more time. The durations live in `TimeManager`, the speeds in the

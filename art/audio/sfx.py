@@ -414,6 +414,21 @@ def sunset(v):
     return reverb(out, 0.4, 2.4, damp=2500)
 
 
+def push_warning(v):
+    """A push is coming: two soft drum beats, then a short hoot of a
+    call that rises out of the woods."""
+    out = silence(2.0)
+    for at, level in ((0.0, 1.0), (0.28, 0.8)):
+        drum = sine(sweep(130, 62, 0.4), 0.4) * env_perc(0.4, 0.002, 0.11)
+        place(out, (drum + knock(210, 0.4, seed=240) * 0.3) * level, at)
+    d = 0.95
+    t = t_axis(d)
+    f = sweep(230, 345, d, 0.6) * (1 + 0.012 * np.sin(2 * np.pi * 6.0 * t))
+    call = sine(f, d) + 0.45 * sine(f * 2, d) + 0.15 * sine(f * 3, d)
+    place(out, lowpass(call, 1100) * env_adsr(d, 0.12, 0.4) * 0.5, 0.55)
+    return reverb(out, 0.3, 1.6, damp=2500)
+
+
 def stinger(notes, chord, seconds, seed):
     out = silence(seconds + 2.0)
     step = 0.16
@@ -567,6 +582,7 @@ SOUNDS = {
     "gremlin_death": (gremlin_death, 2),
     "bandage": (bandage, 2),
     "sunset": (sunset, 1),
+    "push_warning": (push_warning, 1),
     "win": (win, 1),
     "lose": (lose, 1),
     "moon_eater_rise": (moon_eater_rise, 1),
