@@ -15,8 +15,8 @@ var _held_cards: Array[PerkDefinition] = []
 var _on_perk_picked: Callable = Callable()
 
 
-func show_banner(text: String, color: Color, subtitle: String) -> void:
-	handed.append({"kind": &"banner", "text": text, "color": color, "subtitle": subtitle})
+func show_banner(text: String, color: Color, subtitle: String, icon: Texture2D) -> void:
+	handed.append({"kind": &"banner", "text": text, "color": color, "subtitle": subtitle, "icon": icon})
 
 
 func show_story(beat: StoryBeat, hint: String, on_dismissed: Callable) -> void:

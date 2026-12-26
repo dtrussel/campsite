@@ -6,7 +6,7 @@
 script = ExtResource("1_def")
 id = &"stomping"
 display_name = "Stomping Night"
-tip = "Build decoy fences and fight away from camp!"
-icon = "tree"
+tip = "Build fences far from camp and fight there!"
+icon = "omen_stomping"
 imp_count_factor = 0.7
 extra_beasts = 2

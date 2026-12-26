@@ -116,7 +116,7 @@ camp and `unregister_display(self)` when it leaves. With no display
 registered, announcements are dropped, except story cards, which wait
 and open when a display registers.
 
-A display is any object with `show_banner(text, color, subtitle)`,
+A display is any object with `show_banner(text, color, subtitle, icon)` (`icon` may be null),
 `show_story(beat, hint, on_dismissed)`, `show_toast(text, icon, color)`,
 `show_boss_bar(boss)`, `hide_boss_bar()`,
 `show_push_warning(points, seconds)`, `hide_push_warning()` and
@@ -137,8 +137,14 @@ and answers a perk pick at once with the first card (or, with
 **The rules it owns.** Every rule about what is announced and when
 lives in `Announcements`, and the display applies none of them:
 
-- **Time of day:** the day, sunset, night and dawn banners. The day's
-  has tonight's omen and its tip as the subtitle.
+- **Time of day:** the day, sunset, night and dawn banners.
+- **The morning's news:** the day chest, then tonight's omen (its name,
+  tip and icon). Both are raised with the day itself, so they queue
+  behind the "Day N" banner: each is handed once no story card or perk
+  pick is open and the banner before it has gone. One cut off before it
+  could be read (by a level-up, say) is handed again; nightfall and the
+  end of the run drop the rest. `banner_seconds()` says how long a banner
+  stays, and the HUD's fade uses it.
 - **Mob arrivals:** it connects to each `MobSpawner` as it enters the
   tree. A building-breaker, a thief and the boss each get their own
   banner and colour; a thief's theft and escape say what it took. The
@@ -159,8 +165,7 @@ lives in `Announcements`, and the display applies none of them:
 - **Progress:** the player's hero's "Level up!" (held back while
   `RunSession.is_restoring()`), the Moon Lantern's glow stages, the
   first torch crafted, the companion going down (with how to help, while
-  a rescue is left) and a day chest
-  appearing.
+  a rescue is left).
 - **Toasts:** a badge earned, a journal page found in a chest, and a
   hero taking a perk, which `PerkManager` raises with
   `Announcements.toast(text, icon)`.
@@ -214,8 +219,9 @@ through `Party` (portraits, health, XP), reads the companion's task
 with `Companion.get_task()`, lights the signature move, torch, eat and
 bandage slots from the player's hero's `can_use_signature_move()`,
 `can_place_torch()`, `can_eat()` and `can_bandage()`, and draws the
-resource tray, the day dial, the lantern dial, build mode's hints and
-the `RescuePlate`. It keeps the sunset vignette pulse, the
+resource tray, the day dial, the lantern dial, tonight's omen (from the
+morning until dawn), build mode's hints and the `RescuePlate`, which push
+badges rise above. It keeps the sunset vignette pulse, the
 boss's summoning pulse and the lantern chime, which are feedback, not
 announcements.
 

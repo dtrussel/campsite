@@ -1,7 +1,7 @@
 extends "res://tests/automated/smoke_scenario.gd"
 
-## Omens: what each one does to its night, how the morning tells of it,
-## and Continue keeping it.
+## Omens: what each one does to its night, and Continue keeping it.
+## omen_banner.gd has how the player is told of it.
 
 const OLD_SAVE_FIXTURE: String = "res://tests/fixtures/save_v2_day1.json"
 const DARK_FACTOR: float = 0.6
@@ -15,7 +15,6 @@ func run() -> void:
 	print("smoke: --- omens scenario ---")
 	await _check_mobs()
 	await _check_dark_night()
-	await _check_morning_banner()
 	await _check_continue()
 	await _close_main()
 
@@ -41,6 +40,8 @@ func _check_mobs() -> void:
 ## Torches and Glow Lanterns reach less far through the night, those
 ## placed by day and those placed during it, and as far as ever at dawn.
 func _check_dark_night() -> void:
+	await _open_camp(RunConfig.NO_OMEN, 2)
+	var plain_night: float = await _night_light()
 	await _open_camp(&"dark", 2)
 	var lantern: MoonLantern = MoonLantern.find(get_tree())
 	lantern.restore(lantern.shards_for_max())
@@ -50,7 +51,8 @@ func _check_dark_night() -> void:
 	var full: Dictionary = {}
 	for name_ in by_day.keys():
 		full[name_] = _measure(by_day[name_])
-	_skip_to_night()
+	var dark_night: float = await _night_light()
+	_check(dark_night < plain_night * 0.8 and dark_night > plain_night * 0.4, "Dark Night: the world is darker, not black (%.2f of %.2f)" % [dark_night, plain_night])
 	var at_night: Dictionary = {"torch": _place_torch(Vector3(9, 0, -9)), "Glow Lantern": _place_lantern(Vector3(-9, 0, -9))}
 	for name_ in by_day.keys():
 		for lit in [[by_day, "placed by day"], [at_night, "placed at night"]]:
@@ -71,18 +73,6 @@ func _check_dark_night() -> void:
 	for torch in _torch_places:
 		torch.queue_free()
 	_torch_places.clear()
-
-
-## The morning's banner names tonight's omen and its tip.
-func _check_morning_banner() -> void:
-	await _start(&"thieves")
-	var recorder: AnnouncementRecorder = AnnouncementRecorder.new()
-	Announcements.register_display(recorder)
-	await _skip_to_dawn(1)
-	TimeManager.skip_phase()
-	var morning: Dictionary = recorder.handed.filter(func(entry: Dictionary) -> bool: return entry["kind"] == &"banner").back()
-	_check(morning["text"] == "Day 2" and morning["subtitle"].contains("Thieves' Night") and morning["subtitle"].contains("Guard the stash"),
-		"the morning tells of tonight's omen (%s)" % morning["subtitle"])
 
 
 ## A save from before omens gets some, and keeps them from the next
@@ -123,6 +113,16 @@ func _place_lantern(at: Vector3) -> Torch:
 	var building: Building = _spawn_building(&"glow_lantern", at)
 	_torch_places.append(building)
 	return building.get_node("Aura") as Torch
+
+
+## The light of the sky and the moon once night has fully fallen.
+func _night_light() -> float:
+	_skip_to_night()
+	await _wait(3.5)  # the change into night is a 3 s fade
+	var scene: Node = get_tree().current_scene
+	var sky: WorldEnvironment = scene.find_children("*", "WorldEnvironment", true, false).back() as WorldEnvironment
+	var moon: DirectionalLight3D = scene.find_children("*", "DirectionalLight3D", true, false).back() as DirectionalLight3D
+	return sky.environment.ambient_light_energy + moon.light_energy
 
 
 ## How far `torch` reaches mobs, how far its ring is drawn and how far its

@@ -5,8 +5,9 @@ extends Resource
 ##
 ## One omen: the twist a night has, made known that morning. Stored as a
 ## .tres under res://resources/omens/. The run config says which night
-## has which (RunConfig.omen_on); the mob spawner and the torches ask for
-## tonight's (RunSession.omen_tonight) and read their numbers here.
+## has which (RunConfig.omen_on); the mob spawner, the torches and the
+## world's lighting ask for tonight's (RunSession.omen_tonight) and read
+## their numbers here.
 
 @export var id: StringName = &""
 @export var display_name: String = ""
@@ -27,6 +28,8 @@ extends Resource
 ## How far torches and Glow Lanterns reach through the night, times this:
 ## both their light and what they do to mobs.
 @export var light_reach_factor: float = 1.0
+## The night sky's and the moon's light, times this (WorldLighting).
+@export var night_light_factor: float = 1.0
 
 
 func icon_texture() -> Texture2D:
@@ -52,6 +55,8 @@ func problems() -> PackedStringArray:
 		out.append("has an odd number of extra thieves or beasts (%d, %d)" % [extra_thieves, extra_beasts])
 	if light_reach_factor < 0.25 or light_reach_factor > 1.0:
 		out.append("has an odd light reach factor (%s)" % light_reach_factor)
+	if night_light_factor < 0.4 or night_light_factor > 1.0:
+		out.append("has an odd night light factor (%s)" % night_light_factor)
 	if imp_count_factor == 1.0 and imp_hp_factor == 1.0 and extra_thieves == 0 and extra_beasts == 0 and light_reach_factor == 1.0:
 		out.append("changes nothing")
 	return out

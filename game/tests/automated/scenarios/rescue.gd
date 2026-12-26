@@ -308,6 +308,7 @@ func _run_hud() -> void:
 	# The label is drawn before the countdown moves on in a long frame.
 	var shown: int = ceili(rescue.seconds_left())
 	_check(_any_shown([str(shown), str(shown + 1)]), "with the seconds left")
+	await _check_push_badge_clear_of_plate()
 	companion.global_position = player.global_position + Vector3(1, 0, 0)
 	await _wait_until(func() -> bool: return rescue.progress(player) > 0.1, 2.0)
 	await _frames(2)
@@ -422,6 +423,18 @@ func _run_barks() -> void:
 ## A run in its first night with no mobs of its own: the spawner is held.
 ## An ending book left open by a run won before would take the clicks and
 ## hush the barks.
+## A push from the south, whose badge would sit where the plate is.
+func _check_push_badge_clear_of_plate() -> void:
+	var points: Array[Vector3] = [Vector3(0, 0, 30)]
+	_hud().call(&"show_push_warning", points, 5.0)
+	await _frames(2)
+	var plate: Rect2 = (_hud().find_child("RescuePlate", true, false) as Control).get_global_rect()
+	var spot: Vector2 = (_hud().find_children("*", "PushWarning", true, false)[0] as PushWarning).spots()[0]
+	_check(plate.has_area() and spot.y > 360.0 and not plate.grow(PushWarning.BADGE_REACH).has_point(spot),
+		"a push badge at the bottom keeps clear of it (%s, plate %s)" % [spot, plate])
+	_hud().call(&"hide_push_warning")
+
+
 func _start_night(config: RunConfig = null) -> void:
 	for book in get_tree().get_nodes_in_group("story_book"):
 		book.free()

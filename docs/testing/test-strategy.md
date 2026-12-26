@@ -184,7 +184,8 @@ them in `test-plan.md` files, archived in `docs/history/features/`.)
   there only once a second script needs it.
 - **Smoke runs have no omens** unless a scenario sets its config's
   `omen_override` (`_run_of` switches them off), so the mobs of a night
-  are the ones its lists say. `omens.gd` checks the omens.
+  are the ones its lists say. `omens.gd` checks the omens,
+  `omen_banner.gd` how the player is told.
 - **No script depends on another.** Every script starts from a clean
   slate: no camp, nothing left on the test root, no save, a fresh
   profile and story, Leo with Nela on a 3-night story run. The scripts

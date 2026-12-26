@@ -511,11 +511,12 @@ func _ready() -> void:
 	get_tree().quit(0)
 
 
-## The same camp on a plain night and on Dark Night, and the morning
-## before it.
+## The morning of each omen (its banner up, and its icon by the clock),
+## the same camp on a plain night and on Dark Night, and a push from the
+## south while a hero is down.
 func _omen_shots() -> void:
 	SaveManager.set_save_path("user://screenshot_save.json")
-	for omen in [RunConfig.NO_OMEN, &"dark"]:
+	for omen in [&"swarm", &"thieves", &"stomping", &"dark", RunConfig.NO_OMEN]:
 		var run: RunConfig = RunConfig.for_chapter(1)
 		run.omen_override = omen
 		run.day_chest_day = 0
@@ -533,13 +534,23 @@ func _omen_shots() -> void:
 		add_child(placed.back())
 		placed.back().global_position = Vector3(0, 0, 7)
 		TimeManager.start_run(2)
-		await _settle(1.5)
-		_shot("16_morning_%s" % omen)
-		while not TimeManager.is_night():
-			TimeManager.skip_phase()
-		while TimeManager.night_seconds - TimeManager.remaining_seconds < 6.0:  # full night, by the game's clock
+		while TimeManager.day_seconds - TimeManager.remaining_seconds < 6.0:  # past the "Day 2" banner
 			await _settle(0.2)
-		_shot("16b_night_%s" % omen)
+		_shot("16_morning_%s" % omen)
+		if omen == RunConfig.NO_OMEN or omen == &"dark":
+			while not TimeManager.is_night():
+				TimeManager.skip_phase()
+			while TimeManager.night_seconds - TimeManager.remaining_seconds < 9.0:  # full night, by the game's clock
+				await _settle(0.2)
+			_shot("16b_night_%s" % omen)
+		if omen == RunConfig.NO_OMEN:
+			var south: Array[Vector3] = [Vector3(0, 0, 30)]
+			Party.companion().set_physics_process(false)
+			Party.player_hero().clear_invulnerability()
+			Party.player_hero().take_damage(9999)
+			main.get_node("HUD").call(&"show_push_warning", south, 5.0)
+			await _settle(0.3)
+			_shot("17_push_and_rescue")
 		for node in placed + get_tree().get_nodes_in_group("mobs"):
 			node.queue_free()
 		main.queue_free()

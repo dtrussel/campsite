@@ -325,6 +325,30 @@ class LanternDial extends Control:
 		draw_arc(center, radius + 1.0, 0.0, TAU, 48, UiKit.COLOR_BRASS, 2.0, true)
 
 
+## Tonight's omen: its icon in a round frame, its name and tip on hover.
+class OmenDial extends Control:
+	var _icon: Texture2D = null
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_PASS
+		visible = false
+
+	func set_omen(omen: OmenDefinition) -> void:
+		visible = omen != null
+		_icon = omen.icon_texture() if omen != null else null
+		tooltip_text = "%s: %s" % [omen.display_name, omen.tip] if omen != null else ""
+		queue_redraw()
+
+	func _draw() -> void:
+		var center: Vector2 = size * 0.5
+		var radius: float = minf(size.x, size.y) * 0.5 - 3.0
+		draw_circle(center, radius + 3.0, UiKit.COLOR_INK)
+		draw_circle(center, radius, Color(0.55, 0.62, 0.78))
+		if _icon != null:
+			draw_texture_rect(_icon, Rect2(center - Vector2.ONE * radius, Vector2.ONE * radius * 2.0), false)
+		draw_arc(center, radius + 1.0, 0.0, TAU, 48, UiKit.COLOR_BRASS, 2.0, true)
+
+
 class Glyph extends Control:
 	var kind: String = "star"
 	var color: Color = Color(1, 0.85, 0.35)

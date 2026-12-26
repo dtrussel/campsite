@@ -17,19 +17,25 @@ const _INSET_BOTTOM: float = 165.0
 ## A badge for the top edge goes up beside the clock strip, this far from
 ## the middle: under the strip it would cover the banner and the hero.
 const _TOP_GAP: Vector2 = Vector2(255.0, 58.0)
+## The farthest any part of a badge is from its middle (its pointer).
+const BADGE_REACH: float = 52.0
 const _ICON: Texture2D = preload("res://assets/icons/portrait_imp.png")
 
 var _points: Array[Vector3] = []
 var _seconds_left: float = 0.0
 var _age: float = 0.0
 var _marks: Array[PushMark] = []
+## Plates near the bottom of the screen that a badge rises above.
+var _plates: Array[Control] = []
 
 
-## A warning of a push from `points` that starts in `seconds`.
-static func make(points: Array[Vector3], seconds: float) -> PushWarning:
+## A warning of a push from `points` that starts in `seconds`, its
+## badges kept above `plates` while they show.
+static func make(points: Array[Vector3], seconds: float, plates: Array[Control] = []) -> PushWarning:
 	var warning: PushWarning = PushWarning.new()
 	warning._points = points
 	warning._seconds_left = seconds
+	warning._plates = plates
 	return warning
 
 
@@ -73,6 +79,14 @@ func _badge_area() -> Rect2:
 
 
 func _spot(point: Vector3) -> Vector2:
+	var spot: Vector2 = _spot_on_edge_or_place(point)
+	for plate in _plates:
+		if plate.is_visible_in_tree() and plate.get_global_rect().grow(BADGE_REACH).has_point(spot):
+			spot.y = plate.get_global_rect().position.y - BADGE_REACH - 4.0
+	return spot
+
+
+func _spot_on_edge_or_place(point: Vector3) -> Vector2:
 	var area: Rect2 = _badge_area()
 	var camera: Camera3D = get_viewport().get_camera_3d()
 	if camera == null:

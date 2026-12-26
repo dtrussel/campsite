@@ -73,6 +73,13 @@ func _ready() -> void:
 	for p in portraits:
 		if only.is_empty() or only.has(p[0]):
 			await _portrait(p[0], p[1], p[2], p[3], p[4], p[5], p[6] if p.size() > 6 else {})
+	# The omens: whole creatures, and pictures composed of the icons above.
+	var omens: Dictionary = {
+		"omen_thieves": _omen_thieves, "omen_stomping": _omen_stomping, "omen_swarm": _omen_swarm, "omen_dark": _omen_dark,
+	}
+	for omen in omens.keys():
+		if only.is_empty() or only.has(omen):
+			await (omens[omen] as Callable).call()
 	print("render_icons: done")
 	get_tree().quit()
 
@@ -167,6 +174,93 @@ func _portrait(name: String, path: String, style: String, hidden: Array, raise: 
 		await RenderingServer.frame_post_draw
 	var image: Image = _viewport.get_texture().get_image()
 	image.save_png(ProjectSettings.globalize_path(OUT_DIR + name + ".png"))
+	print("render_icons: ", name)
+
+
+## Thieves' Night: the gremlin and the wood it is after.
+func _omen_thieves() -> void:
+	await _render("omen_thieves", _creature("mushroom_gremlin.glb", "Gremlin_Idle"), 0.0, 0.7, 0.0, 0.35)
+	var picture: Image = _blank()
+	_place(picture, _saved("omen_thieves"), 1.02, Vector2(0.46, 0.54))
+	_place(picture, _saved("wood"), 0.62, Vector2(0.68, 0.76))
+	_save(picture, "omen_thieves")
+
+
+## Stomping Night: a Bramble Beast.
+func _omen_stomping() -> void:
+	await _render("omen_stomping", _creature("bramble_beast.glb", "Beast_Idle"), 0.0, 0.7, 0.0, 0.35)
+	var picture: Image = _blank()
+	_place(picture, _saved("omen_stomping"), 1.06, Vector2(0.5, 0.54))
+	_save(picture, "omen_stomping")
+
+
+## Swarm Night: three imps, one in front.
+func _omen_swarm() -> void:
+	var picture: Image = _blank()
+	_place(picture, _saved("portrait_imp"), 0.52, Vector2(0.27, 0.34))
+	_place(picture, _saved("portrait_imp"), 0.52, Vector2(0.73, 0.34))
+	_place(picture, _saved("portrait_imp"), 0.74, Vector2(0.5, 0.66))
+	_save(picture, "omen_swarm")
+
+
+## Dark Night: a torch whose light hardly reaches into the black.
+func _omen_dark() -> void:
+	var picture: Image = _blank()
+	for y in SIZE:
+		for x in SIZE:
+			var at: Vector2 = (Vector2(x, y) + Vector2(0.5, 0.5)) / SIZE
+			var glow: float = 1.0 - smoothstep(0.08, 0.34, at.distance_to(Vector2(0.5, 0.36)))
+			picture.set_pixel(x, y, Color(0.03, 0.03, 0.08).lerp(Color(0.95, 0.45, 0.12), glow * 0.8))
+	_place(picture, _saved("torch"), 0.9, Vector2(0.5, 0.64))
+	# The flame, a drop with a bright heart.
+	for y in SIZE:
+		for x in SIZE:
+			var at: Vector2 = (Vector2(x, y) + Vector2(0.5, 0.5)) / SIZE - Vector2(0.5, 0.29)
+			var width: float = 0.1 * clampf((at.y + 0.17) / 0.17, 0.0, 1.0)
+			var inside: float = 1.0 - Vector2(at.x / maxf(width, 0.001), at.y / 0.12 if at.y > 0.0 else 0.0).length()
+			if at.y > -0.17 and inside > 0.0:
+				picture.set_pixel(x, y, Color(1.0, 0.6, 0.12).lerp(Color(1.0, 0.95, 0.6), smoothstep(0.2, 0.6, inside)))
+	_save(picture, "omen_dark")
+
+
+## A creature standing in `clip`.
+func _creature(file: String, clip: String) -> Node3D:
+	var visual: CharacterVisual = CharacterVisual.new()
+	visual.clips = {&"idle": clip}
+	visual.model_scene = load(CUSTOM + file)
+	visual.model_scale = 1.0
+	visual.style = "shadow"
+	return visual
+
+
+func _blank() -> Image:
+	return Image.create_empty(SIZE, SIZE, false, Image.FORMAT_RGBA8)
+
+
+## The icon `name` as it is on disk now.
+func _saved(name: String) -> Image:
+	var image: Image = Image.load_from_file(ProjectSettings.globalize_path(OUT_DIR + name + ".png"))
+	image.convert(Image.FORMAT_RGBA8)
+	return image
+
+
+## Blends what `icon` shows, without its empty border, into `picture`:
+## `size` (its longer side) and `middle` are parts of the picture's own.
+func _place(picture: Image, icon: Image, size: float, middle: Vector2) -> void:
+	var shown: Image = icon.get_region(icon.get_used_rect())
+	var by: float = SIZE * size / maxi(shown.get_width(), shown.get_height())
+	shown.resize(roundi(shown.get_width() * by), roundi(shown.get_height() * by), Image.INTERPOLATE_LANCZOS)
+	picture.blend_rect(shown, Rect2i(Vector2i.ZERO, shown.get_size()), Vector2i(middle * SIZE) - shown.get_size() / 2)
+
+
+## Saves `picture` cut round, as the HUD's dial frames it.
+func _save(picture: Image, name: String) -> void:
+	for y in SIZE:
+		for x in SIZE:
+			var color: Color = picture.get_pixel(x, y)
+			color.a *= clampf(SIZE * 0.5 - Vector2(x + 0.5, y + 0.5).distance_to(Vector2.ONE * SIZE * 0.5), 0.0, 1.0)
+			picture.set_pixel(x, y, color)
+	picture.save_png(ProjectSettings.globalize_path(OUT_DIR + name + ".png"))
 	print("render_icons: ", name)
 
 

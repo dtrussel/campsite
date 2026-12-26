@@ -3,8 +3,6 @@ extends CanvasLayer
 ## The in-game HUD and the Announcements display: it draws what it is
 ## handed and decides nothing (see software-architecture.md).
 
-const _BANNER_SECONDS: float = 3.5
-
 const _TOP_WIDTH: float = 330.0
 const _DIAL_SIZE: float = 58.0
 const _BANNER_Y: float = 104.0
@@ -26,6 +24,7 @@ var _companion: Companion = null
 var _base_core: Node = null
 
 var _clock: HudWidgets.DayClock = null
+var _omen_dial: HudWidgets.OmenDial = null
 var _moons: Array = []  # HudWidgets.Glyph per night to survive
 var _imps_row: Control = null  # canvas tag under the dial
 var _campfire_bar: HudWidgets.StatBar = null
@@ -37,6 +36,7 @@ var _banner_tween: Tween = null
 ## up in a run.
 var _banner_sub: Label = null
 var _banner_sub_plate: PanelContainer = null
+var _banner_icon: TextureRect = null
 ## The banner's faded-in alpha; it is drawn at zero while the perk
 ## picker is open, so "NIGHT N!" never sits on the picker's heading.
 var _banner_alpha: float = 0.0
@@ -60,6 +60,7 @@ var _reach_bar: HudWidgets.StatBar = null
 var _boss: BossController = null
 var _story_card: StoryCard = null
 var _push_warning: PushWarning = null
+var _rescue_plate: RescuePlate = null
 var _perk_host: Control = null
 var _toast_stack: VBoxContainer = null
 var _lantern_dial: HudWidgets.LanternDial = null
@@ -82,9 +83,9 @@ func _ready() -> void:
 	_build_story_host(root)
 	_build_toast_stack(root)
 	_build_perk_host(root)
-	var rescue_plate: RescuePlate = RescuePlate.new()
-	_anchor(rescue_plate, Control.PRESET_CENTER_BOTTOM, Vector2(0, RescuePlate.PLACE_Y))
-	root.add_child(rescue_plate)
+	_rescue_plate = RescuePlate.new()
+	_anchor(_rescue_plate, Control.PRESET_CENTER_BOTTOM, Vector2(0, RescuePlate.PLACE_Y))
+	root.add_child(_rescue_plate)
 
 	ResourceManager.resource_changed.connect(_on_resource_changed)
 	ResourceManager.caps_changed.connect(_refresh_tray)
@@ -198,6 +199,15 @@ func _build_top(root: Control) -> void:
 	_lantern_dial.size = Vector2(44, 44)
 	_lantern_dial.position = Vector2(-52, 9)
 	top.add_child(_lantern_dial)
+
+	# Tonight's omen sits just right of it. Push badges use the gaps
+	# further out (PushWarning), so nothing else fits beside the strip.
+	_omen_dial = HudWidgets.OmenDial.new()
+	_omen_dial.size = Vector2(44, 44)
+	_omen_dial.position = Vector2(_TOP_WIDTH + 8, 9)
+	top.add_child(_omen_dial)
+	TimeManager.phase_changed.connect(_refresh_omen)
+	_refresh_omen(TimeManager.current_phase)
 
 
 func _build_sibling_frame(root: Control) -> void:
@@ -415,12 +425,23 @@ func _build_banner(root: Control) -> void:
 	_banner_sub_plate.modulate.a = 0.0
 	_banner_sub_plate.visible = false
 	root.add_child(_banner_sub_plate)
+	var sub_row: HBoxContainer = HBoxContainer.new()
+	sub_row.add_theme_constant_override("separation", 10)
+	sub_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_banner_sub_plate.add_child(sub_row)
+	_banner_icon = TextureRect.new()
+	_banner_icon.custom_minimum_size = Vector2(56, 56)
+	_banner_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_banner_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_banner_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sub_row.add_child(_banner_icon)
 	_banner_sub = UiKit.label("", 19, UiKit.COLOR_TEXT)
+	_banner_sub.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_banner_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_banner_sub.add_theme_constant_override("outline_size", 6)
 	_banner_sub.add_theme_color_override("font_outline_color", UiKit.COLOR_INK)
 	_banner_sub.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_banner_sub_plate.add_child(_banner_sub)
+	sub_row.add_child(_banner_sub)
 
 
 ## The Moon-Eater's health under the top strip, and a thin
@@ -470,10 +491,11 @@ func hide_boss_bar() -> void:
 
 
 ## Display (Announcements): marks the sides a push comes from in
-## `seconds`, with its call. The badges sit under everything else.
+## `seconds`, with its call. The badges sit under everything else, and
+## rise clear of the plates that come and go above the hero bar.
 func show_push_warning(points: Array[Vector3], seconds: float) -> void:
 	hide_push_warning()
-	_push_warning = PushWarning.make(points, seconds)
+	_push_warning = PushWarning.make(points, seconds, [_rescue_plate, _build_label.get_meta(&"plate")])
 	var root: Node = _perk_host.get_parent()
 	root.add_child(_push_warning)
 	root.move_child(_push_warning, 0)
@@ -762,6 +784,11 @@ func _refresh_campfire() -> void:
 	_campfire_bar.set_values(_base_core.current_hp, _base_core.max_hp)
 
 
+## Tonight's omen stays by the clock from the morning until dawn.
+func _refresh_omen(phase: int) -> void:
+	_omen_dial.set_omen(RunSession.omen_tonight() if phase != TimeManager.Phase.DAWN else null)
+
+
 func _phase_duration(phase: int) -> float:
 	match phase:
 		TimeManager.Phase.SUNSET: return TimeManager.sunset_seconds
@@ -773,21 +800,24 @@ func _phase_duration(phase: int) -> float:
 # --- Events --------------------------------------------------------------------
 
 ## Display (Announcements): shows `text` on the banner ribbon, with
-## `subtitle` on a plate under it, then fades it.
-func show_banner(text: String, color: Color = UiKit.COLOR_GOLD_LIGHT, subtitle: String = "") -> void:
+## `subtitle` and `icon` on a plate under it, then fades it.
+func show_banner(text: String, color: Color = UiKit.COLOR_GOLD_LIGHT, subtitle: String = "", icon: Texture2D = null) -> void:
 	_banner.text = text.to_upper()
 	_banner.add_theme_color_override("font_color", color)
 	_banner_sub.text = subtitle
+	_banner_icon.texture = icon
+	_banner_icon.visible = icon != null
 	_banner_sub_plate.visible = subtitle != ""
-	_banner_sub_plate.reset_size()
+	# From nothing at the middle, it grows to fit both ways.
+	_banner_sub_plate.offset_left = 0.0
+	_banner_sub_plate.offset_right = 0.0
 	if _banner_tween != null:
 		_banner_tween.kill()
 	_set_banner_alpha(0.0)
 	_banner_tween = create_tween()
-	_banner_tween.tween_method(_set_banner_alpha, 0.0, 1.0, 0.25)
-	# A subtitle needs a moment longer to read.
-	_banner_tween.tween_interval(_BANNER_SECONDS + (2.0 if subtitle != "" else 0.0))
-	_banner_tween.tween_method(_set_banner_alpha, 1.0, 0.0, 0.6)
+	_banner_tween.tween_method(_set_banner_alpha, 0.0, 1.0, Announcements.BANNER_FADE_IN)
+	_banner_tween.tween_interval(Announcements.banner_seconds(subtitle))
+	_banner_tween.tween_method(_set_banner_alpha, 1.0, 0.0, Announcements.BANNER_FADE_OUT)
 
 
 func _set_banner_alpha(alpha: float) -> void:
