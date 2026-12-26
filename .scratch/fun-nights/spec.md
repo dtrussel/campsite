@@ -8,9 +8,9 @@ Agreed with the user on 2026-12-26 in a `/grill-with-docs` session on "make the 
 
 Nights are the payoff of the game, but the player has little to do in them. Auto-fight picks the targets, the heroes have no active combat ability, and mobs arrive one at a time from random sides, so there is never a group to deal with or a side to defend. Every run's night N has the same mix of mobs.
 
-Preparing barely matters either. In the balance sim, which skips the days and never builds or crafts, a hero who chases mobs won all three nights of Chapter 1 with the companion on Guard and again on Follow. With no player input the sim won one run (companion idle) and lost one on night 2 (companion guarding). That is one run per setup, so it is a pattern, not proof; ticket 01 measures it properly.
+Preparing barely matters either. Ticket 01 measured it: over 20 seeds of Chapter 1, a hero who chases mobs with the companion on Guard wins every run, prepared or not, as Leo or as Nela. Preparing only shows in the HP left at the last dawn.
 
-Later nights also lose mobs. With one mob every 5.5 s and a 120 s night, waves from about night 6 are still arriving when dawn comes, so their last mobs never appear.
+*Corrected 2026-12-26 after ticket 01:* this section first said that mobs arrive every 5.5 s and that waves from about night 6 are cut off by dawn. That was wrong. The world scene overrides the spawner's interval with 2.5 s, so every planned mob arrives, and the slower spawning meant by playtest 1 (044) never took effect. Nights 1&ndash;6 are over in about 17 to 71 s of the 120 s.
 
 ## Solution
 
@@ -65,6 +65,7 @@ Numbers marked *start* are first values for ticket 08 to tune. They live in data
 
 - The mob spawner plans a wave as a list of pushes, each with its mobs and its one or two sides. Planning is separate from spawning so that it can be tested without waiting.
 - *Start:* night 1 has two pushes, later nights three. Warning 5 s before each push. Mobs within a push arrive about 1 s apart. A breather of about 12 s follows once a push is beaten; the next push comes anyway if the last one drags on.
+- The spawner's settings live in one place: the world scene must not quietly override the script's values.
 - Every push must have started by 85 s into the 120 s night. The existing cap on mobs on the field also applies: mobs wait at the edge until there is room.
 - Thieves come in early pushes and Bramble Beasts in later ones, as now. Endless growth is unchanged.
 - The warning marks the side in the world and at the screen edge, with a sound. Announcements decides when it shows; the HUD only draws it.
@@ -100,6 +101,7 @@ Numbers marked *start* are first values for ticket 08 to tune. They live in data
 
 - "Modestly prepared" means, by night 3: 4 fences, 1 Snap Trap, 2 torches and tool tier 1.
 - Targets in the sim, over at least 20 seeds of Chapter 1, played by a hero who fights: prepared wins at least 70%, unprepared at most 30%. Neither loses on night 1.
+- Ticket 01's baseline is 100% for both, so nights must get a good deal harder, not only be rearranged. Pushes come first; if they and the omens are not enough, ticket 08 raises the mobs' numbers.
 - There is no difficulty menu. Day length stays 200 s, and N still calls the night early.
 
 ## Testing Decisions

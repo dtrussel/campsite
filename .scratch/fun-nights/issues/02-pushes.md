@@ -10,6 +10,7 @@ Blocked by: 01
 - [ ] Smoke: the warning shows before the push and names the sides its mobs then come from.
 - [ ] Smoke: a beaten push is followed by a breather, a push that drags on does not hold up the next, and beating the last one brings dawn early.
 - [ ] Smoke: mobs on the field never pass the cap, and the waiting ones come when there is room.
+- [ ] The world scene no longer overrides the spawner's timing (it sets a 2.5 s interval over the script's 5.5 s; see ticket 01's comments).
 - [ ] The Moon-Eater's night plays as before (its scenario passes unchanged).
 - [ ] The warning goes through Announcements; the HUD only draws it.
 - [ ] `tools/check.sh` passes.
