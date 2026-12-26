@@ -573,6 +573,26 @@ sets only the mobs.
 - **The Moon-Eater's night** has no pushes: it rises 2 s in, and its
   escort follows from any side, one every 2.5 s.
 
+### Omens
+
+Most nights have an **omen**, a twist told that morning with a tip. Each
+is a `.tres` under `game/resources/omens/`, numbers included.
+
+| Omen | What changes | Tip |
+|---|---|---|
+| Swarm Night | 60% more imps, each with 60% HP | Build traps and lanterns! |
+| Thieves' Night | 3 more gremlins | Guard the stash! |
+| Stomping Night | 2 more Bramble Beasts, 30% fewer imps | Build decoy fences and fight away from camp! |
+| Dark Night | Torches and Glow Lanterns reach 60% as far through the night, light and mob effects both | Torches shine less far. Build more! |
+
+- Night 1 and the Moon-Eater's night have none. The others are dealt like
+  cards: all four before any comes again, and never the same one twice
+  running. Chapter 1's night 2 is always Swarm or Thieves' Night.
+- The run's omen seed is saved, so Continue keeps tonight's omen.
+- Swarm Night brings no extra Glow Shards: only as many imps as on a plain
+  night can drop one, spread over its pushes.
+- The Moon Lantern is not dimmed on Dark Night.
+
 ### Pacing
 
 *Playtest 1 (feature 044) slowed the game down.* Testers found the

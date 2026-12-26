@@ -12,6 +12,8 @@ extends RefCounted
 class Arrival:
 	var definition: MobDefinition
 	var side: StringName
+	## Whether it may drop its loot when beaten.
+	var carries_loot: bool = true
 
 	func _init(definition_: MobDefinition, side_: StringName) -> void:
 		definition = definition_

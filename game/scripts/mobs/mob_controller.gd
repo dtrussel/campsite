@@ -37,8 +37,12 @@ const PICKUP_SCENE: PackedScene = preload("res://scenes/world/ItemPickup.tscn")
 
 var current_hp: int = 0
 ## Set by the spawner before the mob enters the tree: endless nights
-## past the story make mobs tougher (1 = the definition's HP).
+## past the story make mobs tougher, and an omen can make imps weaker
+## (1 = the definition's HP).
 var hp_multiplier: float = 1.0
+## Set by the spawner: whether it may drop its loot (Swarm Night's extra
+## imps have none).
+var carries_loot: bool = true
 var state: int = State.MOVING_TO_TARGET
 
 var _base: Node3D = null
@@ -280,7 +284,7 @@ func is_stunned() -> bool:
 func _maybe_drop_loot() -> void:
 	if definition == null or definition.drop_item == &"":
 		return
-	if not GameManager.roll_loot(definition):
+	if not carries_loot or not GameManager.roll_loot(definition):
 		return
 	var pickup: Node3D = PICKUP_SCENE.instantiate() as Node3D
 	pickup.set("item_id", definition.drop_item)

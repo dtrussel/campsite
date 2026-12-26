@@ -19,6 +19,9 @@ extends Node3D
 ##
 ## The numbers live here only: the world scene sets the mobs, no numbers.
 ##
+## The night's omen (the run config's) changes the counts and the imps'
+## HP; its own numbers are in its OmenDefinition.
+##
 ## Chapter 2's last night is the Moon-Eater with a small
 ## escort, its eyes watch from the treeline the nights before, and it
 ## summons imp packs through summon() (never past mob_cap).
@@ -163,7 +166,7 @@ func _line_up_next_push() -> void:
 
 func _spawn_next() -> void:
 	var arrival: WavePush.Arrival = _arriving.pop_front()
-	_spawn_one(arrival.definition, arrival.side)
+	_spawn_one(arrival.definition, arrival.side, arrival.carries_loot)
 	_remaining_to_spawn -= 1
 	_next_spawn_in = boss_interval_seconds if is_boss_night(TimeManager.day_number) else mob_interval_seconds
 
@@ -188,7 +191,9 @@ func _on_night_started(day_number: int) -> void:
 	for push in _pushes:
 		_remaining_to_spawn += push.arrivals.size()
 	_alive_mobs.clear()
-	PlaytestLog.write("wave_started night=%d mobs=%d" % [day_number, _remaining_to_spawn])
+	var omen: OmenDefinition = RunSession.config.omen_on(day_number)
+	PlaytestLog.write("wave_started night=%d mobs=%d omen=%s" % [day_number, _remaining_to_spawn,
+		omen.id if omen != null else RunConfig.NO_OMEN])
 	wave_started.emit(day_number, _remaining_to_spawn)
 	if is_eyes_night(day_number):
 		_show_eyes()
@@ -220,9 +225,15 @@ func _boss_point() -> Vector3:
 	return _side_position(boss_spawn_point)
 
 
-## Imps on a night (in endless, less the ones turned into heavies and
-## thieves).
+## Imps on a night, as its omen has it.
 func get_wave_size(night: int) -> int:
+	var omen: OmenDefinition = RunSession.config.omen_on(night)
+	return roundi(_plain_imps(night) * (omen.imp_count_factor if omen != null else 1.0))
+
+
+## Imps on a night without its omen (in endless, less the ones turned
+## into heavies and thieves).
+func _plain_imps(night: int) -> int:
 	if wave_sizes.is_empty():
 		return 3
 	var index: int = night - 1
@@ -237,13 +248,17 @@ func get_wave_size(night: int) -> int:
 func get_heavy_count(night: int) -> int:
 	if heavy_definition == null:
 		return 0
-	return _count_for(heavy_counts, heavy_per_night_extra, night) + _endless_bonus(heavy_definition, night)
+	var omen: OmenDefinition = RunSession.config.omen_on(night)
+	return _count_for(heavy_counts, heavy_per_night_extra, night) + _endless_bonus(heavy_definition, night) \
+		+ (omen.extra_beasts if omen != null else 0)
 
 
 func get_sneak_count(night: int) -> int:
 	if sneak_definition == null:
 		return 0
-	return _count_for(sneak_counts, sneak_per_night_extra, night) + _endless_bonus(sneak_definition, night)
+	var omen: OmenDefinition = RunSession.config.omen_on(night)
+	return _count_for(sneak_counts, sneak_per_night_extra, night) + _endless_bonus(sneak_definition, night) \
+		+ (omen.extra_thieves if omen != null else 0)
 
 
 ## Nights past the story's last in an endless run (0 otherwise).
@@ -251,9 +266,12 @@ func endless_nights_past(night: int) -> int:
 	return RunSession.config.nights_past_story(night)
 
 
-## What a mob's HP is multiplied by on `night`: 1 in the story chapters.
-func hp_multiplier(night: int) -> float:
-	return 1.0 + endless_hp_per_night * endless_nights_past(night)
+## What the HP of a `definition` is multiplied by on `night`: 1, more
+## past the story in endless, and for an imp what the omen makes of it.
+func hp_multiplier(night: int, definition: MobDefinition = null) -> float:
+	var omen: OmenDefinition = RunSession.config.omen_on(night)
+	return (1.0 + endless_hp_per_night * endless_nights_past(night)) \
+		* (omen.imp_hp_factor if omen != null and definition != null and definition == mob_definition else 1.0)
 
 
 ## Imps turned into one `definition` each (heavy or thief) in endless:
@@ -282,7 +300,23 @@ func plan_night(night: int) -> Array[WavePush]:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = hash([RunSession.config.wave_seed, night])
 	var count: int = push_counts[clampi(night - 1, 0, push_counts.size() - 1)]
-	return WavePush.split(wave, count, _sides(), rng, first_push_seconds, push_gap_seconds)
+	var pushes: Array[WavePush] = WavePush.split(wave, count, _sides(), rng, first_push_seconds, push_gap_seconds)
+	_share_out_loot(pushes, _plain_imps(night))
+	return pushes
+
+
+## Lets only `count` of the imps in `pushes` drop loot, spread evenly over
+## the night, so an omen's extra imps bring no extra Glow Shards.
+func _share_out_loot(pushes: Array[WavePush], count: int) -> void:
+	var imps: Array[WavePush.Arrival] = []
+	for push in pushes:
+		for arrival in push.arrivals:
+			if arrival.definition == mob_definition:
+				imps.append(arrival)
+	if imps.size() <= count:
+		return
+	for i in imps.size():
+		imps[i].carries_loot = (i + 1) * count / imps.size() > i * count / imps.size()
 
 
 ## The sides mobs come from: the names of the Marker3D children.
@@ -332,7 +366,7 @@ func _on_dawn_started(_day_number: int) -> void:
 
 
 ## Brings one `definition` in from `side`, or from any side for &"".
-func _spawn_one(definition: MobDefinition, side: StringName = &"") -> void:
+func _spawn_one(definition: MobDefinition, side: StringName = &"", carries_loot: bool = true) -> void:
 	if definition == null or definition.get_scene() == null:
 		return
 	var parent: Node = get_tree().current_scene
@@ -340,7 +374,8 @@ func _spawn_one(definition: MobDefinition, side: StringName = &"") -> void:
 		return
 	var instance: Node = definition.get_scene().instantiate()
 	if instance is Mob:
-		(instance as Mob).hp_multiplier = hp_multiplier(TimeManager.day_number)
+		(instance as Mob).hp_multiplier = hp_multiplier(TimeManager.day_number, definition)
+		(instance as Mob).carries_loot = carries_loot
 	var mob: Node3D = instance as Node3D
 	if mob == null:
 		instance.queue_free()

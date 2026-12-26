@@ -78,7 +78,7 @@ them in `test-plan.md` files, archived in `docs/history/features/`.)
   plays `game/tests/sim/balance_sim.tscn` over many seeds, one process
   per seed, and sums each setup up: wins, the night and reason of each
   loss, night lengths in game seconds, HP at each dawn, and mobs that
-  never arrived. With no arguments it plays Chapter 1 as Leo and as
+  never arrived, with a line for each omen a night had. With no arguments it plays Chapter 1 as Leo and as
   Nela, prepared and unprepared, 20 seeds each (about a minute a setup
   on 4 cores). Each argument is one setup:
   `SEEDS=40 tools/balance_sim.sh "hero=nela chapter=2 prepared"`.
@@ -89,7 +89,8 @@ them in `test-plan.md` files, archived in `docs/history/features/`.)
     runs Godot with `--fixed-fps 60`, and `sim_dice.gd` keeps
     gameplay's global random picks (the Moon-Eater's summons, the
     sibling's sidestep) apart from cosmetic ones. The pushes' sides come
-    from the run config's `wave_seed`. Gameplay code that draws from
+    from the run config's `wave_seed`, and the omens from its
+    `omen_seed` (`omen=swarm` forces one, `omen=none` switches them off). Gameplay code that draws from
     the global random stream (`randi()`, `randf()`) needs its node watched
     there; code with its own seeded generator needs nothing.
   - Its pure parts (the prepared camp, the summary) have a unit test,
@@ -181,6 +182,9 @@ them in `test-plan.md` files, archived in `docs/history/features/`.)
   `_start_fresh_run`, `_continue_from`, `_config`, `_wait`,
   `_wait_until`, `_check`, `_spawn_mob` and the rest. Move a helper
   there only once a second script needs it.
+- **Smoke runs have no omens** unless a scenario sets its config's
+  `omen_override` (`_run_of` switches them off), so the mobs of a night
+  are the ones its lists say. `omens.gd` checks the omens.
 - **No script depends on another.** Every script starts from a clean
   slate: no camp, nothing left on the test root, no save, a fresh
   profile and story, Leo with Nela on a 3-night story run. The scripts

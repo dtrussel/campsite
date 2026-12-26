@@ -44,6 +44,8 @@ slow_factor = 0.4
 burn_damage = 2
 burn_interval_seconds = 1.0
 burns_out_at_dawn = false
+ring_path = NodePath("../Radius")
+light_path = NodePath("../Light")
 
 [node name="Radius" type="MeshInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.02, 0)

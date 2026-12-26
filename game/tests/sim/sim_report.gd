@@ -3,7 +3,7 @@ extends RefCounted
 ## Sums up balance sim runs, one block per setup. A run is what
 ## balance_sim.gd prints as JSON after RUN_PREFIX: {setup, seed, won,
 ## reason, nights}, each night {night, seconds, dawned, fire, hero,
-## sibling, level, planned, arrived}.
+## sibling, level, planned, arrived}, and its omen's id ("" for none).
 
 const RUN_PREFIX: String = "sim-run: "
 
@@ -41,7 +41,8 @@ static func _setup_lines(setup: String, runs: Array) -> PackedStringArray:
 	var numbers: Array = nights.keys()
 	numbers.sort()
 	for number in numbers:
-		lines.append(_night_line(number, nights[number]))
+		lines.append(_night_line("night %d" % number, nights[number]))
+		lines.append_array(_omen_lines(number, nights[number]))
 	var lost: Array = losses.keys()
 	lost.sort()
 	for key in lost:
@@ -49,11 +50,28 @@ static func _setup_lines(setup: String, runs: Array) -> PackedStringArray:
 	return lines
 
 
+## One line per omen the night had in some of the runs.
+static func _omen_lines(number: int, nights: Array) -> PackedStringArray:
+	var by_omen: Dictionary = {}
+	for night in nights:
+		var omen: String = night.get("omen", "")
+		if omen != "":
+			if not by_omen.has(omen):
+				by_omen[omen] = []
+			(by_omen[omen] as Array).append(night)
+	var omens: Array = by_omen.keys()
+	omens.sort()
+	var lines: PackedStringArray = PackedStringArray()
+	for omen in omens:
+		lines.append(_night_line("night %d, %s" % [number, omen], by_omen[omen]))
+	return lines
+
+
 ## Night lengths and HP are of the nights that dawned: a lost night
 ## stops where it was lost.
-static func _night_line(number: int, nights: Array) -> String:
+static func _night_line(title: String, nights: Array) -> String:
 	var dawned: Array = nights.filter(func(night: Dictionary) -> bool: return night["dawned"])
-	var line: String = "  night %d: %d of %d dawned" % [number, dawned.size(), nights.size()]
+	var line: String = "  %s: %d of %d dawned" % [title, dawned.size(), nights.size()]
 	if dawned.is_empty():
 		return line
 	var planned: float = 0.0

@@ -5,15 +5,16 @@ extends RefCounted
 ##
 ## What a run starts from (run lifecycle): the party, the chapter (or an
 ## endless run), the nights to win, the seeds of the perk deal, the loot
-## rolls, the pushes' sides and the day chest, and the perk picker's
-## auto-pick time.
+## rolls, the pushes' sides, the day chest and the omens, and the perk
+## picker's auto-pick time.
 ## RunSession holds it for the run in play, and it never changes once
 ## the run has started; the same config plays the same deals, drops and
 ## chest, so a test or a bug report can replay a run.
 ##
 ## It also answers the run's rules: which night is the Moon-Eater's,
-## which dawn wins, how far an endless run is past the story, whether
-## the Moon Lantern starts full and whether the chapter intro plays.
+## which omen a night has, which dawn wins, how far an endless run is
+## past the story, whether the Moon Lantern starts full and whether the
+## chapter intro plays.
 
 ## The nights to win of each story chapter.
 const CHAPTER_NIGHTS: Dictionary = {1: 3, 2: 7}
@@ -24,6 +25,8 @@ const DEFAULT_AUTO_PICK_SECONDS: float = 10.0
 ## The chance a config built for a chapter, or by Again, rolls a day
 ## chest.
 const DAY_CHEST_CHANCE: float = 0.5
+## The omen_override that switches omens off.
+const NO_OMEN: StringName = &"none"
 
 ## The played hero and the companion (HeroRoster ids); set_party keeps
 ## them to known heroes.
@@ -42,6 +45,13 @@ var perk_seed: int = randi()
 var loot_seed: int = randi()
 ## Picks the sides each night's pushes come from (MobSpawner.plan_night).
 var wave_seed: int = randi()
+## Deals the nights' omens (omen_on). The one seed that is saved: a
+## player who was told tonight's omen keeps it through Continue.
+var omen_seed: int = randi()
+## For tests and the balance sim: the omen (OmenDefinition.id) of every
+## night that has one, NO_OMEN for none at all, or &"" to deal them from
+## omen_seed. Not saved.
+var omen_override: StringName = &""
 ## Real seconds the perk picker waits before it auto-picks; 0 (or less)
 ## skips the picker and takes the first card at once.
 var perk_auto_pick_seconds: float = DEFAULT_AUTO_PICK_SECONDS
@@ -91,6 +101,19 @@ func dawn_wins(night: int) -> bool:
 	return not endless and night >= nights_to_win
 
 
+## The omen of `night`, or null: none on night 1 or the Moon-Eater's.
+## Chapter 1 starts with an easy one.
+func omen_on(night: int) -> OmenDefinition:
+	if night <= 1 or is_moon_eater_night(night) or omen_override == NO_OMEN:
+		return null
+	if omen_override != &"":
+		return Omens.get_omen(omen_override)
+	# Night 2 has the first. (The Moon-Eater's night is the run's last, so
+	# it leaves no gap.)
+	var dealt: Array[OmenDefinition] = Omens.deal(omen_seed, night - 1, chapter == 1)
+	return dealt.back() if not dealt.is_empty() else null
+
+
 ## How many nights `night` is past the story's last (0 outside an
 ## endless run, and on the story's nights).
 func nights_past_story(night: int) -> int:
@@ -111,7 +134,7 @@ func plays_intro() -> bool:
 
 ## Again: a copy of this config for the next try, with the same
 ## chapter, mode, nights to win, party, starting perk and auto-pick
-## time, plus fresh seeds and a fresh day chest roll.
+## time, plus fresh seeds (so fresh omens) and a fresh day chest roll.
 func again() -> RunConfig:
 	var config: RunConfig = RunConfig.new()
 	config.hero_id = hero_id
@@ -121,19 +144,21 @@ func again() -> RunConfig:
 	config.nights_to_win = nights_to_win
 	config.perk_auto_pick_seconds = perk_auto_pick_seconds
 	config.starting_perk = starting_perk
+	config.omen_override = omen_override
 	config.day_chest_day = config.roll_day_chest(DAY_CHEST_CHANCE)
 	return config
 
 
 ## Takes `other`'s seeds (the perk deal, loot rolls, the pushes' sides
-## and day chest) and its auto-pick time, keeping this config's shape and
-## party.
+## and day chest) and its test settings (the auto-pick time and the omen
+## override), keeping this config's shape, party and own omen seed.
 func take_seeds_of(other: RunConfig) -> void:
 	perk_seed = other.perk_seed
 	loot_seed = other.loot_seed
 	wave_seed = other.wave_seed
 	chest_seed = other.chest_seed
 	perk_auto_pick_seconds = other.perk_auto_pick_seconds
+	omen_override = other.omen_override
 
 
 ## Sets the party (hero select does, on a draft config); an unknown
@@ -157,22 +182,24 @@ func companion() -> HeroDefinition:
 
 
 ## Writes the config into the save `data`, under the save's run keys:
-## the chapter, the run length, the endless flag, the party and the day
-## chest's day. The seeds and test settings are not saved: a continued
-## run gets fresh ones.
+## the chapter, the run length, the endless flag, the party, the day
+## chest's day and the omen seed. The other seeds and the test settings
+## are not saved: a continued run gets fresh ones.
 func write_save(data: Dictionary) -> void:
 	data["chapter"] = chapter
 	data["nights_to_win"] = nights_to_win
 	data["endless"] = endless
 	data["party"] = {"hero": String(hero_id), "companion": String(companion_id)}
 	data["day_chest_day"] = day_chest_day
+	data["omen_seed"] = omen_seed
 
 
-## The config a save `data` was made with, with fresh seeds. Missing
+## The config a save `data` was made with, the other seeds fresh. Missing
 ## keys are what older saves meant: no endless flag is a story run, no
-## party is Leo with Nela, no day chest's day is none, and no chapter
-## (saves from before it was stored) is read from the run length, 7 or
-## more nights being Chapter 2.
+## party is Leo with Nela, no day chest's day is none, no omen seed is a
+## fresh one (kept from the next save on), and no chapter (saves from
+## before it was stored) is read from the run length, 7 or more nights
+## being Chapter 2.
 static func from_save(data: Dictionary) -> RunConfig:
 	var config: RunConfig = RunConfig.new()
 	config.nights_to_win = int(data.get("nights_to_win", CHAPTER_NIGHTS[1]))
@@ -184,6 +211,7 @@ static func from_save(data: Dictionary) -> RunConfig:
 	var party: Dictionary = GameManager.party_of(data)
 	config.set_party(party["hero"], party["companion"])
 	config.day_chest_day = int(data.get("day_chest_day", 0))
+	config.omen_seed = int(data.get("omen_seed", config.omen_seed))
 	return config
 
 

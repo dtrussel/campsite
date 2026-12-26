@@ -83,8 +83,8 @@ func start(run: RunConfig, open_scene: bool = true) -> void:
 
 ## Continues the run `data` was saved from (SaveManager.load_save or
 ## parse): the run config is built from the save (the chapter, run
-## length, endless flag, party and day chest's day), with the seeds and
-## the auto-pick time from `seeds` (fresh ones when null). The save is
+## length, endless flag, party, day chest's day and omens), with the other
+## seeds and the test settings from `seeds` (fresh ones when null). The save is
 ## applied once the gameplay scene is ready, at the morning after its
 ## day. False (and nothing changes) when `data` is empty.
 func continue_from(data: Dictionary, seeds: RunConfig = null, open_scene: bool = true) -> bool:
@@ -160,6 +160,12 @@ static func merge_state(into: Dictionary, part: Dictionary) -> void:
 			into[key] = value.duplicate(true)
 		else:
 			into[key] = value
+
+
+## The omen of tonight (through the day before it, and until the next
+## morning), or null.
+func omen_tonight() -> OmenDefinition:
+	return config.omen_on(TimeManager.day_number)
 
 
 ## Writes the run to the save file now (the dawn autosave calls this).

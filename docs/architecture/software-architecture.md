@@ -137,7 +137,8 @@ and answers a perk pick at once with the first card (or, with
 **The rules it owns.** Every rule about what is announced and when
 lives in `Announcements`, and the display applies none of them:
 
-- **Time of day:** the day, sunset, night and dawn banners.
+- **Time of day:** the day, sunset, night and dawn banners. The day's
+  has tonight's omen and its tip as the subtitle.
 - **Mob arrivals:** it connects to each `MobSpawner` as it enters the
   tree. A building-breaker, a thief and the boss each get their own
   banner and colour; a thief's theft and escape say what it took. The
@@ -286,6 +287,8 @@ game/scripts/mobs/mob_controller.gd
 game/scripts/mobs/mob_spawner.gd               # plans a night's pushes, then plays them
 game/scripts/mobs/wave_push.gd                 # WavePush: one push's mobs, sides and latest start
 game/scripts/mobs/push_mark.gd                 # a push's side, marked in the world
+game/scripts/game_loop/omen_definition.gd      # data class: one omen and its numbers
+game/scripts/game_loop/omens.gd                # Omens: all of them, and how a seed deals them over the nights
 game/scripts/mobs/boss_controller.gd           # the Moon-Eater (038), extends Mob
 game/scripts/mobs/moon_eater_visual.gd         # its model (assets/custom/moon_eater.glb) and tween clips
 game/scripts/mobs/telegraph.gd                 # ground warnings for big blows
@@ -751,7 +754,7 @@ a run's lifecycle:
   save and opens the gameplay scene, which starts the clock at day 1.
 - `continue_from(data, seeds, open_scene)`: builds the config from the
   save (`RunConfig.from_save`) before any saving system loads, takes the
-  seeds and auto-pick time from `seeds`, resets, then keeps `data` (from
+  other seeds, the auto-pick time and the omen override from `seeds`, resets, then keeps `data` (from
   `SaveManager.load_save` or `parse`) waiting for the gameplay scene.
 - `reset(config)`: every saving system back to a fresh run of `config`
   (the current one when null). It also leaves build mode, which is not
@@ -773,9 +776,11 @@ a run's lifecycle:
 A `RunConfig` (`game/scripts/core/run_config.gd`, a `RefCounted`) is
 what a run starts from: the hero and companion (`set_party`, `hero()`,
 `companion()`), the chapter and the endless flag, the nights to win, the
-seeds of the perk deal, the loot rolls, the pushes' sides and the day
-chest (`perk_seed`, `loot_seed`, `wave_seed`, `chest_seed`), the starting perk and the perk auto-pick
-time.
+seeds of the perk deal, the loot rolls, the pushes' sides, the day
+chest and the omens (`perk_seed`, `loot_seed`, `wave_seed`,
+`chest_seed`, `omen_seed`), the starting perk, the perk auto-pick time
+and `omen_override` (tests and the balance sim: one omen for every omen
+night, or `NO_OMEN`).
 
 - **Builders:** `RunConfig.for_chapter(n)` (nights to win from
   `CHAPTER_NIGHTS`: 3 for Chapter 1, 7 for Chapter 2) and
@@ -784,7 +789,9 @@ time.
   and auto-pick time, with fresh seeds and a fresh day chest roll.
 - **The run's rules:** the systems ask the config, never the game
   manager: `has_moon_eater()`, `is_moon_eater_night(night)` (the mob
-  spawner), `dawn_wins(night)` (the win check; never in endless),
+  spawner), `omen_on(night)` (null for none; `RunSession.omen_tonight()`
+  is tonight's, which the torches and the morning banner ask for),
+  `dawn_wins(night)` (the win check; never in endless),
   `nights_past_story(night)` (endless scaling), `lantern_starts_full()`
   (the Moon Lantern) and `plays_intro()`.
 - **The day chest:** `roll_day_chest(chance)` rolls `day_chest_day`
@@ -792,9 +799,10 @@ time.
   when the config is built.
 - **Save:** it is not a saving system: the run session writes its keys
   (`write_save`: `"chapter"`, `"nights_to_win"`, `"endless"`, `"party"`,
-  `"day_chest_day"`) and reads them back (`RunConfig.from_save`, which
+  `"day_chest_day"`, `"omen_seed"`) and reads them back (`RunConfig.from_save`, which
   infers the chapter from the run length when `"chapter"` is missing).
-  The seeds are not saved.
+  The other seeds are not saved. A save without an omen seed gets a
+  fresh one, which the next autosave keeps.
 
 A test that passes the same config replays the same deals, drops and
 push sides.

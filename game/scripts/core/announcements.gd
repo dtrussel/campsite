@@ -13,7 +13,9 @@ var _display: Object = null
 
 func _ready() -> void:
 	TimeManager.day_started.connect(func(day_number: int) -> void:
-		_banner("Day %d" % day_number, COLOR_DAY))
+		var omen: OmenDefinition = RunSession.omen_tonight()
+		_banner("Day %d" % day_number, COLOR_DAY,
+			"Tonight: %s. %s" % [omen.display_name, omen.tip] if omen != null else ""))
 	TimeManager.sunset_warning.connect(func(_seconds: float) -> void:
 		_banner("Back to the fire!", COLOR_SUNSET))
 	TimeManager.night_started.connect(func(day_number: int) -> void:

@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="OmenDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/game_loop/omen_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"stomping"
+display_name = "Stomping Night"
+tip = "Build decoy fences and fight away from camp!"
+icon = "tree"
+imp_count_factor = 0.7
+extra_beasts = 2

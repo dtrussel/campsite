@@ -28,14 +28,15 @@ func _config(auto_pick_seconds: float = 0.0, perk_seed: int = 1, loot_seed: int 
 
 ## `run` (a config of any shape) with the smoke settings: a fixed perk
 ## deal, loot sequence and sides for the pushes (the same every run), no
-## day chest unless a check asks for one, and level-ups that take the first
-## card at once unless `auto_pick_seconds` > 0.
+## day chest and no omens unless a check asks for them, and level-ups that
+## take the first card at once unless `auto_pick_seconds` > 0.
 func _run_of(run: RunConfig, auto_pick_seconds: float = 0.0, perk_seed: int = 1, loot_seed: int = 1) -> RunConfig:
 	run.perk_auto_pick_seconds = auto_pick_seconds
 	run.perk_seed = perk_seed
 	run.loot_seed = loot_seed
 	run.wave_seed = 1
 	run.day_chest_day = 0
+	run.omen_override = RunConfig.NO_OMEN
 	return run
 
 

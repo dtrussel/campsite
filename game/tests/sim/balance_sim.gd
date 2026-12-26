@@ -10,7 +10,8 @@ extends Node
 ##
 ##   hero=leo|nela  who is played (default leo; the other is the sibling)
 ##   prepared       a modestly prepared camp (below); else nothing is built
-##   seed=N         fixes everything random: the pushes' sides, loot, perks (1)
+##   seed=N         fixes everything random: the pushes' sides, the omens,
+##                  loot, perks (1)
 ##   chapter=1|2    the chapter's rules and length (1)
 ##   nights=N       another run length
 ##   start=N        the first night played (1). Heroes start it at level 1
@@ -20,6 +21,9 @@ extends Node
 ##   idle           the hero is given no commands and only auto-fights;
 ##                  by default they chase the nearest mob
 ##   no_beasts      no Bramble Beasts
+##   omen=ID        this omen every night that can have one (swarm,
+##                  thieves, stomping, dark), or none for no omens; by
+##                  default the seed deals them as in the game
 ##   summary <file>...   play nothing: sum up the runs in these logs
 ##
 ## Prepared, at each nightfall (sim_prep.gd):
@@ -49,7 +53,7 @@ const THINK_FRAMES: int = 6
 ## Game seconds after which a night is given up as stuck (the Moon-Eater
 ## holds its night until it is calmed).
 const NIGHT_LIMIT: float = 600.0
-const OPTIONS: PackedStringArray = ["hero", "prepared", "seed", "chapter", "nights", "start", "level", "task", "idle", "no_beasts"]
+const OPTIONS: PackedStringArray = ["hero", "prepared", "seed", "chapter", "nights", "start", "level", "task", "idle", "no_beasts", "omen"]
 const TASKS: PackedStringArray = ["idle", "follow", "guard", "gather", "repair"]
 
 var _options: Dictionary = {}
@@ -76,6 +80,10 @@ func _ready() -> void:
 			printerr("balance_sim: no option '%s' (they are listed in balance_sim.gd)" % option)
 			get_tree().quit(1)
 			return
+	if _options.has("omen") and _options["omen"] != String(RunConfig.NO_OMEN) and Omens.get_omen(StringName(_options["omen"])) == null:
+		printerr("balance_sim: no omen '%s'" % _options["omen"])
+		get_tree().quit(1)
+		return
 	await _frames(2)
 	if not is_equal_approx(get_process_delta_time(), 1.0 / 60.0):
 		push_warning("balance_sim: without --fixed-fps 60 it plays in real time and is not repeatable")
@@ -104,7 +112,7 @@ func _play() -> Dictionary:
 	_start_at(_option("start", 1), _option("level", 1))
 	var spawner: MobSpawner = get_tree().get_first_node_in_group("mob_spawner") as MobSpawner
 	if _options.has("no_beasts"):
-		spawner.heavy_counts = PackedInt32Array()
+		spawner.heavy_definition = null
 	spawner.wave_started.connect(func(_night: int, count: int) -> void:
 		_planned = count
 		_arrived = 0)
@@ -140,6 +148,8 @@ func _run_config(seed_number: int) -> RunConfig:
 	config.loot_seed = seed_number
 	config.wave_seed = seed_number
 	config.chest_seed = seed_number
+	config.omen_seed = seed_number
+	config.omen_override = StringName(_options.get("omen", ""))
 	config.day_chest_day = 0
 	# Level-ups take the first perk card at once; the picker never opens.
 	config.perk_auto_pick_seconds = 0.0
@@ -154,7 +164,7 @@ func _run_record(seed_number: int, nights: Array[Dictionary], won: bool, reason:
 		"sibling on %s" % TASKS[_companion.get_task()],
 	]
 	# Whatever else was changed belongs in the setup's name too.
-	for option in ["nights", "start", "level"]:
+	for option in ["nights", "start", "level", "omen"]:
 		if _options.has(option):
 			parts.append("%s=%s" % [option, _options[option]])
 	for option in ["idle", "no_beasts"]:
@@ -180,6 +190,7 @@ func _play_night() -> Dictionary:
 	while not TimeManager.is_night():
 		TimeManager.skip_phase()
 	var number: int = TimeManager.day_number
+	var omen: OmenDefinition = RunSession.omen_tonight()
 	var seconds: float = 0.0
 	var frame: int = 0
 	while TimeManager.is_night() and GameManager.is_playing() and seconds < NIGHT_LIMIT:
@@ -189,7 +200,7 @@ func _play_night() -> Dictionary:
 		await get_tree().process_frame
 		seconds += get_process_delta_time()
 	return {
-		"night": number, "seconds": snappedf(seconds, 0.1), "dawned": not TimeManager.is_night(),
+		"night": number, "omen": String(omen.id) if omen != null else "", "seconds": snappedf(seconds, 0.1), "dawned": not TimeManager.is_night(),
 		"fire": _fire.current_hp, "hero": _player.current_hp, "sibling": _companion.current_hp,
 		"level": ProgressionManager.get_level(_player), "planned": _planned, "arrived": _arrived,
 	}

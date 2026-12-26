@@ -1,7 +1,8 @@
 extends Node
 
 ## Captures screenshots of the key screens for visual review. Needs a
-## real renderer (not --headless), e.g. under xvfb-run.
+## real renderer (not --headless), e.g. under xvfb-run. Give it the output
+## folder, and then `omens` for the omen pictures alone.
 
 const OUT_DIR: String = "user://screenshots/"
 var _out: String = ""
@@ -11,6 +12,10 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_out = OS.get_cmdline_user_args()[0] if not OS.get_cmdline_user_args().is_empty() else ProjectSettings.globalize_path(OUT_DIR)
 	DirAccess.make_dir_recursive_absolute(_out)
+	if OS.get_cmdline_user_args().has("omens"):
+		await _omen_shots()
+		get_tree().quit(0)
+		return
 	# A sample autosave so the title shows Continue.
 	SaveManager.set_save_path("user://screenshot_save.json")
 	var sample: FileAccess = FileAccess.open("user://screenshot_save.json", FileAccess.WRITE)
@@ -386,6 +391,7 @@ func _ready() -> void:
 	await get_tree().process_frame
 	var nela_run: RunConfig = RunConfig.for_chapter(1)
 	nela_run.set_party(&"nela")
+	nela_run.omen_override = RunConfig.NO_OMEN
 	RunSession.reset(nela_run)
 	main = load("res://scenes/main/Main.tscn").instantiate()
 	add_child(main)
@@ -486,7 +492,45 @@ func _ready() -> void:
 	endless_main.queue_free()
 	RunSession.forget_last_run()
 	Profile.delete()
+	await _omen_shots()
 	get_tree().quit(0)
+
+
+## The same camp on a plain night and on Dark Night, and the morning
+## before it.
+func _omen_shots() -> void:
+	SaveManager.set_save_path("user://screenshot_save.json")
+	for omen in [RunConfig.NO_OMEN, &"dark"]:
+		var run: RunConfig = RunConfig.for_chapter(1)
+		run.omen_override = omen
+		run.day_chest_day = 0
+		RunSession.reset(run)
+		var main: Node = load("res://scenes/main/Main.tscn").instantiate()
+		add_child(main)
+		await _settle(0.5)
+		get_tree().get_first_node_in_group("controls_overlay").close()
+		var placed: Array[Node3D] = []
+		for spot in [Vector3(-5, 0, 5), Vector3(5.5, 0, 4)]:
+			placed.append(Torch.SCENE.instantiate() as Node3D)
+			add_child(placed.back())
+			placed.back().global_position = spot
+		placed.append(BuildManager.get_definition(&"glow_lantern").get_scene().instantiate() as Node3D)
+		add_child(placed.back())
+		placed.back().global_position = Vector3(0, 0, 7)
+		TimeManager.start_run(2)
+		await _settle(1.5)
+		_shot("16_morning_%s" % omen)
+		while not TimeManager.is_night():
+			TimeManager.skip_phase()
+		while TimeManager.night_seconds - TimeManager.remaining_seconds < 6.0:  # full night, by the game's clock
+			await _settle(0.2)
+		_shot("16b_night_%s" % omen)
+		for node in placed + get_tree().get_nodes_in_group("mobs"):
+			node.queue_free()
+		main.queue_free()
+		await get_tree().process_frame
+		await get_tree().process_frame
+		RunSession.forget_last_run()
 
 
 func _campfire_out() -> void:

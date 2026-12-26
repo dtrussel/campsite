@@ -4,7 +4,7 @@ extends Node3D
 ## Torch
 ##
 ## Crafted light source the player plants with Q. While lit, Shadow
-## Imps inside `radius` move at `slow_factor` speed and take
+## Imps inside its `reach()` move at `slow_factor` speed and take
 ## `burn_damage` every `burn_interval_seconds`. Burns out at the next
 ## dawn, so torches are a per-night consumable.
 ##
@@ -12,7 +12,12 @@ extends Node3D
 ## plants lasts one more dawn and its radius, ring and light grow by the
 ## perk's `value`. See kindle(). Such a torch outlives the dawn autosave,
 ## so the save keeps it (save_entry / rebuild, listed by TorchSaves).
+##
+## Tonight's omen can make every torch reach less far while the night
+## lasts (OmenDefinition.light_reach_factor): `radius` stays as it is, and
+## `reach()`, the ring and the light shrink.
 
+## How far it reaches on a plain night (reach() is how far it does now).
 @export var radius: float = 3.5
 @export var slow_factor: float = 0.45
 @export var burn_damage: int = 1
@@ -21,6 +26,10 @@ extends Node3D
 @export var burns_out_at_dawn: bool = true
 ## Dawns it sees before it goes out (Ember Heart adds one).
 @export var dawns_to_burn: int = 1
+## The ring drawn on the ground, and the light: a node with
+## set_light_range (FireEffect) or an OmniLight3D.
+@export var ring_path: NodePath = ^"Radius"
+@export var light_path: NodePath = ^"Fire"
 
 const EMBER_HEART: StringName = &"ember_heart"
 ## Every lit torch (and Glow Lantern aura); a torch leaves it as it goes out.
@@ -30,9 +39,14 @@ const SCENE: PackedScene = preload("res://scenes/buildings/Torch.tscn")
 
 var _burn_timer: float = 0.0
 var _is_burning_out: bool = false
+## What tonight's omen leaves of its reach, 1 by day and on most nights.
+var _reach_factor: float = 1.0
 
 
 func _ready() -> void:
+	# The ghost's ring too: it shows how far the lantern would reach now.
+	TimeManager.phase_changed.connect(func(_phase: int) -> void: _follow_omen())
+	_follow_omen()
 	# Inside a build-mode ghost (the Glow Lantern preview) stay inert.
 	if owner != null and owner.has_meta(&"build_ghost"):
 		set_physics_process(false)
@@ -71,18 +85,39 @@ static func rebuild(entry: Dictionary, parent: Node) -> Torch:
 	return torch
 
 
-## Sets the reach, and scales the ring and the fire's light to match.
+## Sets the radius, and scales the ring and the light to match.
 func set_radius(new_radius: float) -> void:
 	if new_radius <= 0.0 or is_equal_approx(new_radius, radius):
 		return
 	var factor: float = new_radius / radius
 	radius = new_radius
-	var ring: Node3D = get_node_or_null("Radius") as Node3D
+	_scale_looks(factor)
+
+
+## How far it reaches now: the radius, less on a night whose omen dims it.
+func reach() -> float:
+	return radius * _reach_factor
+
+
+## Takes up the reach tonight's omen leaves it: full but at night.
+func _follow_omen() -> void:
+	var omen: OmenDefinition = RunSession.omen_tonight() if TimeManager.is_night() else null
+	var factor: float = omen.light_reach_factor if omen != null else 1.0
+	if factor == _reach_factor:
+		return
+	_scale_looks(factor / _reach_factor)
+	_reach_factor = factor
+
+
+func _scale_looks(factor: float) -> void:
+	var ring: Node3D = get_node_or_null(ring_path) as Node3D
 	if ring != null:
 		ring.scale = Vector3(ring.scale.x * factor, ring.scale.y, ring.scale.z * factor)
-	var fire: Node = get_node_or_null("Fire")
-	if fire != null and fire.has_method("set_light_range"):
-		fire.call("set_light_range", float(fire.get("light_range")) * factor)
+	var light: Node = get_node_or_null(light_path)
+	if light is OmniLight3D:
+		(light as OmniLight3D).omni_range *= factor
+	elif light != null and light.has_method("set_light_range"):
+		light.call("set_light_range", float(light.get("light_range")) * factor)
 
 
 func affects(point: Vector3) -> bool:
@@ -90,7 +125,7 @@ func affects(point: Vector3) -> bool:
 		return false
 	var offset: Vector3 = point - global_position
 	offset.y = 0.0
-	return offset.length() <= radius
+	return offset.length() <= reach()
 
 
 func _physics_process(delta: float) -> void:

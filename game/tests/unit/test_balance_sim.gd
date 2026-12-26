@@ -52,6 +52,17 @@ func test_summary_reports_mobs_that_never_arrived() -> void:
 	check(Report.summary([_run("leo", 1, true, "won", [night])]).contains("never arrived 4.0 of 26"), "missed mobs")
 
 
+func test_summary_splits_a_night_by_its_omen() -> void:
+	var runs: Array = []
+	for each in [["swarm", true], ["swarm", false], ["dark", true]]:
+		var night: Dictionary = _night(3, 60.0, each[1])
+		night["omen"] = each[0]
+		runs.append(_run("leo", runs.size(), each[1], "", [_night(1, 60.0, true), night]))
+	var text: String = Report.summary(runs)
+	check(text.contains("  night 3, dark: 1 of 1 dawned") and text.contains("  night 3, swarm: 1 of 2 dawned"), "each omen of night 3 has a line")
+	check(not text.contains("night 1,"), "a night with no omen has only its own line")
+
+
 func test_summary_keeps_setups_apart() -> void:
 	var text: String = Report.summary([
 		_run("leo", 1, true, "won", [_night(1, 60.0, true)]),

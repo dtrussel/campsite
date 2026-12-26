@@ -176,6 +176,7 @@ func _validate_data() -> void:
 	_validate_hero_perks()
 	_validate_perk_problems()
 	_validate_badges()
+	_validate_omens()
 	_validate_journal()
 	_validate_audio()
 	_validate_story()
@@ -572,6 +573,31 @@ func _validate_badges() -> void:
 	for badge_id in Cosmetics.badges_named():
 		if not badge_ids.has(badge_id):
 			_fail("Cosmetics names unknown badge '%s'" % badge_id)
+
+
+## Omens: each has a name, a tip, an icon and sane numbers
+## (OmenDefinition.problems), ids are unique, Omens loaded them all and
+## at least one can open Chapter 1.
+func _validate_omens() -> void:
+	var omen_ids: Dictionary = {}
+	var omens: Array[Resource] = DefinitionLoader.load_all(Omens.OMENS_DIR)
+	var openers: int = 0
+	for res in omens:
+		var omen: OmenDefinition = res as OmenDefinition
+		if omen == null:
+			_fail("%s is not an OmenDefinition" % res.resource_path)
+			continue
+		_check_id(omen.id, omen.resource_path, omen_ids)
+		for problem in omen.problems():
+			_fail("%s %s" % [omen.resource_path, problem])
+		openers += 1 if omen.opens_chapter_1 else 0
+	if omens.size() < 4 or omens.size() != Omens.definitions().size():
+		_fail("%s has %d omens (4 planned), and Omens loaded %d" % [Omens.OMENS_DIR, omens.size(), Omens.definitions().size()])
+	if openers == 0:
+		_fail("no omen in %s can open Chapter 1" % Omens.OMENS_DIR)
+	# What the checks above would catch.
+	if OmenDefinition.new().problems().size() < 5:
+		_fail("an empty omen passes OmenDefinition.problems")
 
 
 ## Mum's journal has 10-12 sound pages
