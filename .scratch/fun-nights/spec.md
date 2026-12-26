@@ -77,7 +77,7 @@ Numbers marked *start* are first values for ticket 08 to tune. They live in data
 |---|---|---|
 | Swarm Night | 60% more imps, each with 60% HP | Build traps and lanterns |
 | Thieves' Night | 3 more gremlins | Guard the stash |
-| Stomping Night | 2 more Bramble Beasts, fewer imps | Build decoy fences and fight away from camp |
+| Stomping Night | 2 more Bramble Beasts, fewer imps | Build fences far from camp and fight there |
 | Dark Night | Torches and Glow Lanterns reach 60% as far, light and mob effects both | Build more of them |
 
 - The Moon Lantern is not dimmed on Dark Night: it is the story's safe light.
