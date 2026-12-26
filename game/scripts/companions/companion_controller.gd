@@ -171,16 +171,6 @@ func apply_bandage() -> bool:
 	return true
 
 
-func get_task_name() -> String:
-	match current_task:
-		Task.IDLE: return "Idle"
-		Task.FOLLOW_PLAYER: return "Follow Player"
-		Task.GUARD_BASE: return "Guard Base"
-		Task.GATHER_NEAREST: return "Gather"
-		Task.REPAIR: return "Repair"
-	return "?"
-
-
 ## The companion's step in Hero's shared frame: its task, walked with
 ## its own walker.
 func _role_step(delta: float) -> void:

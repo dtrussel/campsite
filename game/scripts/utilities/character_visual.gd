@@ -36,7 +36,6 @@ extends Node3D
 ## the whole body. play_final (death, knock-out) bypasses the tree and
 ## holds the last frame. Characters lean a little into their turns.
 
-const BLEND_SECONDS: float = 0.15
 const TURN_SPEED: float = 12.0
 ## Bones an upper-body action drives; the hips and legs keep the gait.
 const UPPER_BONES: Array[String] = ["spine", "chest", "head", "upperarm.l", "lowerarm.l", "wrist.l", "hand.l",

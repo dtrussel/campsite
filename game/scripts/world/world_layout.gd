@@ -24,7 +24,6 @@ enum Zone { CAMP, MEADOW, PINE_GROVE, STONY_POND, WOODLOT, BERRY_HOLLOW }
 const CAMP_RADIUS: float = 5.8
 ## Lane corridors along the axes stay clear of anything solid.
 const LANE_HALF_WIDTH: float = 3.0
-const PLAY_EXTENT: float = 21.0
 
 ## Grove: [zone, centre, radius]. The ground shader paints each one.
 const GROVES: Array = [
@@ -46,9 +45,6 @@ const PATHS: Array = [
 	[0.5, [Vector2(-4.0, 4.3), Vector2(-5.6, 5.4), Vector2(-7.0, 6.4), Vector2(-8.4, 7.4)]],
 	[0.5, [Vector2(4.1, 4.3), Vector2(5.5, 5.9), Vector2(7.3, 7.1), Vector2(8.8, 8.6)]],
 ]
-
-## Lane directions (unit x, z), matching the MobSpawner markers.
-const LANES: Array = [Vector2(0, -1), Vector2(1, 0), Vector2(0, 1), Vector2(-1, 0)]
 
 
 ## Distance from `p` to the nearest path centre line minus that path's

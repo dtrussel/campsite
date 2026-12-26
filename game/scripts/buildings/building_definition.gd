@@ -35,19 +35,3 @@ func get_scene() -> PackedScene:
 	if _scene_cache == null and scene_path != "":
 		_scene_cache = load(scene_path) as PackedScene
 	return _scene_cache
-
-
-func cost_summary() -> String:
-	if cost.is_empty():
-		return "free"
-	var parts: PackedStringArray = PackedStringArray()
-	for key in cost.keys():
-		var amount: int = int(cost[key])
-		var label: String = String(key).capitalize()
-		var def: ResourceDefinition = null
-		if ResourceManager:
-			def = ResourceManager.get_definition(StringName(key))
-		if def != null:
-			label = def.display_name
-		parts.append("%d %s" % [amount, label])
-	return ", ".join(parts)

@@ -102,10 +102,6 @@ func get_phase_name() -> String:
 	return "?"
 
 
-func get_phase_label() -> String:
-	return get_phase_name()
-
-
 func is_night() -> bool:
 	return current_phase == Phase.NIGHT
 

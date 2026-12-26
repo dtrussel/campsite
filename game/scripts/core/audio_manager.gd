@@ -155,10 +155,6 @@ func stop_voice() -> void:
 	_voice.stop()
 
 
-func is_voice_playing() -> bool:
-	return _voice.playing
-
-
 ## Crossfades music and ambience to a mood: &"day", &"night", &"boss"
 ## (the Moon-Eater), or &"" (silence).
 func set_mood(new_mood: StringName) -> void:

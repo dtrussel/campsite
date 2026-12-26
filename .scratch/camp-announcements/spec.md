@@ -1,6 +1,6 @@
 # Camp announcements
 
-Status: ready-for-agent
+Status: done
 
 From the `/improve-codebase-architecture` review of 2026-12-10 (candidate 2, "Camp announcements decide what is worth showing; the HUD only draws it") and its grilling (Q6–Q9, Q14–Q18). Built after `.scratch/hero-work-sites/spec.md`.
 
