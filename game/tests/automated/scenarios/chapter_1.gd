@@ -147,7 +147,7 @@ func _run_win_scenario() -> void:
 			_check(not _night1_save.is_empty() and int(_night1_save["day"]) == 1, "autosaved at dawn after night 1")
 			_check(int(_night1_save.get("inventory", {}).get("wood", 0)) == ResourceManager.get_count(&"wood"),
 				"autosave has the inventory (wood %d)" % ResourceManager.get_count(&"wood"))
-			var card: StoryCard = _main.get_node("HUD").call("story_card")
+			var card: StoryCard = _story_card_shown()
 			_check(card != null and card.lines().size() == 2 and String(card.lines()[0]["speaker"]) == "leo"
 				and String(card.lines()[0]["id"]).begins_with("dawn.c1.n1"), "dawn 1: Leo and Nela talk on the dawn card")
 		if night < RunSession.config.nights_to_win:
@@ -306,10 +306,12 @@ func _run_continue_scenario() -> void:
 
 	# A 7-night run.
 	await _start_fresh_run(_run_of(RunConfig.for_chapter(2)))
-	var hud: Node = get_tree().get_first_node_in_group("hud")
-	if hud == null:
-		hud = _main.get_node_or_null("HUD")
-	_check(hud != null and (hud.get("_moons") as Array).size() == 7, "7-night run shows 7 moons")
+	var moons: int = 0
+	if _hud() != null:
+		for node in _hud().find_children("*", "Control", true, false):
+			if node is HudWidgets.Glyph and (node as HudWidgets.Glyph).kind in ["moon", "moon_empty"]:
+				moons += 1
+	_check(moons == 7, "7-night run shows 7 moons (%d)" % moons)
 	var spawner: Node = get_tree().get_first_node_in_group("mob_spawner")
 	_check(spawner.get_wave_size(7) == 19 and spawner.get_heavy_count(7) == 6, "night 7: 19 imps and 6 beasts")
 
@@ -802,6 +804,10 @@ func _check_animation_layers(player: Node3D) -> void:
 	await _wait(0.4)
 	_check(visual.is_moving() and float(tree.get("parameters/loco/blend_position")) > 1.0,
 		"running blends the locomotion (%.1f)" % float(tree.get("parameters/loco/blend_position")))
+	# Stride matching: Leo's run is authored for his move speed, so it
+	# plays at about 1x (the stock run played at 0.6x and slid).
+	var run_scale: float = float(tree.get("parameters/loco_speed/scale"))
+	_check(absf(run_scale - 1.0) < 0.1, "running, the run cycle plays at its authored speed (%.2fx)" % run_scale)
 	visual.play_action(&"attack", 1.9)
 	_check(await _first_action_layer(visual) == "upper", "a swing while running plays on the upper body")
 	player.stop_commands()

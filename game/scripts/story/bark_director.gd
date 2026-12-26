@@ -164,8 +164,7 @@ func _speak(trigger: StringName, node: Node3D) -> float:
 
 
 func _story_open() -> bool:
-	var hud: Node = get_tree().get_first_node_in_group("hud")
-	if hud != null and hud.has_method("story_card") and hud.call("story_card") != null:
+	if Announcements.is_story_open():
 		return true
 	for book in get_tree().get_nodes_in_group("story_book"):
 		if (book as StoryBook).is_open():

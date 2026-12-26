@@ -12,6 +12,18 @@ extends Node3D
 ##   visual.set_locomotion(speed)     # idle / walk / run blend by speed
 ##   visual.play_action(&"attack")    # one-shot, returns length
 ##   visual.face(direction, delta)    # smooth turn toward a direction
+##   visual.action_contact_in()       # seconds to the action's contact frame
+##   visual.set_look_focus(node)      # head and chest turn toward it (null: ahead)
+##   visual.hit_stop(squash)          # freeze for a blink as a hit lands
+##
+## It composes the parts a character may have, each in its own script:
+## the head look-at (CharacterLook, with `head_look`), spring chains
+## swinging the hair, pack and hanging gear on top of the clips
+## (SpringChainModifier, with `spring_chains`), a face that blinks and
+## shows an expression through a hit, a cheer and being down
+## (CharacterFace, with a `face_atlas`), idle fidgets played now and then
+## while standing (CharacterFidgets, with `fidgets`; moving, any action or
+## going down cuts one short) and the hit-stop (CharacterHitStop).
 ##
 ## Animation is layered with an AnimationTree built in code:
 ##
@@ -31,6 +43,14 @@ const UPPER_BONES: Array[String] = ["spine", "chest", "head", "upperarm.l", "low
 	"handslot.l", "upperarm.r", "lowerarm.r", "wrist.r", "hand.r", "handslot.r"]
 const MAX_LEAN: float = 0.17  # radians (~10 degrees) into a turn
 const LEAN_PER_TURN_RATE: float = 0.045
+## The run blends in from walk_speed up to this many times it.
+const RUN_START_FACTOR: float = 2.2
+## The walk's and the run's play speed ranges when they are scaled by
+## the real speed.
+const WALK_PLAY_MIN: float = 0.5
+const WALK_PLAY_MAX: float = 2.0
+const RUN_PLAY_MIN: float = 0.6
+const RUN_PLAY_MAX: float = 1.4
 
 ## Hand tools: key -> model, held on TOOL_BONE.
 const TOOLS: Dictionary = {&"hammer": preload("res://assets/custom/hammer.glb")}
@@ -72,6 +92,10 @@ const TOOL_SCALE: float = 1.9
 ## Speed (m/s) at which the walk clip plays fully; running takes over
 ## above about twice this. Only used when there is a &"walk" clip.
 @export var walk_speed: float = 1.6
+## The ground speed (m/s) the walk clip is authored for: its stride over
+## its length. The walk plays faster or slower with the real speed so its
+## feet stay planted; 0 plays it at its natural rate (a stock walk).
+@export var walk_reference_speed: float = 0.0
 ## Lean into turns.
 @export var lean: bool = true
 ## Fx.burst kind puffed at the feet every `step_distance` metres while
@@ -81,6 +105,21 @@ const TOOL_SCALE: float = 1.9
 ## Model parts put away while a hand tool is out (Leo's stick, Nela's
 ## lantern); set by HeroBody.
 @export var tool_hidden_parts: PackedStringArray = PackedStringArray()
+## Logical state -> seconds into its clip (at speed 1) of the contact
+## frame, where a blow connects (a hero's `attack`); set by HeroBody.
+@export var contact_times: Dictionary = {}
+## Turn the head and chest toward a look focus (`set_look_focus`); set by
+## HeroBody. Needs a skeleton with "chest" and "head" bones.
+@export var head_look: bool = false
+## Idle fidgets: states in `clips` played now and then while standing
+## idle (a hero's, from HeroDefinition.fidgets). Empty: none.
+@export var fidgets: Array[StringName] = []
+## Spring chains the model's bones swing on (a hero's, from
+## HeroDefinition.spring_chains). Empty: none.
+@export var spring_chains: Array[SpringChain] = []
+## The head's face atlas (a hero's, from HeroDefinition.face_atlas; Mum's
+## from MumArrival): blinks and expressions. Null: a still face.
+@export var face_atlas: FaceAtlas = null
 
 var model: Node3D = null
 var _player: AnimationPlayer = null
@@ -101,8 +140,14 @@ var _step_travel: float = 0.0
 var _tool_slot: BoneAttachment3D = null
 var _tools: Dictionary = {}  # key -> Node3D
 var _tool_key: StringName = &""
+## Game seconds until the playing action's contact frame (< 0: none).
+var _contact_remaining: float = -1.0
 ## Footstep puffs made so far (tests).
 var steps_puffed: int = 0
+## The action last played (its state and layer), for the look's blend-out.
+var _action_state: StringName = &""
+var _action_layer: String = ""
+var _look_focus: Node3D = null
 
 
 ## Dresses the outfit mesh in `color` now (hero select's preview).
@@ -152,6 +197,7 @@ func _ready() -> void:
 				anim.loop_mode = Animation.LOOP_LINEAR
 		_build_tree()
 	_last_yaw = rotation.y
+	_add_parts()
 
 
 ## Called every physics frame with the character's planar speed.
@@ -159,18 +205,52 @@ func set_locomotion(speed: float) -> void:
 	_speed = speed
 	if _locked or _tree == null:
 		return
+	if is_moving() and fidget_playing() != &"":
+		_cancel_fidget()
 	var delta: float = get_physics_process_delta_time()
 	_blend_position = lerpf(_blend_position, speed, clampf(delta * 14.0, 0.0, 1.0))
 	if speed < move_threshold and _blend_position < move_threshold:
 		_blend_position = 0.0
 	_tree.set("parameters/loco/blend_position", _blend_position)
-	# The run clip speeds up and slows down with the character, as before;
-	# idle and walk play at their natural rate.
-	var run_weight: float = clampf((_blend_position - walk_speed) / maxf(_run_start - walk_speed, 0.01), 0.0, 1.0) \
-		if clips.has(&"walk") else (1.0 if speed > move_threshold else 0.0)
-	var run_scale: float = clampf(speed / reference_speed, 0.6, 1.4)
-	_tree.set("parameters/loco_speed/scale", lerpf(1.0, run_scale, run_weight))
+	# Stride matching: the walk and the run speed up and slow down with
+	# the character, so their feet keep pace with the ground.
+	_tree.set("parameters/loco_speed/scale", locomotion_play_speed(speed, _blend_position))
+	var run_weight: float = _run_weight(_blend_position) if clips.has(&"walk") \
+		else (1.0 if speed > move_threshold else 0.0)
 	_tick_footsteps(run_weight)
+
+
+## How fast the move clip plays at `speed` m/s for a character whose
+## move clip fits `reference_speed` (the validator's clip checks too).
+static func run_play_speed(speed: float, reference_speed: float) -> float:
+	return clampf(speed / reference_speed, RUN_PLAY_MIN, RUN_PLAY_MAX)
+
+
+## How fast the walk clip plays at `speed` m/s for a walk authored for
+## `walk_reference_speed` (its stride over its length); 0 = 1x.
+static func walk_play_speed(speed: float, walk_reference_speed: float) -> float:
+	if walk_reference_speed <= 0.0:
+		return 1.0
+	return clampf(speed / walk_reference_speed, WALK_PLAY_MIN, WALK_PLAY_MAX)
+
+
+## How fast the locomotion blend plays at `speed` m/s with the blend at
+## `blend_position`: the idle at 1x, the walk and the run at their
+## stride-matched speeds, mixed by their weights in the blend.
+func locomotion_play_speed(speed: float, blend_position: float) -> float:
+	var run_scale: float = run_play_speed(speed, reference_speed)
+	if not clips.has(&"walk"):
+		return run_scale if speed > move_threshold else 1.0
+	var run_weight: float = _run_weight(blend_position)
+	var walk_weight: float = clampf(blend_position / maxf(walk_speed, 0.01), 0.0, 1.0) * (1.0 - run_weight)
+	return (1.0 - walk_weight - run_weight) + walk_weight * walk_play_speed(speed, walk_reference_speed) \
+		+ run_weight * run_scale
+
+
+## The run's share of the walk-to-run blend at `blend_position`.
+func _run_weight(blend_position: float) -> float:
+	var run_start: float = walk_speed * RUN_START_FACTOR
+	return clampf((blend_position - walk_speed) / maxf(run_start - walk_speed, 0.01), 0.0, 1.0)
 
 
 func _tick_footsteps(run_weight: float) -> void:
@@ -190,6 +270,9 @@ func _tick_footsteps(run_weight: float) -> void:
 ## clip length in seconds (0 if the state has no clip). While moving it
 ## plays on the upper body only.
 func play_action(state: StringName, speed: float = 1.0) -> float:
+	_contact_remaining = -1.0
+	if _fidgets != null:
+		_fidgets.playing = &""
 	if _locked or _player == null:
 		return 0.0
 	var anim: Animation = _get_clip(state)
@@ -197,6 +280,10 @@ func play_action(state: StringName, speed: float = 1.0) -> float:
 		return 0.0
 	var length: float = anim.length / maxf(speed, 0.01)
 	_action_until_msec = Time.get_ticks_msec() + int(length * 1000.0)
+	var contact: float = float(contact_times.get(state, 0.0))
+	_contact_remaining = contact / maxf(speed, 0.01) if contact > 0.0 and contact < anim.length else -1.0
+	_action_state = state
+	_action_layer = "full" if _tree == null or not is_moving() else "upper"
 	if _tree == null:
 		_player.speed_scale = speed
 		_player.play(String(clips[state]), 0.08)
@@ -225,6 +312,7 @@ func play_final(state: StringName) -> float:
 	_player.speed_scale = 1.0
 	_player.play(String(clips[state]), 0.1)
 	_action_until_msec = Time.get_ticks_msec() + int(anim.length * 1000.0)
+	_contact_remaining = -1.0
 	_locked = true
 	return anim.length
 
@@ -285,8 +373,21 @@ func _set_tool_parts_visible(shown: bool) -> void:
 			node.visible = shown
 
 
+## True while an action plays (a fidget does not count: anything may
+## cut it short).
 func is_in_action() -> bool:
+	return _action_playing() and (_fidgets == null or _fidgets.playing == &"")
+
+
+func _action_playing() -> bool:
 	return Time.get_ticks_msec() < _action_until_msec
+
+
+## Game seconds from now until the contact frame of the action playing
+## (play_action), at its play speed; -1 when it has none (no contact
+## time for its state) or it has passed.
+func action_contact_in() -> float:
+	return _contact_remaining if _contact_remaining > 0.0 else -1.0
 
 
 func is_moving() -> bool:
@@ -304,6 +405,22 @@ func active_action_layer() -> String:
 	return ""
 
 
+## The state of the action playing now (play_action), or &""; tests.
+func playing_action() -> StringName:
+	return _action_state if _action_playing() and not _locked else &""
+
+
+## The clip a play_final holds on its last frame once it has played
+## through, or "" (still falling, or nothing held); tests.
+func held_clip() -> String:
+	if not _locked or _player == null or _player.is_playing() or _player.assigned_animation == &"":
+		return ""
+	var anim: Animation = _player.get_animation(_player.assigned_animation)
+	if anim == null or absf(_player.current_animation_position - anim.length) > 0.001:
+		return ""
+	return String(_player.assigned_animation)
+
+
 func get_animation_tree() -> AnimationTree:
 	return _tree
 
@@ -312,7 +429,7 @@ func get_animation_tree() -> AnimationTree:
 ## the turn a little.
 func face(direction: Vector3, delta: float) -> void:
 	direction.y = 0.0
-	if direction.length_squared() < 0.0001 or model == null:
+	if direction.length_squared() < 0.0001 or model == null or is_hit_stopped():
 		return
 	var target_yaw: float = atan2(direction.x, direction.z)
 	rotation.y = lerp_angle(rotation.y, target_yaw, clampf(TURN_SPEED * delta, 0.0, 1.0))
@@ -330,6 +447,15 @@ func face_instantly(direction: Vector3) -> void:
 
 
 func _process(delta: float) -> void:
+	if _contact_remaining > 0.0:
+		_contact_remaining -= delta
+	if _hit_stop != null and _hit_stop.tick(delta):
+		return
+	_tick_fidgets(delta)
+	if _face != null:
+		_face.tick(delta, playing_action(), _locked)
+	if _look != null:
+		_look.tick(delta, self, _look_blocked())
 	if model == null or not lean:
 		return
 	# Ease into the lean, and back upright when running straight.
@@ -353,7 +479,7 @@ func _build_tree() -> void:
 	loco.add_blend_point(_clip_node(idle), 0.0)
 	var walk: String = String(clips.get(&"walk", ""))
 	if walk != "" and _player.has_animation(walk):
-		_run_start = walk_speed * 2.2
+		_run_start = walk_speed * RUN_START_FACTOR
 		loco.add_blend_point(_clip_node(walk), walk_speed)
 		_move_anim = _clip_node(move)
 		loco.add_blend_point(_move_anim, _run_start)
@@ -434,3 +560,150 @@ func _get_clip(state: StringName) -> Animation:
 	if clip == "" or not _player.has_animation(clip):
 		return null
 	return _player.get_animation(clip)
+
+
+# --- Composed parts ----------------------------------------------------------
+# The look-at (CharacterLook), the spring chains (SpringChainModifier),
+# the face (CharacterFace), the idle fidgets (CharacterFidgets) and the
+# hit-stop (CharacterHitStop) each live in their own script; the visual
+# makes the ones it needs in _ready and ticks them from _process. Below
+# are their calls and test hooks on the visual.
+
+var _look: CharacterLook = null
+var _springs: SpringChainModifier = null
+var _face: CharacterFace = null
+var _fidgets: CharacterFidgets = null
+var _hit_stop: CharacterHitStop = null
+
+## Fidgets played so far, the last one and how long the visual stood
+## idle before it (tests).
+var fidgets_played: int:
+	get:
+		return _fidgets.played if _fidgets != null else 0
+var last_fidget: StringName:
+	get:
+		return _fidgets.last if _fidgets != null else &""
+var last_fidget_wait: float:
+	get:
+		return _fidgets.last_wait if _fidgets != null else 0.0
+## Hit-stops this visual has taken, a new one or an extension (tests).
+var hit_stops: int:
+	get:
+		return _hit_stop.count if _hit_stop != null else 0
+## Blinks shown so far (tests).
+var blinks_shown: int:
+	get:
+		return _face.blinks_shown if _face != null else 0
+
+
+func _add_parts() -> void:
+	var skeleton: Skeleton3D = model.find_child("Skeleton3D", true, false) as Skeleton3D
+	if head_look and skeleton != null:
+		_look = CharacterLook.attach(skeleton)
+	if not spring_chains.is_empty() and skeleton != null:
+		# After the look-at, so the chains swing from the turned head.
+		_springs = SpringChainModifier.attach(skeleton, spring_chains)
+	if face_atlas != null:
+		_face = CharacterFace.attach(model, face_atlas)
+	var mixers: Array[AnimationMixer] = []
+	for mixer in [_tree, _player]:
+		if mixer != null:
+			mixers.append(mixer)
+	_hit_stop = CharacterHitStop.new(model, model_scale, mixers)
+
+
+## Looks at `node` from now on (null: straight ahead again).
+func set_look_focus(node: Node3D) -> void:
+	_look_focus = node
+	if _look != null:
+		_look.set_focus(node)
+
+
+## What the head is set to look at, or null (tests).
+func look_focus() -> Node3D:
+	return _look_focus if is_instance_valid(_look_focus) else null
+
+
+## The head's turn from the body last frame, degrees; positive turns
+## from +Z toward +X, as rotation.y does (tests).
+func look_turn_degrees() -> float:
+	return _look.turned_degrees() if _look != null else 0.0
+
+
+func _look_blocked() -> bool:
+	if _locked:
+		return true
+	return is_in_action() and CharacterLook.blocked_by(_action_state, _action_layer)
+
+
+## How many spring chains swing on this visual's model (tests).
+func spring_chain_count() -> int:
+	return _springs.chains.size() if _springs != null else 0
+
+
+## The largest distance (m) between a chain's tip and where the clip puts
+## it, last frame: 0 at rest, more while swinging (tests).
+func spring_swing() -> float:
+	return _springs.swing if _springs != null else 0.0
+
+
+## The largest swing at any simulation step since `clear_spring_peak()`
+## (tests: a long frame can swing a chain out and back within itself).
+func spring_swing_peak() -> float:
+	return _springs.peak_swing if _springs != null else 0.0
+
+
+## Simulation steps the spring chains have run so far (tests).
+func spring_steps() -> int:
+	return _springs.steps_run if _springs != null else 0
+
+
+## Starts `spring_swing_peak()` again from nothing.
+func clear_spring_peak() -> void:
+	if _springs != null:
+		_springs.clear_peak()
+
+
+## The face state the head shows now (&"open", &"closed", &"hurt", ...);
+## &"" without a face atlas (tests).
+func face_shown() -> StringName:
+	return _face.shown() if _face != null else &""
+
+
+## Freezes this visual for a blink (CharacterHitStop); with `squash`, it
+## squashes too and recovers after. A new stop during one extends it.
+func hit_stop(squash: bool = false) -> void:
+	if _hit_stop != null:
+		_hit_stop.stop(squash)
+
+
+## True while a hit-stop holds this visual.
+func is_hit_stopped() -> bool:
+	return _hit_stop != null and _hit_stop.is_stopped()
+
+
+## The fidget playing now, or &"".
+func fidget_playing() -> StringName:
+	return _fidgets.playing if _fidgets != null and _action_playing() else &""
+
+
+## Standing idle, plays a fidget when CharacterFidgets says one is due.
+func _tick_fidgets(delta: float) -> void:
+	if fidgets.is_empty() or _tree == null:
+		return
+	if _fidgets == null:
+		_fidgets = CharacterFidgets.new(fidgets)
+	var idle: bool = not _locked and not is_moving() and not _action_playing()
+	var fidget: StringName = _fidgets.tick(delta, idle)
+	if fidget == &"" or _get_clip(fidget) == null:
+		return
+	play_action(fidget)
+	_fidgets.started(fidget)
+
+
+## Fades the fidget out, back to locomotion.
+func _cancel_fidget() -> void:
+	_tree.set("parameters/full/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FADE_OUT)
+	_tree.set("parameters/upper/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FADE_OUT)
+	_action_until_msec = 0
+	_fidgets.playing = &""

@@ -88,10 +88,11 @@ Each autoload is a single small node script registered in
 | `ResourceManager`    | Tracks resource inventory; validates costs; adds/removes.   |
 | `BuildManager`       | Handles build mode, placement validation, blueprint spawn and completion. |
 | `ProgressionManager` | Handles XP totals and level-up rules.                       |
-| `PerkManager`        | Perk cards: deals cards on level-up, opens the picker, answers perk hooks. |
+| `PerkManager`        | Perk cards: deals cards on level-up, asks `Announcements` for the pick, answers perk hooks. |
 | `SaveManager`        | The save file only: path, version, JSON read and write, parse checks, delete. |
 | `RunSession`         | One run's lifecycle: start, continue, reset, the dawn autosave, `restore_finished` (see H). |
 | `Profile`            | Keeps a player's progress across runs, earns Camp Badges and announces them with `badge_earned` (see "Profile" and "Camp Badges" under H). |
+| `Announcements`      | Decides what the player is told and when, and hands each announcement to the registered display (see "Announcements and the display seam"). |
 
 Camp Badges (`Badges`), the journal, the story library, starting perks,
 cosmetics and the endless record are static modules (`class_name`), not
@@ -103,6 +104,114 @@ autoloads: they read and write the profile through its verbs.
 - Autoloads do **not** hold references to specific scene instances unless
   necessary (e.g. `BuildManager` may briefly hold a placement ghost).
 - Game scripts subscribe to autoload signals rather than polling.
+
+### Announcements and the display seam
+
+An **Announcement** (see `GLOSSARY.md`) is a banner, a story card, a
+toast or the boss bar. `Announcements`
+(`game/scripts/core/announcements.gd`) listens to the run's events and
+hands each announcement to one registered **display**; it never draws.
+The HUD calls `Announcements.register_display(self)` when it enters the
+camp and `unregister_display(self)` when it leaves. With no display
+registered, announcements are dropped, except story cards, which wait
+and open when a display registers.
+
+A display is any object with `show_banner(text, color, subtitle)`,
+`show_story(beat, hint, on_dismissed)`, `show_toast(text, icon, color)`,
+`show_boss_bar(boss)`, `hide_boss_bar()` and
+`pick_perk(cards, auto_pick_seconds, on_picked)`. `show_story` calls
+`on_dismissed` once the player has closed the card, and `pick_perk`
+calls `on_picked` with the chosen perk (or the auto-pick). The perk pick is a
+request, not an announcement: it answers with the chosen perk. A
+display may also have `close_perk_pick()`, which closes an open pick
+without a card. Two adapters satisfy it: the HUD (`show_banner`,
+`show_story`, `show_toast`, `show_boss_bar`, `hide_boss_bar` and the
+perk pick), and `AnnouncementRecorder`
+(`game/tests/automated/announcement_recorder.gd`, preloaded as
+`AnnouncementRecorder` by `smoke_scenario.gd`; tests only, so not
+exported), which the smoke tests register in the HUD's place; it records what it was handed, in order,
+and answers a perk pick at once with the first card (or, with
+`hold_perk_picks`, keeps it open until the test answers it).
+
+**The rules it owns.** Every rule about what is announced and when
+lives in `Announcements`, and the display applies none of them:
+
+- **Time of day:** the day, sunset, night and dawn banners.
+- **Mob arrivals:** it connects to each `MobSpawner` as it enters the
+  tree. A building-breaker, a thief and the boss each get their own
+  banner and colour; a thief's theft and escape say what it took. The
+  first mob of a kind in a run is introduced with its description as
+  the subtitle (a **first sighting**). A kind counts as met only once
+  its introduction reaches a display, so one dropped (no display) or
+  replaced (during a perk pick) is introduced again; a plain first sighting (an imp)
+  waits `FIRST_SIGHTING_DELAY` (2.5 s) so the "Night" banner reads
+  first, and is dropped if the run has ended by then.
+- **The boss:** its rise shows the boss bar (`show_boss_bar(boss)`) with
+  its banner, its reach for the lantern has its own banner, and its
+  calming hides the bar with another.
+- **Progress:** the player's hero's "Level up!" (held back while
+  `RunSession.is_restoring()`), the Moon Lantern's glow stages, the
+  first torch crafted, the companion going down and a day chest
+  appearing.
+- **Toasts:** a badge earned, a journal page found in a chest, and a
+  hero taking a perk, which `PerkManager` raises with
+  `Announcements.toast(text, icon)`.
+- **Pacing:** no banner is handed while a perk pick is open. The
+  latest one raised during the pick is held (a newer one replaces it)
+  and handed when the pick is answered, unless the run has ended; a
+  pick closed with `close_perk_pick()` drops it.
+
+**Its run state.** `Announcements` is a saving system: it saves, loads
+and resets the mob kinds met this run (`"met_mobs"`, see "Saving
+systems"), so a Continue does not introduce them again and a new run
+does. The story-card queue, the first Glow Shard card still being due
+and the open perk pick are run state too, but are not saved: the queue
+is dropped when a run ends or starts, and the shard card's due is read
+from the run's stats when a run starts.
+
+**The perk pick.** It goes through `Announcements.pick_perk(cards,
+auto_pick_seconds, on_picked)`: `PerkManager` asks for it and takes the
+card it answers with; with no display, or `auto_pick_seconds <= 0`, the
+first card is taken at once. No banner is handed while a pick is open
+(`is_picking_perk()`), and `close_perk_pick()` ends one without a card,
+answering `on_picked` once (the display's own answer as its picker
+closes is ignored).
+
+**Story cards.** `Announcements` opens the first Glow Shard's card the
+first time a run gains a shard (from the resource events; a continued
+run that already picked one up gets no card) and each dawn beat's card,
+both with the Moon Lantern's hint. A card still talking is never cut
+short: the next waits in `Announcements`' queue and opens once the
+display reports the open card dismissed. The queue is dropped when the
+run ends or a new one starts, and kept (not dropped) while no display is
+registered; the next opens when one registers. `Announcements.is_story_open()` answers whether a card is
+open; the bark director asks it, and checks the story book itself.
+
+### The HUD: the display
+
+The HUD (`game/scripts/ui/hud.gd`) only draws. As the display it lays
+out and animates what `Announcements` hands it: the banner on its
+ribbon (dropped below the boss bar while that is up, and hidden under
+an open perk picker), the story card down the left edge (replacing one
+still fading out, reporting the dismissal, and closing it when the run
+ends), the toasts down the right edge, the boss bar following the
+boss's health and lantern reach, and the `PerkPicker`. It holds no rule
+about what is worth showing, and no module looks it up to announce:
+they go through `Announcements`.
+
+The rest of the HUD reads the camp for display: it finds both heroes
+through `Party` (portraits, health, XP), reads the companion's task
+with `Companion.get_task()`, lights the torch, eat and bandage slots
+from the player's hero's `can_place_torch()`, `can_eat()` and
+`can_bandage()`, and draws the resource tray, the day dial, the lantern
+dial and build mode's hints. It keeps the sunset vignette pulse, the
+boss's summoning pulse and the lantern chime, which are feedback, not
+announcements.
+
+Tests do not reach into the HUD: rules are checked at `Announcements`
+through the recorder, and one smoke check (`announcements.gd`) hands
+the real HUD a banner, a story card and a toast and finds them on
+screen.
 
 ### Minimal stubs first
 
@@ -158,6 +267,7 @@ game/scripts/game_loop/wave_controller.gd      # later
 game/scripts/characters/hero.gd               # Hero: what both heroes do in either role
 game/scripts/characters/hero_hits.gd           # the perk math under every hero hit
 game/scripts/characters/party.gd               # Party: who plays which role
+game/scripts/characters/head_look.gd           # HeadLook: what a hero looks at (the target order)
 
 game/scripts/player/player_controller.gd       # the player's hero role (extends Hero)
 game/scripts/player/pointer_commands.gd
@@ -198,6 +308,62 @@ two role scripts extend it and keep only what differs. Outside code talks
 to a hero through the Hero interface, never through a role's private
 fields.
 
+Hero keeps the shared frame, health and Down, progress, saving,
+gathering and the shared queries itself. Its larger parts each live in
+their own script beside it, a `RefCounted` that Hero composes (as
+`CharacterVisual` composes its parts) and answers for, so callers still
+ask Hero:
+
+- `HeroWork` (`hero_work.gd`, Hero's `_work`): working a site, the
+  reaches, the hammer beat (`BuildBeat`) and the repair tap interval.
+- `HeroAttack` (`hero_attack.gd`, `_attacks`): the attack cooldown, the
+  wind-up to the contact frame, the melee vs pebble branch and the
+  once-per-attack hit-stop.
+- `HeroTool` (`hero_tool.gd`, `_tool`): the signature tool's tier, its
+  damage and range bonuses, its on-hit effects and the night light.
+- `HeroLook` (`hero_look.gd`, `_look`): where the head turns each frame.
+
+The tuning stays `@export` on Hero (the reaches, the look's idle speed
+and scan period), and the role hooks stay Hero methods, which the parts
+call.
+
+- **The shared frame** (hero-work-sites): Hero's `_physics_process`
+  runs the per-frame step for both roles. It ticks the attack cooldown
+  and health; a Down hero stops its hammer beat (`BuildBeat`, in `HeroWork`)
+  and does nothing else. Otherwise it asks the role for its own step
+  through one hook, `_role_step(delta)`, in which the role decides what
+  to do and moves its body however it moves it. Working a site
+  (`work_site`, below) marks it as worked this frame; if none was
+  marked, Hero stops the hammer beat. Hero then feeds the visual its speed and facing, and,
+  while gathering, faces the node and plays the node's own gather clip
+  (`gather_animation`: chop, pick or gather) at the role's gather speed
+  (`HeroDefinition.gather_speed(companion)`). `_role_step` is the only
+  per-frame thing a role defines.
+- **Work sites** (hero-work-sites): Hero owns working a site, building
+  and repairing, the same way in both roles. The role chooses the
+  **Work site** and walks the hero into reach with its own walker; then
+  it asks `in_work_reach(site)` and calls `work_site(site, delta)` each
+  frame it is in reach. `can_work(site)` says whether the site is still
+  something to work (a blueprint not yet built, or a building that
+  needs repair). One reach per job, for both kids (`@export` tuning on
+  Hero, which neither role overrides):
+  - **Building** a blueprint: `Hero.build_reach` (0.75 m from the
+    footprint). Working it runs the hammer beat in time with the build
+    progress, faces the site, and plays the cheer when it is finished.
+  - **Repairing** a damaged building: `Hero.repair_reach` (1.4 m) plus
+    the building's radius. Working it faces the building and lands a
+    `Repair.tap` (a wood, the hammer swing) at once on a new repair,
+    then each tap interval while it goes on:
+    `Repair.TAP_SECONDS` (0.7 s) for the player's hero, the hero data's
+    `companion_repair_tap_seconds` (1.0 s, `HeroDefinition.repair_tap_seconds`)
+    for the companion. A repair goes on while the hero works the same
+    building every frame; a frame off it (another order, a fight, Down)
+    and the next repair starts afresh, its first tap at once. A tap with
+    no wood shows the wood popup.
+  `work_site` reports a `WorkReport`: `WORKING`, `FINISHED` (built, or
+  whole again), `OUT_OF_WOOD` or `GONE` (freed, already built or not
+  damaged); the role drops the site on anything but `WORKING`. Going
+  Down stops the work at once (`_set_down` puts the hammer away).
 - **Health:** `take_damage(amount, source)`, `heal(amount)`, `is_down()`,
   `revive(hp)`, `max_hp` / `current_hp`, `is_invulnerable()`,
   `clear_invulnerability()` and `health_bar()`. Regen and the
@@ -208,6 +374,31 @@ fields.
   `is_attacking()`, `get_attack_cooldown_ratio()`, `apply_signature()`
   and the `attacked` signal. Hero owns the cooldown and the melee vs
   pebble branch; the perk effects come from `HeroHits` underneath.
+  The **contact frame** (hero-animation): `attack` starts the cooldown
+  and the attack clip at once, and the swing or the pebble comes at the
+  clip's contact frame, which `CharacterVisual.action_contact_in()`
+  reports from the definition's `attack_contact_time` (clip seconds; 0
+  is the old instant hit). The wind-up is at most
+  `HeroDefinition.WIND_UP_CAP_SECONDS` (0.1 s) at the role's play speed
+  (the definition's `attack_play_speed` and
+  `companion_attack_play_speed`), which the validator checks. Going
+  down drops the pending hit; being hit does not. A melee target that
+  died or is past `contact_reach_slack` (1.4x) reach by then is missed
+  quietly; a pebble flies at where the target is then.
+  The **hit-stop** (hero-animation): every hit a hero lands
+  (`on_attack_hit`, so swings, Big Swing extras, pebbles and bounces, in
+  both roles) calls `hit_stop(true)` on the target's visual, which also
+  squashes it. The hero's own visual stops once per attack
+  (`_stop_for_attack`, however many mobs it strikes): a melee hero's on
+  its first hit, a ranged hero's on its contact frame as the pebble
+  leaves, since the pebble lands later. The
+  visual holds its pose for `CharacterHitStop.SECONDS` (0.05 game s, and at
+  least two frames) by putting its animation mixers on manual
+  processing and skipping its turn, lean and look; its spring chains
+  swing on through it. `is_hit_stopped()`
+  tells tests. Nothing else slows: damage, knockback, the clock and
+  every other character keep going (the old `Fx.hit_stop` time-scale
+  freeze is gone).
   Tool tiers (040): `tool_tier` (read-only; `set_tool_tier(n)` raises
   it and adds each new `ToolTier`'s damage bonus and range factor) and
   `has_tool_effect(effect)`; `tool_effect_tier(effect)` is the highest
@@ -230,22 +421,51 @@ fields.
 - **Gathering and queries:** `start_gather(node)`, `cancel_gather()`,
   `is_gathering()`, `gather_target()`, the `gather_finished(node)` signal,
   and `nearest_mob(within)`. The node-radius fallback is 0.4.
-- **Role hooks** (the role overrides them): `_show_hurt`,
-  `_on_down_changed`, `_show_attack`, `_swing`, `_show_level_up` and
-  `_on_gather_started`.
+- **Look:** every frame (`_process`, in both roles) Hero picks what its
+  head turns toward with `HeadLook.pick`: the attack target while
+  fighting, the work target while gathering, building or repairing,
+  the nearest mob within 6 m while idle at night, otherwise the other
+  hero now and then (`HeadLook.Glance`). It hands the pick to its visual
+  (`CharacterVisual.set_look_focus(node)`), whose `CharacterLook` drives
+  a `HeadLookModifier` (a `SkeletonModifier3D` on the skeleton, heroes
+  only via `HeroBody`) that turns the chest and head, eased, capped at
+  60° and blended out during `hit`, `death`, `getup` and a standing
+  `cheer`. `CharacterVisual` composes its hero parts, each in its own
+  script: the look (`CharacterLook`), the spring chains
+  (`SpringChainModifier`), the face (`CharacterFace`), the idle fidgets
+  (`CharacterFidgets`) and the hit-stop (`CharacterHitStop`); its own
+  calls and test hooks stay on the visual.
+- **Role hooks** (the role overrides them): `_role_step` (the role's
+  part of the shared frame), `_show_hurt`, `_on_down_changed`,
+  `_show_attack`, `_swing`, `_show_level_up`, `_on_gather_started`, and
+  for the look `_fight_target` (the player's hero adds its attack
+  command's target). The look's work target is Hero's: the site marked
+  this frame, else the node being gathered.
 
 **The player's hero** (`player_controller.gd`) adds input, the pointer
 commands (`command_move/attack/gather/campfire/repair/build`,
-`stop_commands()`, `has_command()`, `is_building()`), the hit feel (the
-wind-up, the x1.4 range re-check and the hit-stop), the build and repair
-ticks, auto-attack and the hero's actions (`try_place_torch()`,
-`try_eat_berries()`, `try_use_bandage()`, `try_feed_lantern()`). When it
-is down, GameManager ends the run.
+`stop_commands()`, `has_command()`, `is_building()`; the hit-stop,
+the wind-up and the x1.4 reach re-check are Hero's now), choosing and
+walking to a build or repair site (Hero works it; out of wood, the
+command ends and the hero stands idle), auto-attack scanning, and in its `_role_step` the acceleration,
+friction and play-area limit, and the hero's actions (`try_place_torch()`,
+`try_eat_berries()`, `try_use_bandage()`, `try_feed_lantern()`). It
+answers whether three of them work now: `can_place_torch()` (a torch,
+not mid-gather), `can_eat()` (hurt, with a Berry Snack or two berries)
+and `can_bandage()` (a bandage, the companion in reach and
+`needs_bandage()`). The actions refuse exactly when the answer is no,
+and the HUD's torch, eat and bandage slots light from the same answers
+(they keep showing the stash's counts). When it is down, GameManager
+ends the run.
 
 **The companion** (`Companion`, `companion_controller.gd`) adds the task
-AI (`set_task(Companion.Task.…)`), the repair and build ticks with its own
-constants, the stuck watchdog and the quick sparkle hit. When it is down,
-it revives at dawn.
+AI (`set_task(Companion.Task.…)`, run from its `_role_step`; its Repair
+task walks to waiting blueprints first, then to the most damaged
+building, and Hero works them; it checks for wood, and for a mob in
+reach, before it chooses a building, and guards the camp when the wood
+runs out mid-repair), its nav walker with the stuck
+watchdog and the quick sparkle hit. When it is down,
+it revives at dawn. Its sparkle hit lands at the contact frame too.
 
 **Party** (`game/scripts/characters/party.gd`, static) answers who is who
 in the running camp: `Party.player_hero()`, `Party.companion()`,
@@ -462,6 +682,7 @@ The saving systems, and what each saves:
 | `ProgressionManager` | each hero's `"xp"` |
 | `PerkManager` | each hero's `"perks"`; the reset zeroes the perk clock and reshuffles the deal |
 | `CraftingManager` | nothing; the reset clears the craft in progress |
+| `Announcements` | `"met_mobs"`: the mob kinds met this run (their ids), so a Continue does not introduce them again; an old save without it loads as none met |
 | `BaseCore` (the campfire) | `"campfire"`: HP and hearth |
 | `BuildingSaves` | `"buildings"`: each building or blueprint's type, place, HP, construction progress and paid cost (`Building.save_entry` / `Building.rebuild`) |
 | `TorchSaves` | `"torches"`: the Ember Heart torches still burning, with their dawns left and radius (`Torch.save_entry` / `Torch.rebuild`) |
@@ -564,9 +785,10 @@ up) loads each system in it:
 2. `ResourceManager`;
 3. `ProgressionManager` (it replays the level-ups quietly);
 4. `PerkManager`, then `CraftingManager`;
-5. the world: the campfire, the buildings and blueprints, the torches,
+5. `Announcements` (the mob kinds met), before any mob arrives;
+6. the world: the campfire, the buildings and blueprints, the torches,
    the Moon Lantern;
-6. the heroes: the player's hero, then the companion.
+7. the heroes: the player's hero, then the companion.
 
 Then the clock starts at the morning after the saved day, and
 `restore_finished` follows once the scene's `run_started` has gone out.
@@ -676,7 +898,7 @@ the heroes won with and the roster.
 The profile is the one place a badge is earned: it builds the facts in
 `record_stat` and `record_run_end`, keeps earned badges as
 `badges.<id>`, logs `badge_earned id=<id>` and emits
-`Profile.badge_earned(badge)` once per badge. The HUD toasts it; the end
+`Profile.badge_earned(badge)` once per badge. `Announcements` toasts it; the end
 screen lists the badges the run earned, since the win badges come after
 the run has ended and the paused HUD sits under the end screen. Totals
 (`totals.<stat>`) and the heroes won with (`heroes.won.<id>`) are the
@@ -703,8 +925,8 @@ state, so Delete profile resets it and a run never saves it.
   (`RunConfig.DAY_CHEST_CHANCE`, 50%, else 0), and the run save keeps
   it with the config, so Continue never rolls again; on that day
   `DayChest.place` (`game/scripts/world/day_chest.gd`) puts it beside a
-  lane at the map edge and `GameManager.day_chest_placed` tells the HUD,
-  which shows the banner and toasts the page on `DayChest.opened`. It reuses the Storage Crate model
+  lane at the map edge and `GameManager.day_chest_placed` tells
+  `Announcements`, which hands the banner and toasts the page on `DayChest.opened`. It reuses the Storage Crate model
   until there's art.
 - **The scrapbook:** `Scrapbook` (`game/scripts/ui/scrapbook.gd`,
   `scenes/ui/Scrapbook.tscn`), an overlay the title adds over itself;

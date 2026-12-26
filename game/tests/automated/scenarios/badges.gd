@@ -27,11 +27,12 @@ func _run_badges_scenario() -> void:
 	config.endless = false
 	await _start_fresh_run(config)
 	_check(not Profile.is_badge_earned(&"first_night"), "First Night is not earned before a night is survived")
+	var recorder: AnnouncementRecorder = AnnouncementRecorder.new()
+	Announcements.register_display(recorder)
 	await _skip_to_dawn(1)
-	var hud: Node = get_tree().get_first_node_in_group("hud")
-	var toasted: bool = false
-	for toast in hud.call("toasts"):
-		toasted = toasted or (toast as HudToast).text().contains("First Night")
+	var toasted: bool = recorder.handed.any(func(entry: Dictionary) -> bool:
+		return entry["kind"] == &"toast" and String(entry["text"]).contains("First Night"))
+	Announcements.unregister_display(recorder)
 	_check(Profile.is_badge_earned(&"first_night") and toasted, "surviving night 1 earns First Night, with a toast")
 	await _skip_to_dawn(2)
 	_check(earned.count(&"first_night") == 1, "First Night is earned once, not again on night 2")

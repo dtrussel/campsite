@@ -50,6 +50,8 @@ func _run_journal_scenario() -> void:
 	var other: RunConfig = _config()
 	other.day_chest_day = 1
 	await _continue_from(data, other)
+	var recorder: AnnouncementRecorder = AnnouncementRecorder.new()
+	Announcements.register_display(recorder)
 	for i in 60:  # the chest is placed as day 2 starts
 		if not chests.is_empty():
 			break
@@ -69,12 +71,12 @@ func _run_journal_scenario() -> void:
 				break
 			await get_tree().physics_frame
 		_check(chest.is_opened() and Journal.is_found(page.id), "walking up to the chest opens it and finds its page")
-		var toasted: bool = false
-		for toast in get_tree().get_first_node_in_group("hud").call("toasts"):
-			toasted = toasted or (toast as HudToast).text().contains(page.title)
+		var toasted: bool = recorder.handed.any(func(entry: Dictionary) -> bool:
+			return entry["kind"] == &"toast" and String(entry["text"]).contains(page.title))
 		_check(toasted, "a toast names the page found")
 		Profile.reload()
 		_check(Journal.is_found(page.id), "the page is kept in the profile, after a restart too")
+	Announcements.unregister_display(recorder)
 	await _skip_to_dawn(2)
 	_check(c1_note != null and Journal.is_found(c1_note.id), "the dawn card's note is found as a journal page too")
 	await _skip_to_dawn(3)

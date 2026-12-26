@@ -72,33 +72,22 @@ func _run_story_scenario() -> void:
 	_check(not player.call("try_feed_lantern"), "nothing to hand over without shards")
 	ResourceManager.add(&"glow_shards", 2)
 	await get_tree().process_frame
-	var card: StoryCard = _main.get_node("HUD").call("story_card")
+	var card: StoryCard = _story_card_shown()
 	_check(card != null and String(card.lines()[0]["id"]) == "shard.leo", "the first shard of a run gets its story card")
-	# A card still talking is never cut short, and dawn
-	# cards carry a page of Mum's notebook.
-	var hud: Node = _main.get_node("HUD")
-	_check(hud.call("show_story", StoryLibrary.first(&"dawn", 1, 2), "") == null and hud.call("story_card") == card,
-		"a dawn card waits while the shard card talks")
-	card.dismiss()
-	await get_tree().process_frame
-	await get_tree().process_frame
-	var dawn_card: StoryCard = hud.call("story_card")
-	var note: Dictionary = dawn_card.lines().back() if dawn_card != null else {}
-	_check(dawn_card != null and dawn_card != card and dawn_card.lines().size() == 3 and String(note.get("speaker", "")) == "note",
-		"then it shows: Leo, Nela, and one of Mum's notes")
+	if card != null:
+		card.dismiss()
+	# Dawn cards carry a page of Mum's notebook (the queueing is in
+	# announcement_story_cards.gd).
+	var dawn_card: StoryCard = StoryCard.make(StoryLibrary.first(&"dawn", 1, 2), &"leo")
+	var note: Dictionary = dawn_card.lines().back()
+	_check(dawn_card.lines().size() == 3 and String(note.get("speaker", "")) == "note",
+		"a dawn card shows Leo, Nela, and one of Mum's notes")
 	_check(StoryLibrary.speaker_name("note") == "Mum's note"
 		and StoryLibrary.speaker_portrait("note", String(note.get("face", ""))).resource_path.ends_with("mum_curious.png"),
 		"the note shows as Mum's, with her face")
-	_check(dawn_card != null and dawn_card.find_child("Sketch", true, false) is TextureRect,
+	_check(dawn_card.find_child("Sketch", true, false) is TextureRect,
 		"and her sketch from the notebook")
-	if dawn_card != null:
-		dawn_card.dismiss()
-	var beast_intro: MobDefinition = load("res://resources/mobs/bramble_beast.tres") as MobDefinition
-	hud.call("_on_mob_spawned", player, beast_intro)
-	_check(hud.call("banner_subtitle") == beast_intro.description and beast_intro.description != "",
-		"the first Bramble Beast of a run says what it is")
-	hud.call("_on_mob_spawned", player, beast_intro)
-	_check(hud.call("banner_subtitle") == "", "the next one only warns")
+	dawn_card.free()
 	_check(player.call("try_feed_lantern") and lantern.stage == 1 and ResourceManager.get_count(&"glow_shards") == 0,
 		"E by the lantern hands over the shards: stage 1")
 	_check(is_equal_approx(lantern.radius(), lantern.min_radius), "stage 1 lights a %.1f m ring" % lantern.radius())

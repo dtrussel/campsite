@@ -29,6 +29,14 @@ static func make(beat: StoryBeat, hero_id: StringName, hint: String = "") -> Sto
 	return card
 
 
+## The card open under `root` (not one fading out), or null.
+static func find_open(root: Node) -> StoryCard:
+	for node in root.find_children("*", "StoryCard", true, false):
+		if not (node as StoryCard).is_closing():
+			return node as StoryCard
+	return null
+
+
 ## One line of dialogue: the speaker's portrait, name and words. Shared
 ## with StoryBook.
 static func line_row(line: Dictionary, text_size: int, portrait_size: float, centered: bool = false) -> HBoxContainer:

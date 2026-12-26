@@ -11,6 +11,8 @@ The words this project uses for its own concepts. Use them in code, tickets and 
 - **Signature tool:** a hero's crafted tool (Leo's stick, Nela's sling).
 - **Tool tier:** one step of a hero's signature tool, crafted at the Crafting Table in order (tier 1: the Sturdy Stick or the Slingshot; up to tier 3). *Avoid:* "upgrade level".
 - **Perk:** a card picked at level-up that changes a hero's stats or hits.
+- **Contact frame:** the moment in an attack where the blow connects (the stick strikes, the sling lets go). A hero's hit lands then, after a short wind-up, not when the attack starts. *Avoid:* "hit frame", which is easily confused with the hit reaction.
+- **Hit-stop:** a brief freeze of the attacker on its contact frame and of the target as the hit lands (the same moment for a swing; a pebble lands later). The rest of the game keeps running, and so do the frozen kids' spring chains.
 
 ## Runs
 
@@ -22,6 +24,10 @@ The words this project uses for its own concepts. Use them in code, tickets and 
 - **Endless run:** a Chapter 2 run with no win and no Moon-Eater; it ends only in a loss, and how far it got can set a record.
 - **Continue:** resuming a run from its save.
 - **Run outcome:** how a run ended, as the profile hears it: the run config, whether it was won, the night it ended on and the run's stats.
+
+## On screen
+
+- **Announcement:** a message shown to the player about the run: a banner, a story card, a toast or the boss bar. The Announcements module decides when and whether one shows (first sightings, queueing story cards, holding back during a restore or under a perk pick) and hands it to the display; the HUD is that display and only draws it. *Not* the perk pick, which is a request that answers with a perk, nor feedback such as the sunset vignette.
 
 ## Across runs
 
@@ -35,4 +41,5 @@ The words this project uses for its own concepts. Use them in code, tickets and 
 ## Building
 
 - **Blueprint:** a placed building that isn't finished yet. Heroes build it up, and refunds give back what was paid for it.
+- **Work site:** a blueprint being built, or a damaged building being repaired. A hero *works* a site the same way in either role; the role only chooses which site and walks the hero into reach.
 - **Shard:** the rare drop that feeds the Moon Lantern, Glow Lanterns and (later) tool tiers.

@@ -1,3 +1,4 @@
+class_name PlayerController
 extends Hero
 
 ## PlayerController
@@ -40,12 +41,6 @@ const BANDAGE_REACH: float = 3.0
 const GATHER_REACH: float = 1.5
 ## Distance at which a campfire command opens crafting.
 const CAMPFIRE_REACH: float = 2.6
-## Distance (plus the target's radius) at which a repair command hammers.
-const REPAIR_REACH: float = 1.4
-## How close to a blueprint's footprint edge the hero hammers from.
-const BUILD_REACH: float = 0.75
-## Seconds into the swing when damage lands (the "wind-up").
-const ATTACK_WINDUP: float = 0.22
 const REPATH_SECONDS: float = 0.25
 ## How often an idle hero looks for a mob to auto-attack.
 const AUTO_ATTACK_SCAN_SECONDS: float = 0.2
@@ -69,10 +64,6 @@ var command_target: Node3D = null
 
 var _move_goal: Vector3 = Vector3.ZERO
 var _repath_timer: float = 0.0
-var _repair_timer: float = 0.0
-## The hammering rhythm on BUILD and REPAIR.
-var _build_beat: BuildBeat = BuildBeat.new()
-var _tool_busy: bool = false
 var _auto_scan_timer: float = 0.0
 ## The gather auto-attack interrupted, resumed once no mob is near.
 var _resume_node: ResourceNode = null
@@ -169,7 +160,6 @@ func command_repair(target: Node3D) -> void:
 		return
 	cancel_gather()
 	_set_command(Command.REPAIR, target)
-	_repair_timer = 0.0
 	_agent.target_position = target.global_position
 
 
@@ -195,7 +185,7 @@ func is_building() -> bool:
 
 ## Hammer blows landed on build sites so far.
 func build_hits() -> int:
-	return _build_beat.hits
+	return _work.beat.hits
 
 
 ## Drops the current command, and the gather it would go back to.
@@ -233,13 +223,10 @@ func _on_down_changed(down: bool) -> void:
 
 # --- Per-frame -----------------------------------------------------------
 
-func _physics_process(delta: float) -> void:
-	_tick_attack(delta)
-	_tick_health(delta)
-	if is_down():
-		_build_beat.stop(_visual)
-		return
-	_tool_busy = false
+## The player's step in Hero's shared frame: auto-attack scanning, the
+## keyboard or the pointer command, then acceleration, friction and the
+## play-area limit.
+func _role_step(delta: float) -> void:
 	_auto_scan_timer -= delta
 	if _auto_scan_timer <= 0.0:
 		_auto_scan_timer = AUTO_ATTACK_SCAN_SECONDS
@@ -255,16 +242,8 @@ func _physics_process(delta: float) -> void:
 		_resume_node = null
 		_auto_scan_timer = 1.0  # walking by hand: leave the mobs to the player
 		desired = Vector3(input_dir.x, 0.0, input_dir.y).normalized() * move_speed
-	elif is_gathering():
-		desired = Vector3.ZERO
-		var node: ResourceNode = gather_target()
-		_visual.face(node.global_position - global_position, delta)
-		if not _visual.is_in_action():
-			_visual.play_action(node.gather_animation, 1.5)
-	else:
+	elif not is_gathering():
 		desired = _tick_command(delta)
-	if not _tool_busy:
-		_build_beat.stop(_visual)
 
 	var rate: float = acceleration if desired.length() > 0.0 else friction
 	velocity.x = move_toward(velocity.x, desired.x, rate * delta)
@@ -273,11 +252,6 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	global_position.x = clampf(global_position.x, -play_area_half_extent, play_area_half_extent)
 	global_position.z = clampf(global_position.z, -play_area_half_extent, play_area_half_extent)
-
-	var planar_speed: float = Vector2(velocity.x, velocity.z).length()
-	_visual.set_locomotion(planar_speed)
-	if planar_speed > 0.2 and not _visual.is_in_action():
-		_visual.face(velocity, delta)
 
 
 ## Returns the desired velocity for the current command.
@@ -323,38 +297,17 @@ func _tick_command(delta: float) -> Vector3:
 					panel.open()
 				return Vector3.ZERO
 			return _path_velocity(command_target.global_position)
-		Command.REPAIR:
-			if not Repair.needs_repair(command_target):
+		Command.REPAIR, Command.BUILD:
+			# Hero works the site; anything but WORKING (built, whole,
+			# out of wood, gone) drops the command and the hero stands idle.
+			if not can_work(command_target):
 				_set_command(Command.NONE, null)
 				return Vector3.ZERO
-			if _flat_distance(command_target.global_position) <= REPAIR_REACH + _node_radius(command_target):
-				_visual.face(command_target.global_position - global_position, delta)
-				_tool_busy = true
-				_repair_timer -= delta
-				if _repair_timer <= 0.0:
-					_repair_timer = Repair.TAP_SECONDS
-					if Repair.tap(command_target, self):
-						_build_beat.swing(_visual)
-					else:
-						Fx.icon_popup(self, Fx.icon("wood"), "", Color.WHITE, true)
-						_set_command(Command.NONE, null)
+			if in_work_reach(command_target):
+				if work_site(command_target, delta) != WorkReport.WORKING:
+					_set_command(Command.NONE, null)
 				return Vector3.ZERO
 			return _path_velocity(command_target.global_position)
-		Command.BUILD:
-			var site: Building = command_target as Building if is_instance_valid(command_target) else null
-			if site == null or site.is_queued_for_deletion() or not site.is_blueprint():
-				_set_command(Command.NONE, null)
-				return Vector3.ZERO
-			if site.distance_to_footprint(global_position) <= BUILD_REACH:
-				_tool_busy = true
-				if _build_beat.tick(delta, _visual, site):
-					_visual.face_instantly(site.global_position - global_position)
-				if site.add_build_progress(delta, self):
-					_set_command(Command.NONE, null)
-					_build_beat.stop(_visual)
-					_visual.play_action(&"cheer", 1.2)
-				return Vector3.ZERO
-			return _path_velocity(site.global_position)
 	return Vector3.ZERO
 
 
@@ -399,16 +352,11 @@ func is_attacking() -> bool:
 	return super() or command == Command.ATTACK
 
 
-## The hit feel: the swing lands after a wind-up, only if the target is
-## still in reach (x1.4), then the hit-stop.
-func _swing(target: Node3D) -> void:
-	var tween: Tween = create_tween()
-	tween.tween_interval(ATTACK_WINDUP)
-	tween.tween_callback(func() -> void:
-		if _is_attackable(target) and _flat_distance(target.global_position) <= get_attack_range() * 1.4:
-			_land_swing(target, &"hit")
-			Fx.hit_stop()
-	)
+## The attack command's target counts as fought, walking to it included.
+func _fight_target() -> Node3D:
+	if command == Command.ATTACK and _is_attackable(command_target):
+		return command_target
+	return super()
 
 
 # --- Actions ---------------------------------------------------------------
@@ -440,7 +388,7 @@ func _try_begin_gather() -> void:
 func _on_gather_started(node: ResourceNode) -> void:
 	velocity = Vector3.ZERO
 	_visual.face_instantly(node.global_position - global_position)
-	_visual.play_action(node.gather_animation, 1.5)
+	_visual.play_action(node.gather_animation, hero.gather_play_speed)
 
 
 func _on_interactor_exited(node: ResourceNode) -> void:
@@ -455,20 +403,42 @@ func _try_attack() -> void:
 	var target: Node3D = nearest_mob(get_attack_range() * 1.2)
 	if target == null:
 		# Swing anyway so the key feels responsive.
-		_attack_cooldown_remaining = attack_cooldown_seconds
-		_visual.play_action(&"attack", 1.5)
+		_attacks.start_cooldown()
+		_visual.play_action(&"attack", _attack_anim_speed())
 		return
 	_visual.face_instantly(target.global_position - global_position)
 	command_attack(target)
 
 
+# --- Readiness: whether an ability works right now -------------------
+# The HUD's torch, eat and bandage slots light from these answers, and
+# the actions refuse exactly when the answer is no.
+
+## Q works now: a torch in the stash, and not mid-gather.
+func can_place_torch() -> bool:
+	return not is_gathering() and ResourceManager.has(TORCH_ITEM_ID, 1)
+
+
+## R works now: hurt, with a Berry Snack or enough berries for a meal.
+func can_eat() -> bool:
+	return current_hp < max_hp and (ResourceManager.has(SNACK_ITEM_ID, 1)
+		or ResourceManager.has(BERRY_ITEM_ID, BERRIES_PER_MEAL))
+
+
+## X works now: a bandage, and the companion in reach and hurt (or down).
+func can_bandage() -> bool:
+	var sibling: Companion = Party.companion() as Companion
+	return ResourceManager.has(BANDAGE_ITEM_ID, 1) and sibling != null \
+		and _flat_distance(sibling.global_position) <= BANDAGE_REACH and sibling.needs_bandage()
+
+
 ## Q: plant a torch from the stash in front of the hero.
 func try_place_torch() -> void:
-	if is_gathering():
+	if not can_place_torch():
+		if not is_gathering():
+			Fx.icon_popup(self, Fx.icon("torch"), "", Color.WHITE, true)
 		return
-	if not ResourceManager.spend(TORCH_ITEM_ID, 1):
-		Fx.icon_popup(self, Fx.icon("torch"), "", Color.WHITE, true)
-		return
+	ResourceManager.spend(TORCH_ITEM_ID, 1)
 	var torch: Node3D = Torch.SCENE.instantiate() as Node3D
 	get_tree().current_scene.add_child(torch)
 	torch.global_position = global_position + get_facing() * 1.0
@@ -481,15 +451,14 @@ func try_place_torch() -> void:
 
 ## R: eat a Berry Snack if there is one (+35 HP), else 2 berries (+15).
 func try_eat_berries() -> void:
-	if current_hp >= max_hp:
+	if not can_eat():
 		Fx.icon_popup(self, Fx.icon("snack" if ResourceManager.has(SNACK_ITEM_ID, 1) else "berries"), "", Color.WHITE, true)
 		return
 	var amount: int = heal_per_meal
 	if ResourceManager.spend(SNACK_ITEM_ID, 1):
 		amount = roundi(heal_per_snack * PerkManager.multiplier(self, &"snack_heal"))
-	elif not ResourceManager.spend(BERRY_ITEM_ID, BERRIES_PER_MEAL):
-		Fx.icon_popup(self, Fx.icon("berries"), "", Color.WHITE, true)
-		return
+	else:
+		ResourceManager.spend(BERRY_ITEM_ID, BERRIES_PER_MEAL)
 	heal(amount)
 	Fx.float_text(self, "+%d HP" % amount, Color(0.5, 1, 0.5))
 	Fx.burst(&"heal", global_position)
@@ -497,14 +466,10 @@ func try_eat_berries() -> void:
 
 ## X: bandage the companion when they are close and hurt (or knocked out).
 func try_use_bandage() -> bool:
-	var sibling: Node3D = get_tree().get_first_node_in_group("companions") as Node3D
-	var close: bool = sibling != null and _flat_distance(sibling.global_position) <= BANDAGE_REACH
-	if not close or not ResourceManager.has(BANDAGE_ITEM_ID, 1) or not sibling.has_method("apply_bandage"):
+	if not can_bandage():
 		Fx.icon_popup(self, Fx.icon("bandage"), "", Color.WHITE, true)
 		return false
-	if not sibling.apply_bandage():
-		Fx.icon_popup(self, Fx.icon("bandage"), "", Color.WHITE, true)
-		return false
+	(Party.companion() as Companion).apply_bandage()
 	ResourceManager.spend(BANDAGE_ITEM_ID, 1)
 	return true
 

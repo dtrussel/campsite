@@ -22,7 +22,8 @@ extends Node
 ##   reset()                     back to a fresh run.
 ## The session walks them in one declared order, saving_systems(): time
 ## and the run's stats, resources, progression, perks (and the crafting
-## state, which only resets), then the world objects, then the heroes.
+## state, which only resets), the mob kinds met (Announcements), then the
+## world objects, then the heroes.
 ## A hero's keys sit under "player" / "sibling" (Party.SAVE_KEYS), shared
 ## by several systems; snapshot merges them key by key (merge_state).
 ## Build mode is not run state, so it is not a saving system; reset
@@ -195,11 +196,12 @@ func restore_pending() -> bool:
 	return true
 
 
-## Time and the run's stats, resources, progression and perks, then the
-## crafting state: the autoloads that hold run state, in restore order
-## (the validator checks each one on its own).
+## Time and the run's stats, resources, progression and perks, the
+## crafting state, then the mob kinds Announcements has met: the
+## autoloads that hold run state, in restore order (the validator checks
+## each one on its own).
 func autoload_systems() -> Array:
-	return [TimeManager, GameManager, ResourceManager, ProgressionManager, PerkManager, CraftingManager]
+	return [TimeManager, GameManager, ResourceManager, ProgressionManager, PerkManager, CraftingManager, Announcements]
 
 
 ## The world objects (campfire, buildings and blueprints, torches, the

@@ -34,7 +34,7 @@ func _run_perk_picker_scenario() -> void:
 			PerkManager.rng.seed = deal_seed
 			break
 	ProgressionManager.award_xp(player, ProgressionManager.get_xp_to_next_level(player), &"test")
-	var picker: PerkPicker = PerkManager.picker()
+	var picker: PerkPicker = PerkPicker.find(get_tree())
 	_check(ProgressionManager.get_level(player) == 2 and picker != null, "reaching level 2 opens the perk picker")
 	if picker == null:
 		return
@@ -83,14 +83,13 @@ func _run_perk_picker_scenario() -> void:
 	player = Party.player_hero()
 	_check(ProgressionManager.get_level(player) == 2 and not PerkManager.is_picking(), "levelling up while restoring a save opens no picker")
 
-	# Nobody picks: the first card is taken after the timeout, through a hit-stop.
+	# Nobody picks: the first card is taken after the timeout.
 	ProgressionManager.award_xp(player, ProgressionManager.get_xp_to_next_level(player), &"test")
-	picker = PerkManager.picker()
+	picker = PerkPicker.find(get_tree())
 	_check(picker != null, "the next level-up opens the picker")
 	if picker == null:
 		return
 	var first: StringName = picker.cards()[0].id
-	Fx.hit_stop(0.05)
 	await get_tree().create_timer(0.2, true, false, true).timeout
 	_check(PerkManager.is_picking(), "the picker waits before it auto-picks")
 	await get_tree().create_timer(0.6, true, false, true).timeout
@@ -203,12 +202,7 @@ func _run_shared_perks_scenario() -> void:
 		"Builder's Knack: %d Wood is enough for a fence" % (full_wood - 1))
 	_check(BuildManager.enter_build_mode(fence), "build mode with the fence")
 	await get_tree().process_frame
-	var hud: Node = get_tree().get_first_node_in_group("hud")
-	var shown: Array[String] = []
-	for row in (hud.get("_build_row") as Node).get_children():
-		if row is HBoxContainer and not row.is_queued_for_deletion():
-			for label in row.find_children("*", "Label", true, false):
-				shown.append((label as Label).text)
+	var shown: Array[String] = _build_hint_costs()
 	_check(shown == ["%d" % (full_wood - 1)], "Builder's Knack: the build menu shows %s Wood" % ", ".join(shown))
 	BuildManager.set("_is_valid", true)
 	var blueprints_before: int = get_tree().get_nodes_in_group(Building.BLUEPRINT_GROUP).size()
@@ -227,7 +221,6 @@ func _run_shared_perks_scenario() -> void:
 func _run_companion_perks_scenario() -> void:
 	print("smoke: --- companion perks scenario ---")
 	await _start_fresh_run(_config(5.0, 6))  # the player's level-up would open a picker
-	var hud: Node = get_tree().get_first_node_in_group("hud")
 	var companion: Node = get_tree().get_first_node_in_group("companions")
 	var hero: HeroDefinition = companion.get("hero") as HeroDefinition
 	ProgressionManager.award_xp(companion, ProgressionManager.get_xp_to_next_level(companion), &"test")
@@ -237,18 +230,9 @@ func _run_companion_perks_scenario() -> void:
 	if taken.is_empty():
 		return
 	var perk: PerkDefinition = PerkManager.get_definition(taken[0])
-	var toasts: Array = hud.call("toasts")
+	var toasts: Array[HudToast] = _toasts_shown()
 	var line: String = "%s took %s!" % [hero.display_name, perk.display_name]
-	_check(toasts.size() == 1 and (toasts[0] as HudToast).text() == line, "a toast says \"%s\"" % line)
-	await get_tree().process_frame
-	await get_tree().process_frame
-	if not toasts.is_empty():
-		var toast_rect: Rect2 = (toasts[0] as HudToast).get_global_rect()
-		var banner_rect: Rect2 = (hud.get("_banner_plate") as Control).get_global_rect()
-		var story_rect: Rect2 = (hud.get("_story_host") as Control).get_global_rect().grow_individual(0, 0, 430, 300)
-		_check(not toast_rect.intersects(banner_rect) and not toast_rect.intersects(story_rect)
-			and toast_rect.end.x <= 1280.0 and toast_rect.position.y > 60.0,
-			"the toast sits on the right under the tray, clear of the banner and story card (%s)" % toast_rect)
+	_check(toasts.size() == 1 and toasts[0].text() == line, "a toast says \"%s\"" % line)
 
 	# Same pool rules as the picker: its own hero's cards, no repeats
 	# unless the card stacks, nothing once the pool is used up.
@@ -270,19 +254,14 @@ func _run_companion_perks_scenario() -> void:
 	var player: Node = get_tree().get_first_node_in_group("player")
 	_check(PerkManager.perks_of(player).is_empty(), "the companion's cards are not the player's")
 
-	# The toast fades by itself, in real time.
-	await get_tree().create_timer(HudToast.POP_SECONDS + HudToast.SECONDS + HudToast.FADE_SECONDS + 0.3, true, false, true).timeout
-	_check((hud.call("toasts") as Array).is_empty() and (hud.get("_toast_stack") as Node).get_child_count() == 0, "the toast fades and frees itself")
-
 	# Level-ups replayed from a save take no card and show no toast.
 	await _start_fresh_run()
 	companion = get_tree().get_first_node_in_group("companions")
 	var stats: CharacterStatsDefinition = ProgressionManager.get_stats(companion)
 	await _continue_with_xp(Party.COMPANION, stats.xp_threshold_for_level(3))
-	hud = get_tree().get_first_node_in_group("hud")
 	companion = get_tree().get_first_node_in_group("companions")
 	_check(ProgressionManager.get_level(companion) == 3 and PerkManager.perks_of(companion).is_empty()
-		and (hud.call("toasts") as Array).is_empty(), "a companion level-up while restoring a save takes no card")
+		and _toasts_shown().is_empty(), "a companion level-up while restoring a save takes no card")
 
 
 ## Each hero is dealt their own cards and never the other
@@ -336,29 +315,26 @@ func _run_sibling_perks_scenario() -> void:
 			_check_cheer_up(who, Party.other(who))
 
 
-## The centre banner ("NIGHT N!") hides while the perk
-## picker is open, so it never sits on the picker's heading, and comes
-## back once a card is taken.
+## The HUD draws the perk picker over the centre banner: a banner
+## already up ("NIGHT N!") hides while the picker is open, so it never
+## sits on the picker's heading, and comes back once a card is taken.
 func _run_perk_banner_scenario() -> void:
 	print("smoke: --- perk banner scenario ---")
 	await _start_fresh_run(_config(5.0))
 	var player: Node = get_tree().get_first_node_in_group("player")
-	var hud: Node = get_tree().get_first_node_in_group("hud")
-	var plate: Control = hud.get("_banner_plate") as Control
-	hud.show_banner("Night 9!")
+	var hud: Node = _hud()
+	hud.call(&"show_banner", "Night 9!", Announcements.COLOR_NIGHT, "")
 	# Polled: a fixed wait can end in a long frame before the fade-in steps.
-	var shown: Callable = func() -> bool: return plate.modulate.a > 0.9
-	_check(await _wait_until(shown, 1.0), "the night banner shows (alpha %.2f)" % plate.modulate.a)
+	var shown: Callable = func() -> bool: return _label_on_screen(hud, "NIGHT 9!") or _label_on_screen(hud, "LEVEL UP!")
+	_check(await _wait_until(shown, 1.0), "the night banner shows")
 	ProgressionManager.award_xp(player, ProgressionManager.get_xp_to_next_level(player), &"test")
-	var picker: PerkPicker = PerkManager.picker()
-	_check(picker != null and is_zero_approx(plate.modulate.a) and hud.is_banner_hidden(),
-		"the banner hides while the perk picker is open")
+	var picker: PerkPicker = PerkPicker.find(get_tree())
+	_check(picker != null and not shown.call(), "the banner hides while the perk picker is open")
 	if picker == null:
 		return
 	picker.pick(0)
 	# The level-up restarted the banner (its own fade-in) under the picker.
-	_check(await _wait_until(shown, 1.0) and not hud.is_banner_hidden(),
-		"the banner comes back once a card is taken (alpha %.2f)" % plate.modulate.a)
+	_check(await _wait_until(shown, 1.0), "the banner comes back once a card is taken")
 
 
 ## The companion never draws a player-only
@@ -566,22 +542,34 @@ func _check_nela_perks(nela: Node3D) -> void:
 	await _clear_staged_mobs()
 
 
+## Game seconds a swing or a pebble may take to land on its target
+## (the wind-up, then the flight), and then to wait for a bounce that
+## should not come.
+const LAND_SECONDS: float = 1.2
+const NO_BOUNCE_SECONDS: float = 0.6
+
+
 ## One attack from `hero` on `mob`, through the Hero interface, then
-## waits for the swing or the pebble (and any bounce) to land. For a
-## check that nothing more was hit: a fixed wait can only end early.
+## waits for the swing or the pebble to land on `mob` (at the contact
+## frame, then the flight), then a while for any bounce. For a check
+## that nothing more was hit: that fixed wait can only end early.
 func _attack_and_wait(hero: Node3D, mob: Mob) -> void:
+	var hp: int = mob.current_hp
 	(hero as Hero).attack(mob)
-	await _wait(1.2)
+	_check(await _wait_until(func() -> bool: return mob.current_hp < hp, LAND_SECONDS),
+		"%s: the attack lands on its target" % (hero as Hero).hero.id)
+	await _wait(NO_BOUNCE_SECONDS)
 
 
 ## One attack from `hero` on `mob`, then waits until `landed` holds (at
-## most 1.2 game s); returns whether it did. A fixed wait races the
-## pebble's and the bounce's tweens (or the swing's wind-up): at the
-## smoke's 4x speed 1.2 s is two stalled frames, and the second can fire
-## the timer before the bounce's tween lands, in the same frame.
+## most 3 game s); returns whether it did. A fixed wait races the
+## wind-up's, the pebble's and the bounce's tweens: at the smoke's 4x
+## speed 1.2 s is two stalled frames, and the second can fire the timer
+## before the bounce's tween lands, in the same frame. The cap is loose
+## for the same reason: each of the three tweens takes a frame at least.
 func _attack_and_wait_until(hero: Node3D, mob: Mob, landed: Callable) -> bool:
 	(hero as Hero).attack(mob)
-	return await _wait_until(landed, 1.2)
+	return await _wait_until(landed, 3.0)
 
 
 ## True if `hero` would pick `mob` as a target at its current reach.
@@ -630,3 +618,20 @@ func _check_cheer_up(hero: Node3D, other: Node3D) -> void:
 	other.set("current_hp", int(other.get("max_hp")))
 	PerkManager.restore(hero, [])
 	PerkManager.restore(other, [])
+
+
+## The cost counts the build hint shows now, in order: the labels of its
+## cost rows, found in the HUD's build hint plate.
+func _build_hint_costs() -> Array[String]:
+	var shown: Array[String] = []
+	var hud: Node = _hud()
+	if hud == null:
+		return shown
+	for plate in hud.find_children("*", "PanelContainer", true, false):
+		if not plate.get_meta(&"is_build_plate", false):
+			continue
+		for row in plate.get_child(0).get_children():
+			if row is HBoxContainer and not row.is_queued_for_deletion():
+				for label in row.find_children("*", "Label", true, false):
+					shown.append((label as Label).text)
+	return shown

@@ -114,8 +114,7 @@ func _run_bark_scenario() -> void:
 
 ## Closes any story card or story book that is up.
 func _close_story() -> void:
-	var hud: Node = get_tree().get_first_node_in_group("hud")
-	var card: StoryCard = hud.call("story_card") as StoryCard if hud != null else null
+	var card: StoryCard = _story_card_shown()
 	if card != null:
 		card.dismiss()  # fades, then frees itself
 	for book in get_tree().get_nodes_in_group("story_book"):

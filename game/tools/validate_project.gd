@@ -15,8 +15,14 @@ extends Node
 ## 3. Fails on comments that name work items (feature numbers, tickets,
 ##    .scratch paths), which docs/architecture/coding-standards.md
 ##    leaves to the commit log.
+## 4. Measures every hero clip as data (tools/clip_checks.gd): a clip
+##    for each mapped state, loop wraps, foot slide and action lengths.
+##    Checks on "report" print one summary line; `-- --clips` prints
+##    every number. Only enforced ones fail.
 ## Exits 0 when clean, 1 otherwise.
 
+const ClipChecks: GDScript = preload("res://tools/clip_checks.gd")
+const ClipReviewData: GDScript = preload("res://tools/clip_review_data.gd")
 const SKIP_DIRS: Array[String] = ["res://.godot", "res://addons"]
 ## Where the issue tracker keeps one folder per feature slug, so "<slug> NN"
 ## or "<slug> spec" in a comment reads as a work-item reference.
@@ -90,6 +96,8 @@ func _ready() -> void:
 	_validate_run_lifecycle_contract()
 	_validate_rebuild_missing_keys()
 	_validate_comments(files)
+	_validate_hero_clips()
+	_validate_clip_review_data()
 	if _errors.is_empty():
 		print("validate_project: OK (%d files checked)" % files.size())
 		get_tree().quit(0)
@@ -161,6 +169,9 @@ func _validate_data() -> void:
 			_fail("%s has no result icon (output item icon or icon_name)" % recipe.resource_path)
 
 	_validate_heroes(recipe_ids)
+	_validate_hero_contact_times()
+	_validate_hero_clip_records()
+	_validate_hero_models()
 	_validate_perks()
 	_validate_hero_perks()
 	_validate_perk_problems()
@@ -271,7 +282,39 @@ func _fail(message: String) -> void:
 	_errors.append(message)
 
 
-## Every hero on the select screen is complete. Tool tiers:
+## Every hero's clips, measured (ClipChecks). Fails on enforced checks
+## over their limit; the reported ones are counted on one line, or all
+## printed with `-- --clips`.
+func _validate_hero_clips() -> void:
+	var rows: Array[Dictionary] = []
+	for hero in HeroRoster.all():
+		rows.append_array(ClipChecks.check_hero(hero))
+	var verbose: bool = OS.get_cmdline_user_args().has("--clips")
+	var reported: int = 0
+	for row in rows:
+		if row.over and row.enforced:
+			_fail("clip " + ClipChecks.describe(row))
+		elif row.over:
+			reported += 1
+		if verbose:
+			print("validate_project: clip " + ClipChecks.describe(row))
+	print("validate_project: hero clips: %d checks, %d over their limit on report (-- --clips lists them)"
+		% [rows.size(), reported])
+
+
+## The game numbers the clip review sheets read (clip_review_data.gd)
+## match the game; `-- --write-clip-review` writes them again.
+func _validate_clip_review_data() -> void:
+	if OS.get_cmdline_user_args().has(ClipReviewData.WRITE_FLAG):
+		ClipReviewData.write()
+		print("validate_project: wrote %s" % ClipReviewData.path())
+	var problem: String = ClipReviewData.problem()
+	if problem != "":
+		_fail("%s: run the validator with `-- %s` to write it again" % [problem, ClipReviewData.WRITE_FLAG])
+
+
+## Every hero on the select screen is complete, its idle fidgets
+## are mapped states, and its companion repair interval is positive. Tool tiers:
 ## each of its tiers points to an existing tool-tier recipe, and every
 ## tool-tier recipe belongs to exactly one hero's tier.
 func _validate_heroes(recipe_ids: Dictionary) -> void:
@@ -281,6 +324,14 @@ func _validate_heroes(recipe_ids: Dictionary) -> void:
 		_check_id(hero.id, hero.resource_path, hero_ids)
 		if hero.model_scene == null or hero.stats == null or hero.portrait == null:
 			_fail("%s needs a model, stats and a portrait" % hero.resource_path)
+		# The companion's repair taps come round, as the player's do.
+		if hero.companion_repair_tap_seconds <= 0.0:
+			_fail("%s: companion_repair_tap_seconds %.2f must be positive"
+				% [hero.resource_path, hero.companion_repair_tap_seconds])
+		# Each idle fidget is a mapped state (whose clip the clip checks find).
+		for fidget in hero.fidgets:
+			if not hero.clips.has(fidget):
+				_fail("%s: fidget '%s' is not a state in its clips" % [hero.resource_path, fidget])
 		for n in range(1, hero.tier_count() + 1):
 			var tier: ToolTier = hero.tier(n)
 			if tier == null or tier.recipe == &"":
@@ -305,6 +356,193 @@ func _validate_heroes(recipe_ids: Dictionary) -> void:
 			_fail("%s is a tool tier recipe, but no hero's tier names it" % recipe.resource_path)
 	if HeroRoster.all().size() < 2:
 		_fail("the roster needs at least two heroes (a hero and a companion)")
+
+
+## Each hero's attack contact frame: inside the attack
+## clip, and at most the wind-up cap after the attack starts at play
+## speed, in either role (checked at the slower one). 0 is the instant
+## hit, always fine.
+func _validate_hero_contact_times() -> void:
+	for hero in HeroRoster.all():
+		var slowest: float = minf(hero.attack_speed(false), hero.attack_speed(true))
+		var contact: float = hero.attack_contact_time
+		if contact == 0.0:
+			continue
+		if contact < 0.0:
+			_fail("%s: attack_contact_time %.3f is negative" % [hero.resource_path, contact])
+			continue
+		if contact / slowest > HeroDefinition.WIND_UP_CAP_SECONDS + 0.0001:
+			_fail("%s: the attack's contact frame comes %.3f s in at play speed, past the %.2f s wind-up cap"
+				% [hero.resource_path, contact / slowest, HeroDefinition.WIND_UP_CAP_SECONDS])
+		if hero.model_scene == null:
+			continue
+		var model: Node = hero.model_scene.instantiate()
+		var player: AnimationPlayer = model.find_child("AnimationPlayer", true, false) as AnimationPlayer
+		var clip: String = String(hero.clips.get(&"attack", ""))
+		if player == null or not player.has_animation(clip):
+			_fail("%s: has an attack contact time but no attack clip ('%s')" % [hero.resource_path, clip])
+		elif contact >= player.get_animation(clip).length:
+			_fail("%s: attack_contact_time %.3f is past the end of '%s' (%.3f s)"
+				% [hero.resource_path, contact, clip, player.get_animation(clip).length])
+		model.free()
+
+
+## The hero triangle budget (art/README.md), over every mesh in a hero's
+## model.
+const HERO_TRIANGLE_BUDGET: int = 40000
+
+
+## Each hero's model stays within the hero triangle budget, and each of
+## its spring chains fits it (_validate_spring_chains); so does Mum's.
+func _validate_hero_models() -> void:
+	for hero in HeroRoster.all():
+		if hero.model_scene == null:
+			continue
+		var model: Node = hero.model_scene.instantiate()
+		var tris: int = _model_triangles(model)
+		if tris > HERO_TRIANGLE_BUDGET:
+			_fail("%s: its model has %d triangles, over the hero budget of %d" % [hero.resource_path, tris, HERO_TRIANGLE_BUDGET])
+		_validate_spring_chains(hero.resource_path, model, hero.spring_chains)
+		if hero.face_atlas == null:
+			_fail("%s: has no face atlas (blinks and expressions)" % hero.resource_path)
+		else:
+			_validate_face_atlas(hero.resource_path, model, hero.face_atlas, FaceAtlas.STATES)
+		model.free()
+	# Mum swings her hair and pack too (MumArrival.SPRINGS).
+	if ResourceLoader.exists(MumArrival.MODEL_PATH):
+		var mum: Node = (load(MumArrival.MODEL_PATH) as PackedScene).instantiate()
+		_validate_spring_chains("Mum", mum, MumArrival.spring_chains())
+		if _model_triangles(mum) > HERO_TRIANGLE_BUDGET:
+			_fail("Mum's model has %d triangles, over the hero budget of %d" % [_model_triangles(mum), HERO_TRIANGLE_BUDGET])
+		# She blinks (her face atlas has the open and closed states).
+		if not ResourceLoader.exists(MumArrival.FACE_PATH):
+			_fail("Mum has no face atlas at %s" % MumArrival.FACE_PATH)
+		else:
+			_validate_face_atlas("Mum", mum, load(MumArrival.FACE_PATH) as FaceAtlas,
+				[FaceAtlas.NEUTRAL, FaceAtlas.BLINK] as Array[StringName])
+		mum.free()
+
+
+## The hero texture budget (art/README.md): a face atlas is one small
+## texture, at most this many texels a side.
+const FACE_ATLAS_MAX_SIZE: int = 1024
+
+
+## `atlas` is sound (FaceAtlas.problems), has every one of `states`,
+## stays within the texture budget, and fits `model`: its head mesh has
+## the face surface, with the face-plane UVs (UV2) the shader reads.
+func _validate_face_atlas(owner_label: String, model: Node, atlas: FaceAtlas, states: Array[StringName]) -> void:
+	for problem in atlas.problems():
+		_fail("%s: its face atlas %s" % [owner_label, problem])
+	for state in states:
+		if not atlas.has_state(state):
+			_fail("%s: its face atlas lacks the '%s' state" % [owner_label, state])
+	if atlas.texture != null and maxi(atlas.texture.get_width(), atlas.texture.get_height()) > FACE_ATLAS_MAX_SIZE:
+		_fail("%s: its face atlas is %dx%d, over %d a side" % [owner_label, atlas.texture.get_width(),
+			atlas.texture.get_height(), FACE_ATLAS_MAX_SIZE])
+	var head: MeshInstance3D = model.find_child(atlas.mesh, true, false) as MeshInstance3D
+	if head == null or head.mesh == null:
+		_fail("%s: its model has no head mesh '%s' for the face atlas" % [owner_label, atlas.mesh])
+		return
+	for surface in head.mesh.get_surface_count():
+		var material: Material = head.mesh.surface_get_material(surface)
+		if material != null and material.resource_name == atlas.material:
+			if (head.mesh.surface_get_arrays(surface)[Mesh.ARRAY_TEX_UV2] as PackedVector2Array).is_empty():
+				_fail("%s: the face surface of '%s' has no face-plane UVs (UV2)" % [owner_label, atlas.mesh])
+			return
+	_fail("%s: '%s' has no face surface (material '%s')" % [owner_label, atlas.mesh, atlas.material])
+
+
+## Every triangle of every mesh in `model`.
+func _model_triangles(model: Node) -> int:
+	var tris: int = 0
+	for node in model.find_children("*", "MeshInstance3D", true, false):
+		var mesh: Mesh = (node as MeshInstance3D).mesh
+		for surface in (mesh.get_surface_count() if mesh != null else 0):
+			var arrays: Array = mesh.surface_get_arrays(surface)
+			var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+			tris += indices.size() / 3 if not indices.is_empty() \
+				else (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3
+	return tris
+
+
+## Each of `chains` fits `model`: sane tuning, every bone in the
+## skeleton, each the child of the one before, and none keyed by a clip
+## (the chains swing only on SpringChainModifier).
+func _validate_spring_chains(owner_label: String, model: Node, chains: Array[SpringChain]) -> void:
+	var skeleton: Skeleton3D = model.find_child("Skeleton3D", true, false) as Skeleton3D
+	var player: AnimationPlayer = model.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	for chain in chains:
+		if chain == null:
+			_fail("%s: an empty spring chain" % owner_label)
+			continue
+		var label: String = "%s: spring chain %s" % [owner_label, ", ".join(chain.bones)]
+		for problem in chain.problems():
+			_fail("%s %s" % [label, problem])
+		for i in chain.bones.size():
+			var bone: int = skeleton.find_bone(chain.bones[i]) if skeleton != null else -1
+			if bone == -1:
+				_fail("%s: the model has no bone '%s'" % [label, chain.bones[i]])
+			elif i > 0 and skeleton.get_bone_parent(bone) != skeleton.find_bone(chain.bones[i - 1]):
+				_fail("%s: '%s' is not the child of '%s'" % [label, chain.bones[i], chain.bones[i - 1]])
+		var keyed: String = _clip_keying(player, chain.bones)
+		if keyed != "":
+			_fail("%s: clip %s" % [label, keyed])
+
+
+## The first clip (and bone) of `player` that keys a rotation of one of
+## `bones`, as "<clip> keys <bone>", or "" when none does.
+func _clip_keying(player: AnimationPlayer, bones: PackedStringArray) -> String:
+	if player == null:
+		return ""
+	for clip in player.get_animation_list():
+		var anim: Animation = player.get_animation(clip)
+		for track in anim.get_track_count():
+			var bone: String = String(anim.track_get_path(track).get_concatenated_subnames())
+			if bones.has(bone) and anim.track_get_type(track) == Animation.TYPE_ROTATION_3D \
+					and _track_moves(anim, track):
+				return "%s keys %s" % [clip, bone]
+	return ""
+
+
+## True when a rotation track's keys are not all the same.
+func _track_moves(anim: Animation, track: int) -> bool:
+	if anim.track_get_key_count(track) < 2:
+		return false
+	var first: Quaternion = anim.track_get_key_value(track, 0)
+	for key in range(1, anim.track_get_key_count(track)):
+		var q: Quaternion = anim.track_get_key_value(track, key)
+		if absf(first.dot(q)) < 0.99999:
+			return true
+	return false
+
+
+## A hand-made attack clip's contact time is the clip script's: the
+## script records each clip it keys in <model>_clips.json beside the
+## model (art/characters/hero_clips.py), and the hero data must carry
+## the same number. So must a hand-made walk or run cycle's reference
+## speed (its recorded stride over its length, ClipChecks.stride_problems).
+## Stock clips have no record and are skipped.
+func _validate_hero_clip_records() -> void:
+	for hero in HeroRoster.all():
+		if hero.model_scene == null:
+			continue
+		var record_path: String = hero.model_scene.resource_path.get_basename() + "_clips.json"
+		if not FileAccess.file_exists(record_path):
+			continue
+		var record: Variant = JSON.parse_string(FileAccess.get_file_as_string(record_path))
+		if not record is Dictionary or not record.get("clips") is Dictionary:
+			_fail("%s: is not a clip record ({\"clips\": {name: {...}}})" % record_path)
+			continue
+		for problem in ClipChecks.stride_problems(hero, record.clips):
+			_fail("%s: %s (%s)" % [hero.resource_path, problem, record_path])
+		var clip: String = String(hero.clips.get(&"attack", ""))
+		var made: Dictionary = record.clips.get(clip, {})
+		if not made.has("contact"):
+			continue
+		if absf(float(made.contact) - hero.attack_contact_time) > 0.001:
+			_fail("%s: attack_contact_time %.3f, but the clip script keys '%s' to land at %.3f s (%s)"
+				% [hero.resource_path, hero.attack_contact_time, clip, float(made.contact), record_path])
 
 
 ## Camp badges: every badge has an icon, a name,
@@ -582,7 +820,7 @@ func _validate_barks(line_ids: Dictionary, hero_ids: Array[String]) -> void:
 ## must reset too.
 func _validate_saving_systems() -> void:
 	var systems: Array = RunSession.autoload_systems()
-	for system in [TimeManager, GameManager, ResourceManager, ProgressionManager, PerkManager, CraftingManager]:
+	for system in [TimeManager, GameManager, ResourceManager, ProgressionManager, PerkManager, CraftingManager, Announcements]:
 		if not systems.has(system):
 			_fail("RunSession does not list %s as a saving system" % system.name)
 	var stats: CharacterStatsDefinition = HeroRoster.get_hero(&"leo").stats
@@ -614,6 +852,7 @@ func _validate_saving_systems() -> void:
 	var deal_state: int = PerkManager.rng.state
 	var loot_state: int = GameManager.loot_rng.state
 	CraftingManager.is_crafting = true
+	Announcements.load_state({"met_mobs": ["bramble_beast", "shadow_imp"]})
 	var saved: Dictionary = {}
 	for system in systems:
 		saved[system] = system.save_state()
