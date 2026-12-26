@@ -18,8 +18,9 @@ extends Node
 ##   level=N        both heroes start at this level (1)
 ##   task=0-4       the sibling's task: idle, follow, guard, gather,
 ##                  repair (2, guard)
-##   idle           the hero is given no commands and only auto-fights;
-##                  by default they chase the nearest mob
+##   idle           the weaker player: gives the hero no commands and
+##                  never presses Space, so the hero only auto-fights
+##   no_moves       the hero chases but never uses the signature move
 ##   no_beasts      no Bramble Beasts
 ##   omen=ID        this omen every night that can have one (swarm,
 ##                  thieves, stomping, dark), or none for no omens; by
@@ -33,6 +34,10 @@ extends Node
 ## Each day whatever broke is built again, fences are mended and the trap
 ## refilled. The hero gets the XP for what is new, as in the game.
 ##
+## The player: by default the hero chases the nearest mob, helps the
+## sibling up when no mob is near, and uses the signature move as a person
+## would (sim_reflex.gd): on a bunch of mobs, a moment after it formed.
+##
 ## The clock: `--fixed-fps 60` steps the game 1/60 s a frame however long
 ## the frame takes, so it plays as fast as the machine can and a busy
 ## machine changes nothing but the wait. Night lengths are added up from
@@ -42,19 +47,21 @@ extends Node
 ## s of regen would do, but nothing is gathered, eaten or repaired by
 ## hand and the campfire is never mended), the prepared camp has no
 ## Crafting Table, the Moon Lantern gets no shards, and the hero never
-## dodges, retreats, picks targets cleverly or uses the signature move
-## (the sibling does use theirs).
+## dodges, retreats or picks targets cleverly.
 
 const MAIN_SCENE: PackedScene = preload("res://scenes/main/Main.tscn")
 const Prep = preload("res://tests/sim/sim_prep.gd")
 const Dice = preload("res://tests/sim/sim_dice.gd")
+const Reflex = preload("res://tests/sim/sim_reflex.gd")
 const Report = preload("res://tests/sim/sim_report.gd")
 ## Frames between the hero's looks for a new target (0.1 s).
 const THINK_FRAMES: int = 6
+## The player helps a downed sibling when no mob is this close (m).
+const RESCUE_CLEARANCE: float = 5.0
 ## Game seconds after which a night is given up as stuck (the Moon-Eater
 ## holds its night until it is calmed).
 const NIGHT_LIMIT: float = 600.0
-const OPTIONS: PackedStringArray = ["hero", "prepared", "seed", "chapter", "nights", "start", "level", "task", "idle", "no_beasts", "omen"]
+const OPTIONS: PackedStringArray = ["hero", "prepared", "seed", "chapter", "nights", "start", "level", "task", "idle", "no_moves", "no_beasts", "omen"]
 const TASKS: PackedStringArray = ["idle", "follow", "guard", "gather", "repair"]
 
 var _options: Dictionary = {}
@@ -63,8 +70,13 @@ var _companion: Companion = null
 var _fire: BaseCore = null
 var _fences: Dictionary = {}  # spot -> Building
 var _traps: Dictionary = {}  # spot -> Building
+var _reflex: Reflex = null
+## The hero's own view of what the signature move would hit.
+var _move_view: HeroSignatureMove = null
 var _planned: int = 0
 var _arrived: int = 0
+## Tonight's counts, by the names they have in the night's record.
+var _counts: Dictionary = {}
 
 
 func _ready() -> void:
@@ -109,6 +121,9 @@ func _play() -> Dictionary:
 	_player = Party.player_hero()
 	_companion = Party.companion() as Companion
 	_fire = get_tree().get_first_node_in_group("base_core") as BaseCore
+	_reflex = Reflex.new(seed_number)
+	_move_view = HeroSignatureMove.new(_player)
+	Rescue.find(get_tree()).rescued.connect(func(hero: Hero) -> void: _count("hero_rescues" if hero == _player else "sibling_rescues"))
 	_companion.set_task(_option("task", Companion.Task.GUARD_BASE))
 	_start_at(_option("start", 1), _option("level", 1))
 	var spawner: MobSpawner = get_tree().get_first_node_in_group("mob_spawner") as MobSpawner
@@ -168,7 +183,7 @@ func _run_record(seed_number: int, nights: Array[Dictionary], won: bool, reason:
 	for option in ["nights", "start", "level", "omen"]:
 		if _options.has(option):
 			parts.append("%s=%s" % [option, _options[option]])
-	for option in ["idle", "no_beasts"]:
+	for option in ["idle", "no_moves", "no_beasts"]:
 		if _options.has(option):
 			parts.append(option)
 	return {"setup": ", ".join(parts), "seed": seed_number, "won": won, "reason": reason, "nights": nights}
@@ -194,21 +209,50 @@ func _play_night() -> Dictionary:
 	var omen: OmenDefinition = RunSession.omen_tonight()
 	var seconds: float = 0.0
 	var frame: int = 0
+	_counts = {"hero_moves": 0, "sibling_moves": 0, "hero_rescues": 0, "sibling_rescues": 0}
+	var cooldowns: Dictionary = {}
 	while TimeManager.is_night() and GameManager.is_playing() and seconds < NIGHT_LIMIT:
 		if frame % THINK_FRAMES == 0 and not _options.has("idle"):
 			_chase()
+			if not _options.has("no_moves"):
+				_use_move(THINK_FRAMES * get_process_delta_time())
 		frame += 1
 		await get_tree().process_frame
+		for hero in Party.heroes():
+			var cooldown: float = hero.get_signature_move_cooldown_ratio()
+			if cooldown > float(cooldowns.get(hero, 0.0)):
+				_count("hero_moves" if hero == _player else "sibling_moves")
+			cooldowns[hero] = cooldown
 		seconds += get_process_delta_time()
-	return {
+	var record: Dictionary = {
 		"night": number, "omen": String(omen.id) if omen != null else "", "seconds": snappedf(seconds, 0.1), "dawned": not TimeManager.is_night(),
 		"fire": _fire.current_hp, "hero": _player.current_hp, "sibling": _companion.current_hp,
 		"level": ProgressionManager.get_level(_player), "planned": _planned, "arrived": _arrived,
 	}
+	record.merge(_counts)
+	return record
 
 
-## An active player: the nearest mob, like a kid clicking it.
+func _count(what: String) -> void:
+	_counts[what] = int(_counts.get(what, 0)) + 1
+
+
+## Space, on a bunch of mobs.
+func _use_move(delta: float) -> void:
+	var target: Mob = _move_view.best_aim() if _player.can_use_signature_move() else null
+	var spot: Vector3 = target.global_position if target != null else Vector3.ZERO
+	var count: int = _move_view.mobs_in_area(_move_view.center_for(spot)).size() if target != null else 0
+	if _reflex.step(delta, count, spot):
+		_player.use_signature_move(_reflex.aim)
+
+
+## An active player: the nearest mob, like a kid clicking it, or a downed
+## sibling when no mob is near.
 func _chase() -> void:
+	var fallen: Hero = Rescue.target_of(_player)
+	if fallen != null and _player.nearest_mob(RESCUE_CLEARANCE) == null:
+		_player.call("command_rescue", fallen)
+		return
 	if _player.call("has_command"):
 		return
 	var nearest: Node3D = _player.nearest_mob(INF)

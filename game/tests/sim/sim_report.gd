@@ -3,7 +3,8 @@ extends RefCounted
 ## Sums up balance sim runs, one block per setup. A run is what
 ## balance_sim.gd prints as JSON after RUN_PREFIX: {setup, seed, won,
 ## reason, nights}, each night {night, seconds, dawned, fire, hero,
-## sibling, level, planned, arrived}, and its omen's id ("" for none).
+## sibling, level, planned, arrived}, its omen's id ("" for none), and how
+## often each hero used their signature move and was rescued.
 
 const RUN_PREFIX: String = "sim-run: "
 
@@ -43,11 +44,22 @@ static func _setup_lines(setup: String, runs: Array) -> PackedStringArray:
 	for number in numbers:
 		lines.append(_night_line("night %d" % number, nights[number]))
 		lines.append_array(_omen_lines(number, nights[number]))
+	lines.append("  moves a run: hero %.1f, sibling %.1f | rescues a run: hero %.1f, sibling %.1f" % [
+		_per_run(runs, "hero_moves"), _per_run(runs, "sibling_moves"), _per_run(runs, "hero_rescues"), _per_run(runs, "sibling_rescues")])
 	var lost: Array = losses.keys()
 	lost.sort()
 	for key in lost:
 		lines.append("  lost on night %d: %d x %s" % [key[0], losses[key], key[1]])
 	return lines
+
+
+## How often `key` was counted in a run, over all its nights.
+static func _per_run(runs: Array, key: String) -> float:
+	var total: float = 0.0
+	for run in runs:
+		for night in run["nights"]:
+			total += float(night.get(key, 0))
+	return total / runs.size()
 
 
 ## One line per omen the night had in some of the runs.
