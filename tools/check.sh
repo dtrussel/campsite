@@ -74,19 +74,30 @@ fi
 
 run_scene validate res://tools/validate_project.tscn
 run_scene unit res://tests/unit/unit_run.tscn
-# The stalled pass runs beside the plain one; its report follows it.
-run_scene "smoke-stalled" res://tests/automated/smoke_run.tscn -- --frame-stall "${SMOKE_FRAME_STALL:-150}" \
-	>"$LOG_DIR/smoke-stalled.out" 2>&1 &
-stalled_pid=$!
-run_scene smoke res://tests/automated/smoke_run.tscn
-stalled_status=0
-wait "$stalled_pid" || stalled_status=$?
-cat "$LOG_DIR/smoke-stalled.out"
-if [[ $stalled_status -ne 0 ]]; then
-	exit 1
-fi
+# Plays each named smoke pass in two halves (--shard), all side by side,
+# then prints their reports. The part before "--" is for the engine.
+smoke_passes() {
+	local pids=() names=() failed=0 pass name shard engine user
+	for pass in "$@"; do
+		IFS='|' read -r name engine user <<<"$pass"
+		for shard in 1 2; do
+			# shellcheck disable=SC2086  # the options are words
+			run_scene "$name-$shard" res://tests/automated/smoke_run.tscn $engine -- $user --shard "$shard/2" \
+				>"$LOG_DIR/$name-$shard.out" 2>&1 &
+			pids+=($!)
+			names+=("$name-$shard")
+		done
+	done
+	for i in "${!pids[@]}"; do
+		wait "${pids[$i]}" || failed=1
+		cat "$LOG_DIR/${names[$i]}.out"
+	done
+	return $failed
+}
+
+smoke_passes "smoke||" "smoke-stalled||--frame-stall ${SMOKE_FRAME_STALL:-150}" || exit 1
 if [[ -n "${SMOKE_FRAME_DELAY:-}" ]]; then
-	run_scene "smoke-slow" res://tests/automated/smoke_run.tscn --frame-delay "$SMOKE_FRAME_DELAY"
+	smoke_passes "smoke-slow|--frame-delay $SMOKE_FRAME_DELAY|" || exit 1
 fi
 
 echo "== selftest"
