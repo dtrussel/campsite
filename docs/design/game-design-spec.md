@@ -616,7 +616,7 @@ is a `.tres` under `game/resources/omens/`, numbers included.
 | Swarm Night | 60% more imps, each with 60% HP | Build traps and lanterns! |
 | Thieves' Night | 3 more gremlins | Guard the stash! |
 | Stomping Night | 2 more Bramble Beasts, 30% fewer imps | Build fences far from camp and fight there! |
-| Dark Night | Torches and Glow Lanterns reach 60% as far through the night, light and mob effects both; the moon and sky give 55% of their light | Torches shine less far. Build more! |
+| Dark Night | Torches and Glow Lanterns reach 60% as far through the night, light and mob effects both; the moon and sky give 70% of their light | Torches shine less far. Build more! |
 
 - Night 1 and the Moon-Eater's night have none. The others are dealt like
   cards: all four before any comes again, and never the same one twice

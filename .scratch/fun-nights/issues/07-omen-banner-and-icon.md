@@ -21,12 +21,12 @@ Blocked by: 06
 - **The display seam changed:** `show_banner(text, color, subtitle, icon)`; `icon` may be null.
 - **Icons** (`omen_*.png`, 128 px, made by `render_icons.gd` from existing models and icons): three imps, the gremlin with an armful of wood, the Bramble Beast, and a torch in the black.
 - **Stomping Night's tip** is now "Build fences far from camp and fight there!". The spec's "decoy" is a hard word for a 7-year-old.
-- **Dark Night is darker:** the moon and sky give 55% of their light (`OmenDefinition.night_light_factor`, *start*). Mobs, heroes and paths still show.
+- **Dark Night is darker:** the moon and sky give 70% of their light (`OmenDefinition.night_light_factor`, *start*). At 55% the gremlin and the beast were hard to see on the grass away from the fire.
 - **Push badges** rise above the rescue plate while it shows: the bottom badge was almost wholly hidden behind it. The same goes for the build plate, which sits in the same place (not checked in a picture).
-- New scenario `omen_banner.gd`; the banner check in `omens.gd` moved there. `screenshots.tscn -- <folder> omens` takes the pictures below.
+- New scenario `omen_banner.gd`; the banner check in `omens.gd` moved there. `screenshots.tscn -- <folder> omens` takes the pictures below, but for the mobs, which were staged for it.
 
 ![The four banners, and their icons enlarged](../captures/07-omen-banners-and-icons.png)
 
-![A plain night, and Dark Night](../captures/07-plain-night-and-dark-night.png)
+![Mobs away from the fire on a plain night, and on Dark Night](../captures/07-plain-night-and-dark-night.png)
 
 ![The push badge and the rescue plate, before and after](../captures/07-push-badge-and-rescue-plate-before-after.png)
