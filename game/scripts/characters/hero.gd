@@ -14,12 +14,12 @@ extends CharacterBody3D
 ## a role's private fields by name.
 ##
 ## The script is split into sections, one per part of the hero:
-## the shared Frame, Work sites, Health, Attack, Signature tool,
-## Progress, Saving, Gathering with the shared queries, and Look. The
+## the shared Frame, Work sites, Health, Attack, Signature move,
+## Signature tool, Progress, Saving, Gathering with the shared queries, and Look. The
 ## larger parts live in their own scripts, which Hero composes and
 ## answers for: HeroWork (working a site), HeroAttack (the cooldown and
-## the contact frame), HeroTool (the signature tool's tiers) and
-## HeroLook (where the head turns).
+## the contact frame), HeroSignatureMove (the signature move), HeroTool
+## (the signature tool's tiers) and HeroLook (where the head turns).
 
 ## HP changed (a hit, a heal, regen, a level-up or a revive).
 signal health_changed(current_hp: int, max_hp: int)
@@ -35,6 +35,7 @@ signal down_changed(is_down: bool)
 
 var _work: HeroWork = HeroWork.new(self)
 var _attacks: HeroAttack = HeroAttack.new(self)
+var _signature_move: HeroSignatureMove = HeroSignatureMove.new(self)
 var _tool: HeroTool = HeroTool.new(self)
 var _look: HeroLook = HeroLook.new(self)
 
@@ -59,6 +60,7 @@ const UNDEFINED_PLAY_SPEED: float = 1.0
 
 func _physics_process(delta: float) -> void:
 	_tick_attack(delta)
+	_signature_move.tick(delta)
 	_tick_health(delta)
 	_work.tick(delta)
 	if _down:
@@ -143,10 +145,13 @@ func in_work_reach(site: Node3D) -> bool:
 ## when it is finished. A damaged building: faces it and taps it at once
 ## on a new repair, then each tap interval while the repair goes on, with
 ## the hammer swing; with no wood for the tap, shows the wood popup.
-## Down, or with nothing to work, it does nothing.
+## Down, or with nothing to work, it does nothing; during the signature
+## move the work waits.
 func work_site(site: Node3D, delta: float) -> WorkReport:
 	if _down:
 		return WorkReport.GONE
+	if is_using_signature_move():
+		return WorkReport.WORKING
 	return _work.work(site, delta, _visual)
 
 
@@ -233,6 +238,8 @@ func revive(hp: int) -> void:
 ## Beside a downed hero, helping them up: stands facing `fallen` and
 ## works its hands (the gather clip). The Rescue counts the time.
 func _help_up(fallen: Hero, delta: float) -> void:
+	if is_using_signature_move():
+		return
 	_visual.face(fallen.global_position - global_position, delta)
 	if not _visual.is_in_action():
 		_visual.play_action(&"gather", _gather_anim_speed())
@@ -267,6 +274,7 @@ func _set_down(value: bool) -> void:
 	if value:
 		velocity = Vector3.ZERO
 		_attacks.cancel_wind_up()
+		_signature_move.cancel()
 		# The work stops at once, not on the next frame (which a run
 		# ending this frame pauses).
 		_work.stop(_visual)
@@ -340,9 +348,10 @@ func get_attack_range() -> float:
 	return attack_range * PerkManager.multiplier(self, &"attack_range")
 
 
-## True when the cooldown has run out and the hero is up.
+## True when the cooldown has run out and the hero is up and not in the
+## middle of the signature move.
 func is_attack_ready() -> bool:
-	return not _down and _attacks.cooldown_remaining <= 0.0
+	return not _down and _attacks.cooldown_remaining <= 0.0 and not is_using_signature_move()
 
 
 ## How much of the cooldown is left: 1 just after an attack, 0 when ready.
@@ -430,6 +439,45 @@ func _show_attack(_target: Node3D) -> void:
 ## target in reach. By default it just lands.
 func _swing(target: Node3D) -> void:
 	_land_swing(target, &"hit")
+
+
+# --- Signature move ------------------------------------------------------
+# The hero's one strong move on a cooldown (HeroSignatureMove). The role
+# only decides when to use it.
+
+## The hero's signature move, or null.
+func signature_move() -> SignatureMove:
+	return _signature_move.definition()
+
+
+## True when the move works now: the hero has one, is up, and its
+## cooldown has run out.
+func can_use_signature_move() -> bool:
+	return not _down and _signature_move.is_ready()
+
+
+## Uses the signature move now. It breaks off a gather, an attack in its
+## wind-up and any work; it may hit nothing, and the cooldown runs all the
+## same. False if it does not work now.
+func use_signature_move() -> bool:
+	if not can_use_signature_move():
+		return false
+	cancel_gather()
+	_attacks.give_way()
+	_work.stop(_visual)
+	_signature_move.start(_visual)
+	return true
+
+
+## True while the hero is busy with the move: no attack, gather or work
+## starts until it is over.
+func is_using_signature_move() -> bool:
+	return _signature_move.is_performing()
+
+
+## How much of the move's cooldown is left: 1 just after it, 0 when ready.
+func get_signature_move_cooldown_ratio() -> float:
+	return _signature_move.cooldown_ratio()
 
 
 # --- Signature tool ------------------------------------------------------
@@ -577,6 +625,7 @@ func load_state(data: Dictionary) -> void:
 func reset() -> void:
 	_tool.clear()
 	_attacks.reset()
+	_signature_move.reset()
 	if stats != null:
 		max_hp = stats.base_max_health
 		attack_damage = stats.base_attack_damage
@@ -616,9 +665,10 @@ var _gather_node: ResourceNode = null
 
 ## Starts gathering `node` now (the hero should be next to it). Any other
 ## gather is cancelled first. False if the node won't have the hero: it
-## is depleted, someone else is on it, or the stash is full.
+## is depleted, someone else is on it, or the stash is full; or the hero
+## is in the middle of the signature move.
 func start_gather(node: ResourceNode) -> bool:
-	if node == null or not is_instance_valid(node) or _down:
+	if node == null or not is_instance_valid(node) or _down or is_using_signature_move():
 		return false
 	if node == gather_target():
 		return true

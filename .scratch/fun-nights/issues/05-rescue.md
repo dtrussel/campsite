@@ -22,4 +22,5 @@ Blocked by: 01
   - **Added to the spec:** the countdown stops once the Moon-Eater is calmed, since the win is seconds away. Down, crafting and building are off too. The companion's task buttons still work, but the task waits until the rescue is over. Getting up at dawn is at full HP for both.
   - **Changed on the way:** a level-up gave a downed hero HP while still down; no longer. A click now picks at its own position, not at the cursor's position when it is handled.
   - **Story and voice:** the loss line ("[Hero] was too tired to stand. [Companion] needs you tomorrow.") fits all three ways of losing. The `companion_down` and `companion_up` barks now also play when it is the player's hero who goes down or gets up. No new recordings.
-  - **Left for 08:** the help screen, loading tips and playtest README; and Space's slot still looks ready while down (03 owns that slot).
+  - **Left for 08:** the help screen, loading tips and playtest README.
+  - **With ticket 03 merged:** Space does nothing while down and spends no cooldown, and the attack, gather and move slots go dark. The player can use the move while helping the companion up; it does not stop the rescue.

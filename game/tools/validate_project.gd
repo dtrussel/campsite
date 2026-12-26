@@ -332,6 +332,9 @@ func _validate_heroes(recipe_ids: Dictionary) -> void:
 		for fidget in hero.fidgets:
 			if not hero.clips.has(fidget):
 				_fail("%s: fidget '%s' is not a state in its clips" % [hero.resource_path, fidget])
+		if hero.signature_move != null:
+			for problem in hero.signature_move.problems():
+				_fail("%s: its signature move %s" % [hero.resource_path, problem])
 		for n in range(1, hero.tier_count() + 1):
 			var tier: ToolTier = hero.tier(n)
 			if tier == null or tier.recipe == &"":

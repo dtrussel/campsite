@@ -39,7 +39,8 @@ CONTROLS (like League of Legends)
                          use the campfire / repair a damaged building
   Left click ........... attack or use what you click
   Mouse wheel .......... zoom
-  Space ................ attack the nearest monster
+  Space ................ Leo's Big Whirl: hits and knocks back every
+                         monster around him, then needs 8 seconds
   E .................... gather the nearest resource
   Q .................... plant a torch
   R .................... eat 2 berries to heal

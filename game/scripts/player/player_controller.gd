@@ -110,8 +110,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("interact"):
 		if not try_feed_lantern():
 			_try_begin_gather()
-	elif event.is_action_pressed("attack"):
-		_try_attack()
+	elif event.is_action_pressed("signature_move"):
+		_try_signature_move()
 	elif event.is_action_pressed("place_torch"):
 		try_place_torch()
 	elif event.is_action_pressed("eat_berries"):
@@ -309,6 +309,8 @@ func _tick_command(delta: float) -> Vector3:
 				_set_command(Command.NONE, null)
 				return Vector3.ZERO
 			if _flat_distance(node.global_position) <= GATHER_REACH + _node_radius(node):
+				if is_using_signature_move():
+					return Vector3.ZERO
 				_set_command(Command.NONE, null)
 				start_gather(node)
 				return Vector3.ZERO
@@ -423,18 +425,12 @@ func _on_interactor_exited(node: ResourceNode) -> void:
 		cancel_gather()
 
 
-## Space: swing at the nearest imp in range (keyboard shortcut).
-func _try_attack() -> void:
-	if is_gathering() or not is_attack_ready():
-		return
-	var target: Node3D = nearest_mob(get_attack_range() * 1.2)
-	if target == null:
-		# Swing anyway so the key feels responsive.
-		_attacks.start_cooldown()
-		_visual.play_action(&"attack", _attack_anim_speed())
-		return
-	_visual.face_instantly(target.global_position - global_position)
-	command_attack(target)
+## Space: the signature move. The hero goes back to a gather it broke
+## off, as after an auto-attack.
+func _try_signature_move() -> void:
+	var interrupted: ResourceNode = gather_target()
+	if use_signature_move() and interrupted != null:
+		_resume_node = interrupted
 
 
 # --- Readiness: whether an ability works right now -------------------

@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="HeroDefinition" load_steps=16 format=3 uid="uid://b0campsiteheroleo"]
+[gd_resource type="Resource" script_class="HeroDefinition" load_steps=18 format=3 uid="uid://b0campsiteheroleo"]
 
 [ext_resource type="Script" path="res://scripts/characters/hero_definition.gd" id="1_def"]
 [ext_resource type="Texture2D" path="res://assets/icons/portrait_leo.png" id="2_portrait"]
@@ -8,6 +8,20 @@
 [ext_resource type="Script" path="res://scripts/characters/tool_tier.gd" id="5_tier"]
 [ext_resource type="Script" path="res://scripts/characters/spring_chain.gd" id="6_spring"]
 [ext_resource type="Resource" path="res://assets/custom/leo_face.tres" id="7_face"]
+[ext_resource type="Script" path="res://scripts/characters/signature_move.gd" id="8_move"]
+
+[sub_resource type="Resource" id="big_whirl"]
+script = ExtResource("8_move")
+id = &"big_whirl"
+label = "Big Whirl"
+description = "Leo spins round and knocks back every monster near him."
+icon = "stick"
+cooldown_seconds = 8.0
+damage_factor = 1.5
+radius = 2.6
+knockback = 1.8
+seconds = 0.45
+spin_turns = 2
 
 [sub_resource type="Resource" id="tier_1"]
 script = ExtResource("5_tier")
@@ -132,6 +146,7 @@ attack_cooldown = 0.65
 companion_attack_cooldown = 0.75
 ranged = false
 signature_tiers = Array[ExtResource("5_tier")]([SubResource("tier_1"), SubResource("tier_2"), SubResource("tier_3")])
+signature_move = SubResource("big_whirl")
 rating_health = 3
 rating_power = 3
 rating_reach = 1

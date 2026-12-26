@@ -146,6 +146,7 @@ func _run_player_rescues() -> void:
 	var imp: Mob = _spawn_mob(load("res://resources/mobs/shadow_imp.tres"), Vector3(6, 0, 9))
 	imp.set_physics_process(false)
 	_down(companion)
+	_check(player.use_signature_move(), "the player can still use the move while helping")
 	_check(await _wait_until(func() -> bool: return not companion.is_down(), 5.0), "standing beside the companion gets them up")
 	_check(companion.current_hp == RESCUED_HP[&"nela"] and companion.is_invulnerable(), "with 40%% HP (%d)" % companion.current_hp)
 	_check(companion.get_task() == Companion.Task.GUARD_BASE, "and they still have their task")
@@ -275,12 +276,14 @@ func _run_no_commands() -> void:
 	var imp: Mob = _spawn_mob(load("res://resources/mobs/shadow_imp.tres"), player.global_position + Vector3(1, 0, 0))
 	imp.set_physics_process(false)
 	var at: Vector3 = player.global_position
-	for action in [&"attack", &"interact", &"place_torch", &"eat_berries", &"use_bandage", &"open_crafting", &"toggle_build_mode", &"move_left"]:
+	for action in [&"signature_move", &"interact", &"place_torch", &"eat_berries", &"use_bandage", &"open_crafting", &"toggle_build_mode", &"move_left"]:
 		await _press(action)
 	await _click(at + Vector3(0, 0, 2), MOUSE_BUTTON_RIGHT)
 	await _click(imp.global_position, MOUSE_BUTTON_RIGHT)
 	_check(player.is_down() and not player.has_command() and player.global_position == at
-		and not player.is_winding_up() and imp.current_hp == imp.max_hp(), "Space, moving and clicking do nothing")
+		and not player.is_winding_up() and imp.current_hp == imp.max_hp(), "moving and clicking do nothing")
+	_check(player.signature_move() != null and not player.is_using_signature_move()
+		and player.get_signature_move_cooldown_ratio() == 0.0, "nor does Space: no move, and its cooldown is not spent")
 	_check(ResourceManager.get_count(&"torch") == 3 and ResourceManager.get_count(&"snack") == 3
 		and get_tree().get_nodes_in_group("torches").is_empty(), "nor do torches and food")
 	_check(not panel.call("is_open") and not BuildManager.is_in_build_mode(), "nor crafting and building")
