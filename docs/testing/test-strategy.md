@@ -76,6 +76,14 @@ them in `test-plan.md` files, archived in `docs/history/features/`.)
     is long. It adds about 25 s to `tools/check.sh`.
   - With `SMOKE_FRAME_DELAY=40` (as CI runs it), a third pass sleeps
     40 ms every frame.
+- **Frame budget** (`game/tests/sim/frame_budget.tscn`, the last step of
+  `tools/check.sh`, about 10 s). It draws a set day view and a set night
+  view with 14 mobs, and fails when their draw calls or triangles pass
+  the budget in its script. The counts are the same on every run and
+  need no graphics card, only `xvfb-run`: without it the step says
+  SKIPPED, and with `FRAME_BUDGET=required` (CI) it fails. How long a
+  frame takes is never pass/fail; for that, see the `frames` lines a real
+  machine writes to the playtest log, or press F3 in the game.
 - **Balance sim** (a tuning aid, not pass/fail). `tools/balance_sim.sh`
   plays `game/tests/sim/balance_sim.tscn` over many seeds, one process
   per seed, and sums each setup up: wins, the night and reason of each
@@ -271,7 +279,7 @@ them in `test-plan.md` files, archived in `docs/history/features/`.)
 
 ## What we explicitly do not test (yet)
 
-- Performance under load (waiting for real mob counts).
+- How long a frame takes (only what it draws is checked).
 - Save / load round-trip across version migrations (waiting for save
   format to stabilize).
 - Localization.
