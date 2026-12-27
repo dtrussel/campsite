@@ -14,8 +14,10 @@ extends Node3D
 ## are this node's Marker3D children. Each push is warned of
 ## (`push_warned`), then its mobs come one by one while there is room
 ## under mob_cap. The next one starts `breather_seconds` after they are
-## all beaten, or by its own `starts_by` if they are not. The last one
-## beaten ends the night.
+## all beaten, or by its own `starts_by` if they are not. Mobs that still
+## wait for room when it is warned of come with it, from its sides, so
+## the marked sides are always the ones to watch. The last one beaten ends
+## the night.
 ##
 ## The numbers live here only: the world scene sets the mobs, no numbers.
 ##
@@ -145,19 +147,21 @@ func _process(delta: float) -> void:
 		TimeManager.skip_phase()
 
 
-## Warns of the next push, then starts it: its mobs line up behind any
-## still waiting to come.
+## Warns of the next push, which takes over any mobs still waiting to
+## come, then starts it.
 func _step_push() -> void:
 	var push: WavePush = _pushes[0]
 	if not _push_warned and _clock >= _push_at - warning_seconds and not push.sides.is_empty():
 		_push_warned = true
+		push.take_over(_arriving)
+		_arriving.clear()
 		var points: Array[Vector3] = []
 		for side in push.sides:
 			points.append(_side_position(side))
 		PlaytestLog.write("push_warned sides=%s mobs=%d" % [push.sides, push.arrivals.size()])
 		push_warned.emit(points, _push_at - _clock)
 	if _clock >= _push_at:
-		_arriving.append_array(push.arrivals)
+		_arriving = push.arrivals
 		_pushes.pop_front()
 		_line_up_next_push()
 

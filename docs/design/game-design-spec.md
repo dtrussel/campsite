@@ -609,7 +609,8 @@ sets only the mobs.
   of light in the world mark each side it comes from, with a sound.
 - **Arrival:** the first push starts 7 s into the night, and the mobs of
   a push come 0.5 s apart. With 14 mobs on the field the others wait
-  until there is room.
+  until there is room. Any still waiting when the next push is marked
+  come with it, from its sides, so the marks always tell the truth.
 - **Breather:** the next push comes 12 s after the last one is beaten.
   If one drags on, the next comes anyway: by 45 s and 83 s into the
   120 s night.

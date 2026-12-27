@@ -126,6 +126,18 @@ func _spawn_mob(definition: MobDefinition, position: Vector3) -> Mob:
 	return mob
 
 
+## Every mob on the field.
+func _mobs() -> Array[Node]:
+	return get_tree().get_nodes_in_group("mobs")
+
+
+## A mob (the definition at `path`) that stands still.
+func _still_mob(path: String, position: Vector3) -> Mob:
+	var mob: Mob = _spawn_mob(load(path) as MobDefinition, position)
+	mob.set_physics_process(false)
+	return mob
+
+
 func _spawn_building(id: StringName, position: Vector3) -> Building:
 	var building: Building = BuildManager.get_definition(id).get_scene().instantiate() as Building
 	get_tree().current_scene.add_child(building)
@@ -227,6 +239,26 @@ func _wait_until(condition: Callable, game_seconds: float) -> bool:
 			return false
 		await get_tree().process_frame
 	return true
+
+
+## Waits until the camera has caught up with where the hero was put.
+func _camera_settles() -> void:
+	var camera: Camera3D = get_viewport().get_camera_3d()
+	var last: Array[Vector3] = [Vector3.INF]
+	_check(await _wait_until(func() -> bool:
+		var settled: bool = camera.global_position.distance_to(last[0]) < 0.001
+		last[0] = camera.global_position
+		return settled, 5.0), "the camera settles on the hero")
+
+
+## Waits until the heroes' paths go round what was built at each of
+## `spots`: the navigation mesh is baked again a moment after.
+func _paths_avoid(spots: Array[Vector3]) -> void:
+	var map: RID = get_viewport().find_world_3d().navigation_map
+	_check(await _wait_until(func() -> bool:
+		return NavigationServer3D.map_get_iteration_id(map) > 0 and spots.all(func(spot: Vector3) -> bool:
+			return Ground.distance(NavigationServer3D.map_get_closest_point(map, spot), spot) > 0.3), 10.0),
+		"the paths take in what was built")
 
 
 ## Whether `root` holds a label reading `text` that is on screen: in the

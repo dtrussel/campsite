@@ -15,6 +15,7 @@ func run() -> void:
 	await _check_warning_breather_and_early_dawn()
 	await _check_dragging_push()
 	await _check_mob_cap()
+	await _check_late_mobs_come_from_the_marked_sides()
 	await _check_dawn_takes_the_warning_down()
 	await _check_hud_draws_the_warning()
 	await _close_main()
@@ -79,6 +80,29 @@ func _check_mob_cap() -> void:
 		"one falls, and a waiting one takes its place")
 
 
+## Night 3 with room for 3 mobs, so that most of the first push still waits
+## when the second is marked: they come with it, from its sides.
+func _check_late_mobs_come_from_the_marked_sides() -> void:
+	await _start_night(3)
+	var plan: Array[WavePush] = _spawner.plan_night(3)
+	_check(plan[0].sides != plan[1].sides, "the two pushes have different sides (%s, %s)" % [plan[0].sides, plan[1].sides])
+	_spawner.mob_cap = 3
+	await _wait_until(func() -> bool: return _warnings().size() == 2, plan[1].starts_by)
+	var before: int = _came.size()
+	_beat_mobs()
+	_check(await _wait_until(func() -> bool: return _came.size() > before, 8.0), "the field cleared, more mobs come")
+	_check(_came[before]["time"] >= plan[1].starts_by - 0.1, "none before the push they were marked for (%.1f s)" % _came[before]["time"])
+	_spawner.mob_cap = 99
+	var both: int = plan[0].arrivals.size() + plan[1].arrivals.size()
+	_check(await _wait_until(func() -> bool: return _came.size() == both, 20.0), "all of both pushes come (%d of %d)" % [_came.size(), both])
+	_check(_same_sides(_came.slice(before), _warnings()[1]["points"]), "each of them from the sides marked last")
+	_beat_mobs()
+	var beaten_at: float = _night_time()
+	_check(await _wait_until(func() -> bool: return _came.size() > both, 20.0), "the third push comes")
+	_check(_came[both]["time"] - beaten_at > 10.5 and _came[both]["time"] - beaten_at < 14.0,
+		"after a breather (%.1f s)" % (_came[both]["time"] - beaten_at))
+
+
 ## A night that ends under a warning (the debug skip) takes it down.
 func _check_dawn_takes_the_warning_down() -> void:
 	await _start_night(1)
@@ -120,10 +144,6 @@ func _check_hud_draws_the_warning() -> void:
 
 func _world_marks() -> Array:
 	return get_tree().get_nodes_in_group(PushMark.GROUP).map(func(mark: Node3D) -> Vector3: return mark.global_position)
-
-
-func _mobs() -> Array[Node]:
-	return get_tree().get_nodes_in_group("mobs")
 
 
 func _beat_mobs() -> void:

@@ -303,13 +303,6 @@ func _start_as(hero: StringName) -> Hero:
 	return played
 
 
-## A mob that stands still.
-func _still_mob(path: String, position: Vector3) -> Mob:
-	var mob: Mob = _spawn_mob(load(path) as MobDefinition, position)
-	mob.set_physics_process(false)
-	return mob
-
-
 ## Mobs of these definitions at `offsets` from `hero`, once they are out
 ## of the ground (until then nothing pushes them): on the move, or for
 ## the Moon-Eater in its first phase.
@@ -346,13 +339,8 @@ func _pushes_after_space(hero: Hero, mobs: Array[Mob], offsets: Array[Vector3]) 
 
 ## Puts the mouse over `point` on the ground and presses Space.
 func _aim_and_press_space(point: Vector3) -> void:
+	await _camera_settles()
 	var camera: Camera3D = get_viewport().get_camera_3d()
-	# The camera is still catching up with where the hero was put.
-	var last: Array[Vector3] = [Vector3.INF]
-	await _wait_until(func() -> bool:
-		var settled: bool = camera.global_position.distance_to(last[0]) < 0.001
-		last[0] = camera.global_position
-		return settled, 5.0)
 	var motion: InputEventMouseMotion = InputEventMouseMotion.new()
 	motion.position = get_viewport().get_final_transform() * camera.unproject_position(point)
 	motion.global_position = motion.position

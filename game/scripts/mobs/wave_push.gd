@@ -11,13 +11,12 @@ extends RefCounted
 ## One mob of a push and the side it comes from.
 class Arrival:
 	var definition: MobDefinition
-	var side: StringName
+	var side: StringName = &""
 	## Whether it may drop its loot when beaten.
 	var carries_loot: bool = true
 
-	func _init(definition_: MobDefinition, side_: StringName) -> void:
+	func _init(definition_: MobDefinition) -> void:
 		definition = definition_
-		side = side_
 
 
 ## The mobs in the order they come.
@@ -35,8 +34,22 @@ var starts_by: float = 0.0
 func _init(mobs: Array[MobDefinition], from_sides: Array[StringName], latest_start: float) -> void:
 	sides = from_sides
 	starts_by = latest_start
-	for i in mobs.size():
-		arrivals.append(Arrival.new(mobs[i], sides[i % sides.size()] if not sides.is_empty() else &""))
+	for mob in mobs:
+		arrivals.append(Arrival.new(mob))
+	_share_out_sides()
+
+
+## Puts `late` (mobs of the push before that have not come yet) in front:
+## they come with this push, from its sides.
+func take_over(late: Array[Arrival]) -> void:
+	arrivals = late + arrivals
+	_share_out_sides()
+
+
+## The mobs come from the push's sides in turn.
+func _share_out_sides() -> void:
+	for i in arrivals.size():
+		arrivals[i].side = sides[i % sides.size()] if not sides.is_empty() else &""
 
 
 ## Cuts `wave` into `count` pushes, in order; the last ones get the mobs
