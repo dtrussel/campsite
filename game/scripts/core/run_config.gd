@@ -196,10 +196,10 @@ func write_save(data: Dictionary) -> void:
 
 ## The config a save `data` was made with, the other seeds fresh. Missing
 ## keys are what older saves meant: no endless flag is a story run, no
-## party is Leo with Nela, no day chest's day is none, no omen seed is a
-## fresh one (kept from the next save on), and no chapter (saves from
-## before it was stored) is read from the run length, 7 or more nights
-## being Chapter 2.
+## party is Leo with Nela, no day chest's day is none, no omen seed is one
+## made from the save itself (kept from the next save on), and no chapter
+## (saves from before it was stored) is read from the run length, 7 or
+## more nights being Chapter 2.
 static func from_save(data: Dictionary) -> RunConfig:
 	var config: RunConfig = RunConfig.new()
 	config.nights_to_win = int(data.get("nights_to_win", CHAPTER_NIGHTS[1]))
@@ -211,8 +211,15 @@ static func from_save(data: Dictionary) -> RunConfig:
 	var party: Dictionary = GameManager.party_of(data)
 	config.set_party(party["hero"], party["companion"])
 	config.day_chest_day = int(data.get("day_chest_day", 0))
-	config.omen_seed = int(data.get("omen_seed", config.omen_seed))
+	config.omen_seed = int(data.get("omen_seed", _omen_seed_for(data)))
 	return config
+
+
+## The omen seed of a save `data` from before it was stored: the same save
+## always gives the same one, so quitting before the next autosave does
+## not change the omen already told.
+static func _omen_seed_for(data: Dictionary) -> int:
+	return JSON.stringify(data, "", true).hash()
 
 
 ## The day chest's day this config's chest_seed rolls: with `chance`,

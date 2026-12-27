@@ -71,12 +71,19 @@ func test_a_save_keeps_the_omens() -> void:
 	check_eq(_omens(RunSession.config, 12), _omens(run, 12), "the given config's seeds do not change them")
 
 
-func test_a_save_from_before_omens_gets_a_seed() -> void:
+## Loaded again without playing on, it has the same omens: tonight's was
+## already announced.
+func test_a_save_from_before_omens_always_gets_the_same_seed() -> void:
 	var data: Dictionary = SaveManager.parse(FileAccess.get_file_as_string(V2_SAVE_FIXTURE))
 	check(not data.has("omen_seed"), "the v2 save has no omen seed")
 	var run: RunConfig = RunConfig.from_save(data)
 	check(run.omen_on(2) != null, "a run from it has omens")
-	check(RunConfig.from_save(data).omen_seed != run.omen_seed, "its seed is a fresh one")
+	check_eq(RunConfig.from_save(SaveManager.parse(FileAccess.get_file_as_string(V2_SAVE_FIXTURE))).omen_seed, run.omen_seed,
+		"loaded again, it gets the same seed")
+	check(run.again().omen_seed != run.omen_seed, "Again after it has a fresh one")
+	var other: Dictionary = data.duplicate(true)
+	other["day"] = int(data["day"]) + 1
+	check(RunConfig.from_save(other).omen_seed != run.omen_seed, "another save gets another seed")
 	run.write_save(data)
 	check_eq(_omens(RunConfig.from_save(JSON.parse_string(JSON.stringify(data))), 12), _omens(run, 12), "saved again, it keeps them")
 

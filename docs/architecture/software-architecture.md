@@ -840,8 +840,9 @@ night, or `NO_OMEN`).
   (`write_save`: `"chapter"`, `"nights_to_win"`, `"endless"`, `"party"`,
   `"day_chest_day"`, `"omen_seed"`) and reads them back (`RunConfig.from_save`, which
   infers the chapter from the run length when `"chapter"` is missing).
-  The other seeds are not saved. A save without an omen seed gets a
-  fresh one, which the next autosave keeps.
+  The other seeds are not saved. A save without an omen seed gets one
+  made from the save itself, so loading it again gives the same omens;
+  the next autosave keeps it.
 
 A test that passes the same config replays the same deals, drops and
 push sides.
