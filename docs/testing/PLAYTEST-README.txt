@@ -112,8 +112,8 @@ Please tell us what you think about:
 
 IF IT STUTTERS
 --------------
-The log file below notes how smoothly each day and night ran, so just
-play as usual and send it. Press F3 to see the frame rate yourself.
+The log file below notes how long the camp took to load and how smoothly
+each day and night ran, so just play as usual and send it. Press F3 to see the frame rate yourself.
 
 AFTER PLAYING
 -------------

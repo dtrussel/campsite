@@ -296,12 +296,7 @@ func _spawn_marker(position: Vector3, color: Color) -> void:
 	torus.outer_radius = 0.55
 	torus.rings = 32
 	marker.mesh = torus
-	var material: StandardMaterial3D = StandardMaterial3D.new()
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	material.albedo_color = color
-	material.no_depth_test = true
+	var material: StandardMaterial3D = marker_material(color)
 	marker.material_override = material
 	marker.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	marker.set_meta(&"stylized", "skip")
@@ -313,6 +308,17 @@ func _spawn_marker(position: Vector3, color: Color) -> void:
 	tween.tween_property(marker, "scale", Vector3(0.3, 0.05, 0.3), 0.35).set_ease(Tween.EASE_IN)
 	tween.tween_property(material, "albedo_color:a", 0.0, 0.35).set_ease(Tween.EASE_IN)
 	tween.chain().tween_callback(marker.queue_free)
+
+
+## The glow of a click marker.
+static func marker_material(color: Color) -> StandardMaterial3D:
+	var material: StandardMaterial3D = StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	material.albedo_color = color
+	material.no_depth_test = true
+	return material
 
 
 # --- Cursors -----------------------------------------------------------------

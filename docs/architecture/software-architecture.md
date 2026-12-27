@@ -95,6 +95,13 @@ Each autoload is a single small node script registered in
 | `Announcements`      | Decides what the player is told and when, and hands each announcement to the registered display (see "Announcements and the display seam"). |
 | `FrameWatch`         | How smoothly the game runs here: a line per phase in the playtest log, and the F3 frame-rate display. |
 
+**Opening the camp.** `LoadingScreen` loads the gameplay scene and the
+run's mobs in the background, swaps the camp in, and then has `WarmUp`
+show everything the run can bring for one frame under the painting. A new
+mob or building is picked up from its definition; a new effect whose
+material is made in code goes in `WarmUp._effects()`, or it freezes the
+game the first time it shows.
+
 Camp Badges (`Badges`), the journal, the story library, starting perks,
 cosmetics and the endless record are static modules (`class_name`), not
 autoloads: they read and write the profile through its verbs.
