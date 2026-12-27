@@ -129,3 +129,38 @@ On Guard the sibling also runs out up to 10 m from the fire to two or more mobs 
 
 - `chapter_1` with `--frame-delay 200` fails 2 or 3 checks (the thief's loot, its escape, the slam's timing). They are not new: the same three and one more fail on `34c237f`. It passes plain and with `--frame-stall 150`, and the other scenarios changed here that were run with the delay pass.
 - Godot crashed in 5 of the 632 final runs. One was a corrupted heap (exit 134) without the usual crash line, which `balance_sim.sh` did not replay; now it does. The cause was not looked for.
+
+### After the code review (2026-12-27)
+
+The review changed two things that the numbers above rest on, so Chapter 1 was run again:
+
+- **On Guard the sibling no longer runs out to a bunch while a mob is at the campfire** (within 3.5 m of it). They looked for a bunch every frame; now ten times a second.
+- **Mobs still waiting for room when the next push is marked come with that push, from its sides.** On Swarm Night a push is 17 mobs and 14 fit on the field, so late ones could come from the old sides after the new ones were marked.
+
+No target is missed, and nothing was retuned. 40 fresh seeds each (1501&ndash;1540). Dawned nights are of the runs that reached them; the means at dawn are fire of 150 / hero HP.
+
+| Setup | Won before (1201&ndash;1240) | **Won now** | Night 1 | Night 2 | Night 3 | Rescues a run | Moves a run, hero / sibling |
+|---|---|---|---|---|---|---|---|
+| Leo, prepared | 38 of 40 (95%) | **37 of 40 (93%)** | 40 of 40, 150 / 32 | 40 of 40, 150 / 19 | 37 of 40, 140 / 20 | 0.9 | 2.6 / 5.5 |
+| Leo, unprepared | 0 of 40 (0%) | **0 of 40 (0%)** | 40 of 40, 149 / 29 | 38 of 40, 141 / 16 | 0 of 38 | 0.7 | 3.2 / 4.7 |
+| Nela, prepared | 40 of 40 (100%) | **40 of 40 (100%)** | 40 of 40, 150 / 23 | 40 of 40, 150 / 27 | 40 of 40, 147 / 43 | 0.1 | 4.8 / 6.2 |
+| Nela, unprepared | 8 of 40 (20%) | **3 of 40 (8%)** | 40 of 40, 149 / 19 | 38 of 40, 124 / 17 | 3 of 38, 128 / 24 | 0.9 | 4.5 / 6.0 |
+| Weaker Leo, prepared | 40 of 40 (100%) | **40 of 40 (100%)** | 40 of 40, 146 / 49 | 40 of 40, 146 / 45 | 40 of 40, 138 / 32 | 0.1 | 0 / 8.9 |
+| Weaker Leo, unprepared | 0 of 40 (0%) | **3 of 40 (8%)** | 40 of 40, 134 / 45 | 35 of 40, 105 / 26 | 3 of 35, 49 / 10 | 0.5 | 0 / 6.3 |
+| Weaker Nela, prepared | 40 of 40 (100%) | **40 of 40 (100%)** | 40 of 40, 149 / 40 | 40 of 40, 149 / 44 | 40 of 40, 147 / 47 | 0.0 | 0 / 8.2 |
+| Weaker Nela, unprepared | 3 of 40 (8%) | **3 of 40 (8%)** | 40 of 40, 136 / 39 | 32 of 40, 90 / 31 | 3 of 32, 80 / 12 | 0.2 | 0 / 6.8 |
+
+An unprepared weaker player lost night 2 in 13 of 80 runs (8 of 80 before). The seeds differ too, so not every difference comes from the changes.
+
+Night 3 omens, prepared Leo who fights, 24 seeds each (1601&ndash;1624), the omen forced on nights 2 and 3:
+
+| Omen | Before (1301&ndash;1324) | Now |
+|---|---|---|
+| Swarm Night | 23 of 24 (96%) | 22 of 24 (92%) |
+| Thieves' Night | 22 of 24 (92%) | 21 of 24 (88%) |
+| Stomping Night | 24 of 24 (100%) | 24 of 24 (100%) |
+| Dark Night | 17 of 24 (71%) | 19 of 24 (79%) |
+
+Chapter 2 and endless were not run again.
+
+`hero_animation` with `--frame-delay 200` fails 8 hit-stop checks, the same 8 as on `71b7e61`: the stop is shorter than one such frame. It passes plain and with `--frame-stall 150`.
