@@ -20,7 +20,7 @@ extends Node3D
 ## How far it reaches on a plain night (reach() is how far it does now).
 @export var radius: float = 3.5
 @export var slow_factor: float = 0.45
-@export var burn_damage: int = 1
+@export var burn_damage: int = 2
 @export var burn_interval_seconds: float = 1.0
 ## Torches burn out at dawn; a Glow Lantern's aura (same script) does not.
 @export var burns_out_at_dawn: bool = true

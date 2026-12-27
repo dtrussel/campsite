@@ -40,22 +40,23 @@ func _init(mobs: Array[MobDefinition], from_sides: Array[StringName], latest_sta
 
 
 ## Cuts `wave` into `count` pushes, in order; the last ones get the mobs
-## left over. `rng` picks each push's one or two of `all_sides`. The
+## left over. `rng` picks each push's one or two of `all_sides`, at least
+## `least_sides` of them. The
 ## first starts by `first_start`, each other one by `gap` later.
 static func split(wave: Array[MobDefinition], count: int, all_sides: Array[StringName],
-		rng: RandomNumberGenerator, first_start: float, gap: float) -> Array[WavePush]:
+		least_sides: int, rng: RandomNumberGenerator, first_start: float, gap: float) -> Array[WavePush]:
 	var pushes: Array[WavePush] = []
 	count = mini(count, wave.size())
 	for i in count:
 		var mobs: Array[MobDefinition] = wave.slice(i * wave.size() / count, (i + 1) * wave.size() / count)
-		pushes.append(WavePush.new(mobs, _pick_sides(all_sides, mobs.size(), rng), first_start + gap * i))
+		pushes.append(WavePush.new(mobs, _pick_sides(all_sides, least_sides, mobs.size(), rng), first_start + gap * i))
 	return pushes
 
 
-## One or two of `all_sides`, never more than there are mobs to come.
-static func _pick_sides(all_sides: Array[StringName], mob_count: int, rng: RandomNumberGenerator) -> Array[StringName]:
+## `least` to two of `all_sides`, never more than there are mobs to come.
+static func _pick_sides(all_sides: Array[StringName], least: int, mob_count: int, rng: RandomNumberGenerator) -> Array[StringName]:
 	var left: Array[StringName] = all_sides.duplicate()
 	var picked: Array[StringName] = []
-	for i in mini(rng.randi_range(1, 2), mini(mob_count, left.size())):
+	for i in mini(rng.randi_range(least, 2), mini(mob_count, left.size())):
 		picked.append(left.pop_at(rng.randi_range(0, left.size() - 1)))
 	return picked

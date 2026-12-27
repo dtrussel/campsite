@@ -14,7 +14,7 @@ const OPEN_DEGREES: float = 8.0
 const CLOSED_DEGREES: float = 84.0
 
 @export var trigger_radius: float = 0.8
-@export var snap_damage: int = 10
+@export var snap_damage: int = 15
 @export var hold_seconds: float = 2.5
 @export var rearm_seconds: float = 1.6
 

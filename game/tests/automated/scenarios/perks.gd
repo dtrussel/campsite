@@ -536,7 +536,7 @@ func _check_nela_perks(nela: Node3D) -> void:
 	_check(is_equal_approx(longer, reach * 1.2), "%s Nela, Eagle Eye: reach %.2f -> %.2f m" % [role, reach, longer])
 	_check(not found_before and _would_target(nela, far, longer), "%s Nela, Eagle Eye: targets a mob past her old reach" % role)
 	if nela.is_in_group("player"):
-		_check(is_equal_approx(float(nela.call("auto_attack_radius")), maxf(longer * 1.3, 3.5)), "player Nela, Eagle Eye: auto-attack reaches further")
+		_check(is_equal_approx(float(nela.call("auto_attack_radius")), maxf(longer * 1.3, 5.0)), "player Nela, Eagle Eye: auto-attack reaches further")
 	await _clear_staged_mobs()
 
 

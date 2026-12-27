@@ -38,12 +38,12 @@ signal mob_spawned(mob: Node3D, definition: MobDefinition)
 @export var mob_definition: MobDefinition
 ## Mobs per night, indexed by night - 1. Nights past the end of the
 ## list reuse the last entry plus per_night_extra for each extra night.
-@export var wave_sizes: PackedInt32Array = PackedInt32Array([4, 7, 11])
+@export var wave_sizes: PackedInt32Array = PackedInt32Array([4, 9, 28])
 @export var per_night_extra: int = 2
 ## Heavy mobs per night (index = night - 1); nights past the list add
 ## heavy_per_night_extra each.
 @export var heavy_definition: MobDefinition
-@export var heavy_counts: PackedInt32Array = PackedInt32Array([0, 1, 2])
+@export var heavy_counts: PackedInt32Array = PackedInt32Array([0, 1, 5])
 @export var heavy_per_night_extra: int = 1
 ## Thieves (Mushroom Gremlins) per night, mixed into the
 ## first half so they sneak in while the imps keep the kids busy.
@@ -69,6 +69,10 @@ signal mob_spawned(mob: Node3D, definition: MobDefinition)
 @export_group("Pushes")
 ## Pushes per night (index = night - 1); later nights reuse the last.
 @export var push_counts: PackedInt32Array = PackedInt32Array([2, 3])
+## The fewest sides each push of a night comes from (index = night - 1;
+## later nights reuse the last), never more than two. With 2, one hero
+## cannot meet the whole push, so what is built has to hold the other side.
+@export var least_push_sides: PackedInt32Array = PackedInt32Array([1, 1, 2])
 ## The first push starts this many seconds into the night, and each other
 ## one at most `push_gap_seconds` after the latest start of the one
 ## before. The night lasts 120 s, so the last must leave time to fight.
@@ -80,7 +84,7 @@ signal mob_spawned(mob: Node3D, definition: MobDefinition)
 ## Each push is warned of this long before it starts.
 @export var warning_seconds: float = 5.0
 ## Mobs of one push come this far apart.
-@export var mob_interval_seconds: float = 1.0
+@export var mob_interval_seconds: float = 0.5
 
 var _spawn_points: Array[Marker3D] = []
 var _alive_mobs: Array[Node] = []
@@ -300,7 +304,8 @@ func plan_night(night: int) -> Array[WavePush]:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = hash([RunSession.config.wave_seed, night])
 	var count: int = push_counts[clampi(night - 1, 0, push_counts.size() - 1)]
-	var pushes: Array[WavePush] = WavePush.split(wave, count, _sides(), rng, first_push_seconds, push_gap_seconds)
+	var least_sides: int = least_push_sides[clampi(night - 1, 0, least_push_sides.size() - 1)]
+	var pushes: Array[WavePush] = WavePush.split(wave, count, _sides(), least_sides, rng, first_push_seconds, push_gap_seconds)
 	_share_out_loot(pushes, _plain_imps(night))
 	return pushes
 

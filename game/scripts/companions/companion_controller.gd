@@ -23,6 +23,8 @@ enum Task { IDLE, FOLLOW_PLAYER, GUARD_BASE, GATHER_NEAREST, REPAIR }
 
 @export var definition: CompanionDefinition
 @export var follow_distance: float = 2.5
+## On Guard: how close to the campfire the companion waits, and how close
+## to it a mob must come for them to go for it (m).
 @export var guard_radius: float = 3.5
 @export var detection_radius: float = 6.0
 ## The companion uses their signature move once it would hit this many mobs.
@@ -290,16 +292,31 @@ func _tick_guard_base() -> void:
 		if is_attack_ready():
 			attack(mob)
 		return
-	# Third: move into guard radius if outside.
-	if _flat_distance(_base_core.global_position) > guard_radius:
+	# Third: go for the mob nearest the campfire. The leash is measured
+	# from the fire to the mob, so they can walk round a fence to it.
+	var threat: Mob = _nearest_threat()
+	if threat != null:
+		_walk_to(threat.global_position)
+	elif _flat_distance(_base_core.global_position) > guard_radius:
 		_walk_to(_base_core.global_position)
-		return
-	# Approach the nearest detected mob if any.
-	var detected: Node3D = nearest_mob(detection_radius)
-	if detected != null:
-		_walk_to(detected.global_position)
 	else:
 		_stop()
+
+
+## The mob nearest the campfire, of those within detection_radius of it.
+func _nearest_threat() -> Mob:
+	var fire: Vector3 = _base_core.global_position
+	var best: Mob = null
+	var best_d: float = detection_radius
+	for node in get_tree().get_nodes_in_group("mobs"):
+		var mob: Mob = node as Mob
+		if mob == null:
+			continue
+		var d: float = Vector2(mob.global_position.x - fire.x, mob.global_position.z - fire.z).length()
+		if d <= best_d:
+			best_d = d
+			best = mob
+	return best
 
 
 func _tick_gather_nearest() -> void:

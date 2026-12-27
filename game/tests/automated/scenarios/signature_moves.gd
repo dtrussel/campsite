@@ -10,10 +10,12 @@ const SPOT: Vector3 = Vector3(9, 0, 0)
 const WHIRL_DAMAGE: int = 6
 ## 1.5 times a new Nela's 3 attack damage.
 const STAR_DAMAGE: int = 5
+## And with the Slingshot's +1.
+const SLINGSHOT_STAR_DAMAGE: int = 6
 ## How fast a Bramble Beast walks (m/s).
 const BEAST_SPEED: float = 1.2
 ## A new Nela's reach as the player's hero.
-const NELA_REACH: float = 4.5
+const NELA_REACH: float = 4.0
 const IMP: String = "res://resources/mobs/shadow_imp.tres"
 const BEAST: String = "res://resources/mobs/bramble_beast.tres"
 const MOON_EATER: String = "res://resources/mobs/moon_eater.tres"
@@ -205,16 +207,16 @@ func _run_star_shot_upgrades_scenario() -> void:
 	for i in 2:
 		nela.attack(beasts[0])
 		await _wait_until(func() -> bool: return nela.is_attack_ready(), 3.0)
-	# Each shot does 3 to its target, to the one Ricochet bounces it to and
+	# With the Slingshot each shot does 4 to its target, to the one Ricochet bounces it to and
 	# to the one it pierces through to.
-	_check(await _wait_until(func() -> bool: return _hp_lost(beasts) == [6, 6, 6], 2.0),
+	_check(await _wait_until(func() -> bool: return _hp_lost(beasts) == [8, 8, 8], 2.0),
 		"a normal shot does go on past its target (%s)" % [_hp_lost(beasts)])
 	var before: Array = _hp_lost(beasts)
 	await _aim_and_press_space(spot)
 	await _wait_until(func() -> bool: return beasts[1].current_hp < beasts[1].max_hp() - before[1], 2.0)
 	await _wait(1.0)
 	var lost: Array = _hp_lost(beasts)
-	_check([lost[0] - before[0], lost[1] - before[1], lost[2] - before[2]] == [STAR_DAMAGE, STAR_DAMAGE, 0],
+	_check([lost[0] - before[0], lost[1] - before[1], lost[2] - before[2]] == [SLINGSHOT_STAR_DAMAGE, SLINGSHOT_STAR_DAMAGE, 0],
 		"with Ricochet and the Glow Sling the Star Shot hits each mob in its burst once (%s, then %s)" % [before, lost])
 
 

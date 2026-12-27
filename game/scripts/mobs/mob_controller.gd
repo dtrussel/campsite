@@ -433,6 +433,8 @@ func _land_attack(target_or_freed: Variant) -> void:
 	var damage: int = definition.attack_damage
 	if target is Building:
 		damage = int(round(damage * definition.building_damage_multiplier))
+	elif target is BaseCore:
+		damage = int(round(damage * definition.campfire_damage_multiplier))
 	target.take_damage(damage, self)
 	# A beast that flattens a building beats its chest.
 	if delayed and target is Building and (target as Building).current_hp <= 0 and _visual != null:

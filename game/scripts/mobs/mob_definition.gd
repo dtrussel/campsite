@@ -26,6 +26,8 @@ extends Resource
 @export var prefers_buildings: bool = false
 ## Attack damage multiplier against buildings (not the campfire).
 @export var building_damage_multiplier: float = 1.0
+## Attack damage multiplier against the campfire.
+@export var campfire_damage_multiplier: float = 1.0
 ## Seconds from the start of the attack clip to the moment it lands.
 ## 0 = damage on the first frame (imps, gremlins). With a
 ## delay, the attack is telegraphed: kids who step out of reach during

@@ -18,8 +18,10 @@ extends Node
 ##   level=N        both heroes start at this level (1)
 ##   task=0-4       the sibling's task: idle, follow, guard, gather,
 ##                  repair (2, guard)
-##   idle           the weaker player: gives the hero no commands and
-##                  never presses Space, so the hero only auto-fights
+##   hold           the hero meets the mobs by the camp (within
+##                  HOLD_RADIUS of the fire) instead of running out to them
+##   idle           the weaker player: stays by the fire, only auto-fights
+##                  and never presses Space
 ##   no_moves       the hero chases but never uses the signature move
 ##   no_beasts      no Bramble Beasts
 ##   omen=ID        this omen every night that can have one (swarm,
@@ -56,12 +58,19 @@ const Reflex = preload("res://tests/sim/sim_reflex.gd")
 const Report = preload("res://tests/sim/sim_report.gd")
 ## Frames between the hero's looks for a new target (0.1 s).
 const THINK_FRAMES: int = 6
+## `hold`: how far from the fire a mob is met (m), and how far from it the
+## player waits.
+const HOLD_RADIUS: float = 8.0
+const HOLD_WAIT: float = 2.5
+## The weaker player walks back when drawn this far from the fire (m) and
+## no mob is left there to fight.
+const IDLE_RADIUS: float = 4.0
 ## The player helps a downed sibling when no mob is this close (m).
 const RESCUE_CLEARANCE: float = 5.0
 ## Game seconds after which a night is given up as stuck (the Moon-Eater
 ## holds its night until it is calmed).
 const NIGHT_LIMIT: float = 600.0
-const OPTIONS: PackedStringArray = ["hero", "prepared", "seed", "chapter", "nights", "start", "level", "task", "idle", "no_moves", "no_beasts", "omen"]
+const OPTIONS: PackedStringArray = ["hero", "prepared", "seed", "chapter", "nights", "start", "level", "task", "idle", "hold", "no_moves", "no_beasts", "omen"]
 const TASKS: PackedStringArray = ["idle", "follow", "guard", "gather", "repair"]
 
 var _options: Dictionary = {}
@@ -183,7 +192,7 @@ func _run_record(seed_number: int, nights: Array[Dictionary], won: bool, reason:
 	for option in ["nights", "start", "level", "omen"]:
 		if _options.has(option):
 			parts.append("%s=%s" % [option, _options[option]])
-	for option in ["idle", "no_moves", "no_beasts"]:
+	for option in ["idle", "hold", "no_moves", "no_beasts"]:
 		if _options.has(option):
 			parts.append(option)
 	return {"setup": ", ".join(parts), "seed": seed_number, "won": won, "reason": reason, "nights": nights}
@@ -212,9 +221,9 @@ func _play_night() -> Dictionary:
 	_counts = {"hero_moves": 0, "sibling_moves": 0, "hero_rescues": 0, "sibling_rescues": 0}
 	var cooldowns: Dictionary = {}
 	while TimeManager.is_night() and GameManager.is_playing() and seconds < NIGHT_LIMIT:
-		if frame % THINK_FRAMES == 0 and not _options.has("idle"):
-			_chase()
-			if not _options.has("no_moves"):
+		if frame % THINK_FRAMES == 0:
+			_command()
+			if not _options.has("idle") and not _options.has("no_moves"):
 				_use_move(THINK_FRAMES * get_process_delta_time())
 		frame += 1
 		await get_tree().process_frame
@@ -246,18 +255,50 @@ func _use_move(delta: float) -> void:
 		_player.use_signature_move(_reflex.aim)
 
 
-## An active player: the nearest mob, like a kid clicking it, or a downed
-## sibling when no mob is near.
-func _chase() -> void:
+## What the player tells the hero to do now.
+func _command() -> void:
+	if _options.has("idle"):
+		if not _player.call("has_command") and _from_fire(_player) > IDLE_RADIUS \
+				and _player.nearest_mob(_player.call("auto_attack_radius")) == null:
+			_walk_back(1.5)
+		return
+	# A downed sibling comes first, when no mob is near.
 	var fallen: Hero = Rescue.target_of(_player)
 	if fallen != null and _player.nearest_mob(RESCUE_CLEARANCE) == null:
 		_player.call("command_rescue", fallen)
 		return
-	if _player.call("has_command"):
+	if _player.is_attacking() and _player.call("has_command"):
 		return
+	# The nearest mob, like a kid clicking it.
 	var nearest: Node3D = _player.nearest_mob(INF)
+	if _options.has("hold"):
+		nearest = _nearest_by_the_camp()
 	if nearest != null:
 		_player.call("command_attack", nearest)
+	elif _options.has("hold") and _from_fire(_player) > HOLD_WAIT + 1.0 and not _player.call("has_command"):
+		_walk_back(HOLD_WAIT)
+
+
+func _nearest_by_the_camp() -> Node3D:
+	var best: Node3D = null
+	for node in get_tree().get_nodes_in_group("mobs"):
+		var mob: Node3D = node as Node3D
+		if _from_fire(mob) <= HOLD_RADIUS and (best == null
+				or _player.global_position.distance_to(mob.global_position) < _player.global_position.distance_to(best.global_position)):
+			best = mob
+	return best
+
+
+func _from_fire(node: Node3D) -> float:
+	var away: Vector3 = node.global_position - _fire.global_position
+	return Vector2(away.x, away.z).length()
+
+
+## Back toward the fire, to `distance` metres from it.
+func _walk_back(distance: float) -> void:
+	var away: Vector3 = _player.global_position - _fire.global_position
+	away.y = 0.0
+	_player.call("command_move", _fire.global_position + away.normalized() * distance)
 
 
 ## Brings the camp up to what a prepared player has on `night`.
