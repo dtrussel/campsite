@@ -18,7 +18,7 @@ extends Node3D
 ## `reach()`, the ring and the light shrink.
 
 ## How far it reaches on a plain night (reach() is how far it does now).
-@export var radius: float = 3.5
+@export var radius: float = 4.2
 @export var slow_factor: float = 0.45
 @export var burn_damage: int = 2
 @export var burn_interval_seconds: float = 1.0

@@ -476,7 +476,7 @@ standing together within 10 m of the campfire when the move is ready.
 | Recipe | Station | Inputs | Result |
 |--------|---------|--------|--------|
 | Feed the Fire | Campfire | 1 Wood | +20 campfire HP (only while it is damaged) |
-| Torch | Campfire | 2 Wood | A torch (plant with Q) |
+| Torch | Campfire | 2 Wood | A torch (plant with Q): slows mobs within 4.2 m and burns them for 2 damage/s |
 | Berry Snack | Campfire | 3 Berries | A snack (R: +35 HP) |
 | Stone Hearth | Campfire | 5 Clay + 4 Stone | Campfire +75 max HP, fully healed; once per run |
 | Bandage | Table | 2 Berries + 1 Wood | X next to the companion: +25 HP, or a revive |
@@ -628,7 +628,7 @@ is a `.tres` under `game/resources/omens/`, numbers included.
 | Swarm Night | 60% more imps, each with 60% HP | Build traps and lanterns! |
 | Thieves' Night | 3 more gremlins | Guard the stash! |
 | Stomping Night | 2 more Bramble Beasts, 30% fewer imps | Build fences far from camp and fight there! |
-| Dark Night | Torches and Glow Lanterns reach 60% as far through the night, light and mob effects both; the moon and sky give 70% of their light | Torches shine less far. Build more! |
+| Dark Night | Torches and Glow Lanterns reach 75% as far through the night, light and mob effects both; the moon and sky give 70% of their light | Torches shine less far. Build more! |
 
 - Night 1 and the Moon-Eater's night have none. The others are dealt like
   cards: all four before any comes again, and never the same one twice

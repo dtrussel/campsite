@@ -4,7 +4,7 @@ extends "res://tests/automated/smoke_scenario.gd"
 ## omen_banner.gd has how the player is told of it.
 
 const OLD_SAVE_FIXTURE: String = "res://tests/fixtures/save_v2_day1.json"
-const DARK_FACTOR: float = 0.6
+const DARK_FACTOR: float = 0.75
 
 var _spawner: MobSpawner = null
 ## Tonight's mobs in the order they came.
@@ -58,8 +58,8 @@ func _check_dark_night() -> void:
 		for lit in [[by_day, "placed by day"], [at_night, "placed at night"]]:
 			var now: Array = _measure(lit[0][name_])
 			_check(range(3).all(func(i: int) -> bool: return absf(now[i] - full[name_][i] * DARK_FACTOR) < 0.06),
-				"Dark Night: a %s %s has 60%% of its reach, ring and light (%s of %s)" % [name_, lit[1], now, full[name_]])
-			_check(await _is_mob_left_alone(lit[0][name_], full[name_][0] * 0.8), "an imp it reached by day is left alone")
+				"Dark Night: a %s %s has 75%% of its reach, ring and light (%s of %s)" % [name_, lit[1], now, full[name_]])
+			_check(await _is_mob_left_alone(lit[0][name_], full[name_][0] * 0.9), "an imp it reached by day is left alone")
 			_check(not await _is_mob_left_alone(lit[0][name_], full[name_][0] * 0.4), "one close by is slowed and burnt")
 	lantern.restore(lantern.shards_for_max())
 	_check(_moon_light(lantern) == moon and moon[0] > 0.0, "the Moon Lantern shines as far as before (%s)" % [moon])
