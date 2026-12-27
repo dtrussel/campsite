@@ -24,17 +24,17 @@ func run() -> void:
 func _check_mobs() -> void:
 	await _play_wave(RunConfig.NO_OMEN)
 	var plain_hp: int = _spawner.mob_definition.max_hp
-	_check(_counts() == [11, 2, 1] and _imp_hp() == [plain_hp], "a night 3 with no omen: 11 imps, 2 beasts, 1 gremlin %s" % [_counts()])
+	_check(_counts() == [28, 5, 1] and _imp_hp() == [plain_hp], "a night 3 with no omen: 28 imps, 5 beasts, 1 gremlin %s" % [_counts()])
 	var plain_shards: int = await _shards_from_imps()
 	await _play_wave(&"swarm")
-	_check(_counts() == [18, 2, 1], "Swarm Night: 60%% more imps %s" % [_counts()])
-	_check(_imp_hp() == [7] and plain_hp == 12, "each with 60%% of the HP (%s of %d)" % [_imp_hp(), plain_hp])
+	_check(_counts() == [45, 5, 1], "Swarm Night: 60%% more imps %s" % [_counts()])
+	_check(_imp_hp() == [9] and plain_hp == 15, "each with 60%% of the HP (%s of %d)" % [_imp_hp(), plain_hp])
 	var swarm_shards: int = await _shards_from_imps()
 	_check(plain_shards > 0 and swarm_shards == plain_shards, "and they leave as many Glow Shards (%d, %d)" % [swarm_shards, plain_shards])
 	await _play_wave(&"thieves")
-	_check(_counts() == [11, 2, 4], "Thieves' Night: 3 more gremlins %s" % [_counts()])
+	_check(_counts() == [28, 5, 4], "Thieves' Night: 3 more gremlins %s" % [_counts()])
 	await _play_wave(&"stomping")
-	_check(_counts() == [8, 4, 1] and _imp_hp() == [plain_hp], "Stomping Night: 2 more beasts, fewer imps %s" % [_counts()])
+	_check(_counts() == [20, 7, 1] and _imp_hp() == [plain_hp], "Stomping Night: 2 more beasts, fewer imps %s" % [_counts()])
 
 
 ## Torches and Glow Lanterns reach less far through the night, those

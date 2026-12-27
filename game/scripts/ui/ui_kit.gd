@@ -271,7 +271,7 @@ static func picture_guide(columns: int = 2, hero: HeroDefinition = null) -> Grid
 	var grid: GridContainer = GridContainer.new()
 	grid.columns = columns
 	grid.add_theme_constant_override("h_separation", 40)
-	grid.add_theme_constant_override("v_separation", 10)
+	grid.add_theme_constant_override("v_separation", 5)
 	var entries: Array = PICTURE_GUIDE.duplicate()
 	var move: SignatureMove = hero.signature_move if hero != null else null
 	if move != null:
@@ -288,27 +288,51 @@ static func picture_guide(columns: int = 2, hero: HeroDefinition = null) -> Grid
 		row.add_child(HudWidgets.Glyph.new("arrow", COLOR_GOLD_DARK, 28))
 		var picture: String = entry[1]
 		if picture == "{companion_portrait}":
-			var portrait: TextureRect = TextureRect.new()
-			portrait.texture = RunSession.config.companion().portrait
-			portrait.custom_minimum_size = Vector2(52, 52)
-			portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			row.add_child(portrait)
+			row.add_child(_guide_picture(RunSession.config.companion().portrait))
 		elif picture.begins_with("glyph:"):
 			row.add_child(HudWidgets.Glyph.new(picture.substr(6), Color(1.0, 0.9, 0.55), 48))
 		else:
-			var rect: TextureRect = TextureRect.new()
-			rect.texture = load("res://assets/icons/%s.png" % picture)
-			rect.custom_minimum_size = Vector2(52, 52)
-			rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			row.add_child(rect)
-		var word: Label = label(party_text(entry[2]), 22)
-		word.add_theme_font_override("font", Fx.bold_font())
-		word.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		row.add_child(word)
+			row.add_child(_guide_picture(load("res://assets/icons/%s.png" % picture)))
+		row.add_child(_guide_word(entry[2]))
 		grid.add_child(row)
 	return grid
+
+
+## What a night brings, as pictures with a word or two: a push's warning,
+## tonight's omen and a rescue.
+static func night_guide() -> HBoxContainer:
+	var row: HBoxContainer = HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 34)
+	var companion: HeroDefinition = RunSession.config.companion()
+	for entry in [
+		[[PushWarning.Picture.new()], "They come here!"],
+		[[HudWidgets.Glyph.new("sun", Color(1.0, 0.85, 0.35), 40), _guide_picture(load("res://assets/icons/omen_swarm.png"))], "Tonight"],
+		[[_guide_picture(companion.portrait), HudWidgets.Glyph.new("heart", Color(1.0, 0.4, 0.45), 36)], "Help each other up!"],
+	]:
+		var item: HBoxContainer = HBoxContainer.new()
+		item.add_theme_constant_override("separation", 6)
+		for picture in entry[0]:
+			item.add_child(picture)
+		item.add_child(_guide_word(entry[1]))
+		row.add_child(item)
+	return row
+
+
+static func _guide_picture(texture: Texture2D) -> TextureRect:
+	var rect: TextureRect = TextureRect.new()
+	rect.texture = texture
+	rect.custom_minimum_size = Vector2(52, 52)
+	rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	return rect
+
+
+static func _guide_word(text: String) -> Label:
+	var word: Label = label(party_text(text), 22)
+	word.add_theme_font_override("font", Fx.bold_font())
+	word.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	return word
 
 
 ## Goal as a picture: campfire + three moons.

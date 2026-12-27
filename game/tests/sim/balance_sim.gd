@@ -13,7 +13,10 @@ extends Node
 ##   seed=N         fixes everything random: the pushes' sides, the omens,
 ##                  loot, perks (1)
 ##   chapter=1|2    the chapter's rules and length (1)
+##   endless        an endless run instead (Chapter 2's rules, the Moon
+##                  Lantern lit, no Moon-Eater, no last night)
 ##   nights=N       another run length
+##   last=N         stop after night N; a run that gets there counts as won
 ##   start=N        the first night played (1). Heroes start it at level 1
 ##   level=N        both heroes start at this level (1)
 ##   task=0-4       the sibling's task: idle, follow, guard, gather,
@@ -70,7 +73,7 @@ const RESCUE_CLEARANCE: float = 5.0
 ## Game seconds after which a night is given up as stuck (the Moon-Eater
 ## holds its night until it is calmed).
 const NIGHT_LIMIT: float = 600.0
-const OPTIONS: PackedStringArray = ["hero", "prepared", "seed", "chapter", "nights", "start", "level", "task", "idle", "hold", "no_moves", "no_beasts", "omen"]
+const OPTIONS: PackedStringArray = ["hero", "prepared", "seed", "chapter", "endless", "nights", "last", "start", "level", "task", "idle", "hold", "no_moves", "no_beasts", "omen"]
 const TASKS: PackedStringArray = ["idle", "follow", "guard", "gather", "repair"]
 
 var _options: Dictionary = {}
@@ -160,13 +163,15 @@ func _play() -> Dictionary:
 		print("sim: %s" % JSON.stringify(night))
 		if TimeManager.is_night() and GameManager.is_playing():
 			return _run_record(seed_number, nights, false, "Stuck: the night never ended.")
+		if GameManager.is_playing() and TimeManager.day_number >= _option("last", 1000):
+			return _run_record(seed_number, nights, true, "Stopped after night %d." % _option("last", 1000))
 		while GameManager.is_playing() and TimeManager.current_phase == TimeManager.Phase.DAWN:
 			await get_tree().process_frame
 	return _run_record(seed_number, nights, GameManager.run_state == GameManager.RunState.WON, GameManager.end_reason)
 
 
 func _run_config(seed_number: int) -> RunConfig:
-	var config: RunConfig = RunConfig.for_chapter(_option("chapter", 1))
+	var config: RunConfig = RunConfig.for_endless() if _options.has("endless") else RunConfig.for_chapter(_option("chapter", 1))
 	config.nights_to_win = _option("nights", config.nights_to_win)
 	config.set_party(StringName(_options.get("hero", "leo")))
 	config.perk_seed = seed_number
@@ -185,11 +190,11 @@ func _run_record(seed_number: int, nights: Array[Dictionary], won: bool, reason:
 	var parts: PackedStringArray = [
 		String(RunSession.config.hero_id),
 		"prepared" if _options.has("prepared") else "unprepared",
-		"chapter %d" % RunSession.config.chapter,
+		"endless" if RunSession.config.endless else "chapter %d" % RunSession.config.chapter,
 		"sibling on %s" % TASKS[_companion.get_task()],
 	]
 	# Whatever else was changed belongs in the setup's name too.
-	for option in ["nights", "start", "level", "omen"]:
+	for option in ["nights", "last", "start", "level", "omen"]:
 		if _options.has(option):
 			parts.append("%s=%s" % [option, _options[option]])
 	for option in ["idle", "hold", "no_moves", "no_beasts"]:

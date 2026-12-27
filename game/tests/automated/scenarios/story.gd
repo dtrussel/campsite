@@ -58,7 +58,7 @@ func _run_story_scenario() -> void:
 	for i in 10:
 		beast_drops += 1 if GameManager.roll_loot(beast_def) else 0
 	_check(beast_drops == 10, "every beast kill drops a shard")
-	_check(hits >= 40 and hits <= 62, "100 imp kills drop %d shards (40-62)" % hits)
+	_check(hits >= 14 and hits <= 27, "100 imp kills drop %d shards (14-27)" % hits)
 	_check(longest_dry < imp_def.drop_pity, "never more than %d imp kills in a row without a shard (%d)" % [imp_def.drop_pity - 1, longest_dry])
 	GameManager.loot_misses = {}
 

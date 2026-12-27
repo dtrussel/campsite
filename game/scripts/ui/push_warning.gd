@@ -71,7 +71,7 @@ func spots() -> Array[Vector2]:
 
 func _draw() -> void:
 	for point in _points:
-		_draw_badge(_spot(point), _toward(point))
+		_draw_badge(self, _spot(point), _toward(point), _BADGE_RADIUS * (1.0 + 0.1 * sin(_age * TAU * 1.5)))
 
 
 func _badge_area() -> Rect2:
@@ -118,19 +118,27 @@ func _toward(point: Vector3) -> Vector2:
 	return way.normalized() if way.length() > 0.01 else Vector2.UP
 
 
-func _draw_badge(at: Vector2, way: Vector2) -> void:
-	var beat: float = 1.0 + 0.1 * sin(_age * TAU * 1.5)
-	var radius: float = _BADGE_RADIUS * beat
+## A badge at `at` on `canvas`, pointing `way`.
+static func _draw_badge(canvas: Control, at: Vector2, way: Vector2, radius: float) -> void:
 	var side: Vector2 = way.orthogonal()
 	var color: Color = Color(Telegraph.COLOR, 1.0)
 	var pointer: PackedVector2Array = PackedVector2Array([
 		at + way * radius * 1.75, at + way * radius * 0.6 + side * radius * 0.85, at + way * radius * 0.6 - side * radius * 0.85])
 	var outline: PackedVector2Array = pointer.duplicate()
 	outline.append(pointer[0])
-	draw_polyline(outline, UiKit.COLOR_INK, 6.0, true)
-	draw_circle(at, radius + 3.0, UiKit.COLOR_INK)
-	draw_colored_polygon(pointer, color)
-	draw_circle(at, radius, color)
-	draw_circle(at, radius - 5.0, UiKit.COLOR_INK)
+	canvas.draw_polyline(outline, UiKit.COLOR_INK, 6.0, true)
+	canvas.draw_circle(at, radius + 3.0, UiKit.COLOR_INK)
+	canvas.draw_colored_polygon(pointer, color)
+	canvas.draw_circle(at, radius, color)
+	canvas.draw_circle(at, radius - 5.0, UiKit.COLOR_INK)
 	var icon: Vector2 = Vector2.ONE * (radius - 5.0) * 1.7
-	draw_texture_rect(_ICON, Rect2(at - icon * 0.5, icon), false)
+	canvas.draw_texture_rect(_ICON, Rect2(at - icon * 0.5, icon), false)
+
+
+## The badge as a still picture, for the help screen.
+class Picture extends Control:
+	func _init() -> void:
+		custom_minimum_size = Vector2(76, 60)
+
+	func _draw() -> void:
+		PushWarning._draw_badge(self, Vector2(48, 30), Vector2.LEFT, 24.0)

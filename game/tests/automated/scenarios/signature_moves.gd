@@ -15,7 +15,7 @@ const SLINGSHOT_STAR_DAMAGE: int = 6
 ## How fast a Bramble Beast walks (m/s).
 const BEAST_SPEED: float = 1.2
 ## A new Nela's reach as the player's hero.
-const NELA_REACH: float = 4.0
+const NELA_REACH: float = 3.6
 const IMP: String = "res://resources/mobs/shadow_imp.tres"
 const BEAST: String = "res://resources/mobs/bramble_beast.tres"
 const MOON_EATER: String = "res://resources/mobs/moon_eater.tres"

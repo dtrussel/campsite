@@ -80,10 +80,19 @@ them in `test-plan.md` files, archived in `docs/history/features/`.)
   plays `game/tests/sim/balance_sim.tscn` over many seeds, one process
   per seed, and sums each setup up: wins, the night and reason of each
   loss, night lengths in game seconds, HP at each dawn, and mobs that
-  never arrived, with a line for each omen a night had. With no arguments it plays Chapter 1 as Leo and as
+  never arrived, uses of the signature moves and rescues a run, with a
+  line for each omen a night had. With no arguments it plays Chapter 1 as Leo and as
   Nela, prepared and unprepared, 20 seeds each (about a minute a setup
   on 4 cores). Each argument is one setup:
   `SEEDS=40 tools/balance_sim.sh "hero=nela chapter=2 prepared"`.
+  - **Who plays:** by default a hero who fights: chases the nearest mob
+    without tiring, uses the signature move on a bunch after a person's
+    reaction time (`sim_reflex.gd`) and helps the sibling up. `idle` is
+    the weaker player: stays by the fire, only auto-fights, never presses
+    Space. Tune against both; `hold` and `no_moves` lie between.
+  - `endless last=10` plays an endless run to night 10. `FIRST=101` starts
+    at another seed: explore on some seeds, and take the final numbers on
+    fresh ones.
   - The options, and what the prepared camp has on each night, are in the
     header of `balance_sim.gd`, with what the sim leaves out. Read that
     before trusting a number.
@@ -188,6 +197,8 @@ them in `test-plan.md` files, archived in `docs/history/features/`.)
   `omen_override` (`_run_of` switches them off), so the mobs of a night
   are the ones its lists say. `omens.gd` checks the omens,
   `omen_banner.gd` how the player is told.
+- **Who guards the fire** is in `camp_defence.gd`: the companion on Guard
+  and a hero on auto-fight each get to a mob at the far side of it.
 - **No script depends on another.** Every script starts from a clean
   slate: no camp, nothing left on the test root, no save, a fresh
   profile and story, Leo with Nela on a 3-night story run. The scripts

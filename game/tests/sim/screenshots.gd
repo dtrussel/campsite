@@ -2,7 +2,8 @@ extends Node
 
 ## Captures screenshots of the key screens for visual review. Needs a
 ## real renderer (not --headless), e.g. under xvfb-run. Give it the output
-## folder, and then `omens` for the omen pictures alone.
+## folder, and then `omens` for the omen pictures alone, or `help` for the
+## help screen as each hero and the loading tips.
 
 const OUT_DIR: String = "user://screenshots/"
 var _out: String = ""
@@ -14,6 +15,10 @@ func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(_out)
 	if OS.get_cmdline_user_args().has("omens"):
 		await _omen_shots()
+		get_tree().quit(0)
+		return
+	if OS.get_cmdline_user_args().has("help"):
+		await _help_shots()
 		get_tree().quit(0)
 		return
 	# A sample autosave so the title shows Continue.
@@ -584,3 +589,25 @@ func _recipe(id: StringName) -> CraftingRecipe:
 ## The story card the HUD is drawing, or null.
 func _story_card(hud: Node) -> StoryCard:
 	return StoryCard.find_open(hud)
+
+
+## The help screen as Leo and as Nela, and every loading tip.
+func _help_shots() -> void:
+	for hero in [&"leo", &"nela"]:
+		var config: RunConfig = RunConfig.for_chapter(1)
+		config.set_party(hero)
+		RunSession.reset(config)
+		var main: Node = load("res://scenes/main/Main.tscn").instantiate()
+		add_child(main)
+		await _settle(1.0)
+		_shot("help_%s" % hero)
+		get_tree().get_first_node_in_group("controls_overlay").call("close")
+		main.queue_free()
+		await _settle(0.3)
+	for i in LoadingScreen.SCREENS.size():
+		for tip in (LoadingScreen.SCREENS[i][1] as Array).size():
+			var loading: LoadingScreen = LoadingScreen.preview(0.6, i, tip)
+			add_child(loading)
+			await _settle(0.2)
+			_shot("tip_%d_%d" % [i, tip])
+			loading.queue_free()

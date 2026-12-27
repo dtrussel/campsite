@@ -292,7 +292,7 @@ game/scripts/player/pointer_commands.gd
 game/scripts/companions/companion_controller.gd  # the companion role (Companion, extends Hero)
 
 game/scripts/mobs/mob_controller.gd
-game/scripts/mobs/mob_spawner.gd               # plans a night's pushes, then plays them
+game/scripts/mobs/mob_spawner.gd               # plans a night's pushes (counts, `least_push_sides`), then plays them
 game/scripts/mobs/wave_push.gd                 # WavePush: one push's mobs, sides and latest start
 game/scripts/mobs/push_mark.gd                 # a push's side, marked in the world
 game/scripts/game_loop/omen_definition.gd      # data class: one omen and its numbers
@@ -509,7 +509,11 @@ AI (`set_task(Companion.Task.…)`, run from its `_role_step`; its Repair
 task walks to waiting blueprints first, then to the most damaged
 building, and Hero works them; it checks for wood, and for a mob in
 reach, before it chooses a building, and guards the camp when the wood
-runs out mid-repair), its nav walker with the stuck
+runs out mid-repair; on Guard it fights what is in reach, runs out to a
+bunch of mobs when the signature move is ready
+(`HeroSignatureMove.bunch_near`), and otherwise goes for the mob nearest
+the campfire, a leash measured from the fire to the mob and not to the
+companion), its nav walker with the stuck
 watchdog and the quick sparkle hit. While the player's hero can be
 rescued, the rescue comes before its task, which it keeps
 (`_tick_rescue`); getting no closer for 2.5 s, it climbs over what is in
@@ -598,8 +602,11 @@ extends Resource
 @export var max_hp: int = 10
 @export var move_speed: float = 3.0
 @export var attack_damage: int = 2
+@export var building_damage_multiplier: float = 1.0
+@export var campfire_damage_multiplier: float = 1.0
 @export var xp_reward: int = 5
-@export var resource_drops: Dictionary
+@export var drop_item: StringName
+@export var drop_chance: float = 0.0
 ```
 
 ```gdscript

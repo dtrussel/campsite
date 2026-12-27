@@ -169,7 +169,7 @@ func _run_win_scenario() -> void:
 	_check(AudioManager.mood == &"", "music stops for the win stinger")
 	_check(not SaveManager.has_save(), "a won run deletes its save")
 	var shards_seen: int = ResourceManager.get_count(&"glow_shards") + get_tree().get_nodes_in_group("pickups").size()
-	_check(shards_seen >= int(GameManager.stats[&"kills"]) / 3 - 1, "imps dropped glow shards (%d for %d kills)" % [shards_seen, GameManager.stats[&"kills"]])
+	_check(shards_seen >= int(GameManager.stats[&"kills"]) / 7 - 1, "imps dropped glow shards (%d for %d kills)" % [shards_seen, GameManager.stats[&"kills"]])
 
 
 ## Winning Chapter 1 unlocks Chapter 2 on the title,
@@ -313,7 +313,7 @@ func _run_continue_scenario() -> void:
 				moons += 1
 	_check(moons == 7, "7-night run shows 7 moons (%d)" % moons)
 	var spawner: Node = get_tree().get_first_node_in_group("mob_spawner")
-	_check(spawner.get_wave_size(7) == 19 and spawner.get_heavy_count(7) == 6, "night 7: 19 imps and 6 beasts")
+	_check(spawner.get_wave_size(7) == 36 and spawner.get_heavy_count(7) == 9, "night 7: 36 imps and 9 beasts")
 
 
 ## Repair, the clay and scrap nodes, recipes, traps and lanterns.
@@ -397,10 +397,10 @@ func _check_repair_and_traps(player: Node3D, companion: Node3D, fence: Building)
 	trapped.global_position = Vector3(-14, 0, -4.2)
 	var trapped_hp: int = trapped.current_hp
 	t = 0.0
-	while trap.current_hp == 3 and t < 5.0:
+	while trap.current_hp == 5 and t < 5.0:
 		await _wait(0.1)
 		t += 0.1
-	_check(trap.current_hp == 2 and trapped.current_hp < trapped_hp and trapped.is_stunned(),
+	_check(trap.current_hp == 4 and trapped.current_hp < trapped_hp and trapped.is_stunned(),
 		"snap trap caught an imp (hp %d -> %d, charges left %d)" % [trapped_hp, trapped.current_hp, trap.current_hp])
 	trapped.take_damage(999, player)
 
@@ -489,7 +489,7 @@ func _check_storage_and_table(player: Node3D, companion: Node3D) -> void:
 		(other as SnapTrap).recharge()  # the trap above has used a snap
 	_check(not CraftingManager.can_craft(refill), "trap refill needs a used trap")
 	trap.current_hp = 1
-	_check(CraftingManager.craft(refill, player) and trap.current_hp == 3, "trap refill restored all snaps")
+	_check(CraftingManager.craft(refill, player) and trap.current_hp == 5, "trap refill restored all snaps")
 	trap.queue_free()
 	table.queue_free()
 	await get_tree().process_frame

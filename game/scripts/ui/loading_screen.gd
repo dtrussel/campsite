@@ -23,6 +23,8 @@ const SCREENS: Array = [
 		["Give {companion} a job: gather, guard or repair.", "{companion_portrait}"],
 		["Hurt? Press R to eat berries and heal.", "res://assets/icons/berries.png"],
 		["Keep the campfire burning all night long!", "res://assets/icons/campfire.png"],
+		["Did you fall down? {companion} comes to help you up!", "{companion_portrait}"],
+		["Is {companion} down? Stand close to help!", "{companion_portrait}"],
 	]],
 	# The two storybook paintings that give nothing away.
 	["res://assets/ui/story/story_c1_1.webp", [
@@ -35,6 +37,9 @@ const SCREENS: Array = [
 	]],
 	["res://assets/ui/loading_imp.webp", [
 		["Torches slow the Shadow Imps down.", "res://assets/icons/torch.png"],
+		["Wait for a bunch of imps, then press Space!", "res://assets/icons/portrait_imp.png"],
+		["The pink badge shows where the monsters will come from.", "res://assets/icons/portrait_imp.png"],
+		["What comes tonight? Look at the picture by the clock.", "res://assets/icons/omen_swarm.png"],
 		["Glow Lanterns zap imps that come too close.", "res://assets/icons/lantern.png"],
 		["Imps love the campfire: build fences around it!", "res://assets/icons/fence.png"],
 		["Shadow Imps aren't mean. They're lost and cold, so they crowd the light.", "res://assets/icons/portrait_imp.png"],
@@ -42,6 +47,7 @@ const SCREENS: Array = [
 	["res://assets/ui/loading_beast.webp", [
 		["Watch the Bramble Beast's fists: step away before the SLAM!", ""],
 		["Bramble Beasts smash fences first. Reinforced Walls last longer.", "res://assets/icons/stone.png"],
+		["No fence? Then the Bramble Beast goes for your fire!", "res://assets/icons/fence.png"],
 		["Bramble Beasts are old fallen trees that the dark woke up.", "res://assets/icons/tree.png"],
 	]],
 	["res://assets/ui/loading_gremlin.webp", [
@@ -60,6 +66,7 @@ var _art: TextureRect = null
 var _bar: ProgressBar = null
 var _elapsed: float = 0.0
 var _screen: int = -1
+var _tip: int = -1
 var _swapped: bool = false
 var _finishing: bool = false
 
@@ -74,10 +81,11 @@ static func load_scene(path: String) -> LoadingScreen:
 
 
 ## A still copy for screenshots and the validator: no loading.
-## `index` picks the painting (-1 = random).
-static func preview(progress: float = 0.6, index: int = -1) -> LoadingScreen:
+## `index` picks the painting and `tip` its tip (-1 = random).
+static func preview(progress: float = 0.6, index: int = -1, tip: int = -1) -> LoadingScreen:
 	var screen: LoadingScreen = LoadingScreen.new()
 	screen._screen = index
+	screen._tip = tip
 	screen._build()
 	screen._bar.value = progress
 	screen.set_process(false)
@@ -205,7 +213,7 @@ func _build() -> void:
 	column.add_child(_bar)
 
 	var tips: Array = entry[1]
-	var tip: Array = tips[randi() % tips.size()]
+	var tip: Array = tips[_tip if _tip >= 0 else randi() % tips.size()]
 	var row: HBoxContainer = HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 10)

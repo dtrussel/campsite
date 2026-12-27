@@ -25,13 +25,26 @@ GOAL
 Survive all the nights. Keep the campfire burning!
 - During the DAY, gather resources, build defences and craft.
 - At NIGHT, monsters come out of the forest:
-    Shadow Imps ...... go for the campfire, and for you if you get close
+    Shadow Imps ...... go for the campfire. They hurt it a lot!
     Bramble Beasts ... big and slow; they smash buildings first. Watch
                        for the fists going up: step away before the
                        SLAM lands!
     Mushroom Gremlins  fast thieves; they grab resources from your
                        stash and run. Catch them to get the loot back.
-- You lose if the campfire goes out or if Leo is knocked out.
+  They come in groups. A pink badge at the edge of the screen shows
+  which side the next group comes from. After a group is beaten there is
+  a short break: mend a fence, plant a torch.
+- Each morning (from day 2) a banner tells what is special about
+  tonight, with a tip. Its picture stays beside the clock all day:
+    Swarm Night ...... many more imps, but weaker ones
+    Thieves' Night ... more gremlins
+    Stomping Night ... more Bramble Beasts, fewer imps
+    Dark Night ....... torches and lanterns shine less far
+- If you are knocked out, your sibling runs over and helps you up. If
+  your sibling is knocked out, stand close to them for 3 seconds. This
+  works once a night for each of you.
+- You lose if the campfire goes out, if you are both down, or if nobody
+  can help you up.
 
 CONTROLS (like League of Legends)
 --------
@@ -49,7 +62,8 @@ CONTROLS (like League of Legends)
   Q .................... plant a torch
   R .................... eat 2 berries to heal
   X .................... bandage Nela (stand next to her): heals her,
-                         or wakes her up if she is knocked out
+                         or wakes her up if she is knocked out (this
+                         does not use up her help for the night)
   C .................... crafting (at the campfire or a Crafting Table)
   B .................... build mode, then pick with 1-7:
                          1 fence, 2 reinforced wall, 3 watch post,
@@ -65,7 +79,8 @@ THE SCREEN (made for kids: mostly pictures, few words)
 ----------
   Top middle ........... sun/moon clock, one moon per night to survive
                          (they light up as nights are won), campfire
-                         bar, and how many monsters are out
+                         bar, and how many monsters are out. Beside
+                         the clock: the picture of tonight's surprise
   Top left ............. Nela, the little sister; click a picture to give
                          a task (zzz idle, footsteps follow, shield guard,
                          basket gather, hammer repair)
@@ -77,7 +92,15 @@ THE SCREEN (made for kids: mostly pictures, few words)
 WHAT TO LOOK AT IN THIS BUILD
 -----------------------------
 Please tell us what you think about:
-- The new Bramble Beast (from night 2): does it look like a tree
+- Your big move (Space): do you wait until the monsters bunch up? Does
+  it feel strong?
+- The groups at night: did you see the pink badge in time? What did you
+  do in the breaks?
+- Tonight's surprise: did it change what you did that day?
+- Being helped up: was it clear what was happening?
+- Did building and crafting help? Night 3 is meant to be hard without
+  fences, a trap, torches and a better stick or slingshot.
+- The Bramble Beast (from night 2): does it look like a tree
   monster? Can you see its slam coming in time to step away? Is the
   thud too loud or scary?
 - Moving and fighting: Leo swings while running, and leans into turns.

@@ -22,11 +22,11 @@ func after_each() -> void:
 func test_a_plan_has_every_mob_of_the_night() -> void:
 	_reset(RunConfig.for_chapter(1))
 	# Imps, Bramble Beasts and Mushroom Gremlins, from the design doc.
-	var expected: Dictionary = {1: [4, 0, 0], 2: [7, 1, 1], 3: [11, 2, 1], 6: [17, 5, 4]}
+	var expected: Dictionary = {1: [4, 0, 0], 2: [9, 1, 1], 3: [28, 5, 1], 6: [34, 8, 4]}
 	for night in expected.keys():
 		check_eq(_counts(spawner.plan_night(night)), expected[night], "night %d: imps, beasts and gremlins" % night)
 	_reset(RunConfig.for_endless())
-	check_eq(_counts(spawner.plan_night(12)), [19, 16, 15], "endless night 12: imps, beasts and gremlins")
+	check_eq(_counts(spawner.plan_night(12)), [36, 19, 15], "endless night 12: imps, beasts and gremlins")
 
 
 func test_two_pushes_on_night_1_and_three_later() -> void:
@@ -57,6 +57,17 @@ func test_each_push_comes_from_one_or_two_sides() -> void:
 	check_eq(sides_seen.size(), 4, "every side of the camp gets its turn")
 
 
+## From night 3 one hero cannot meet a whole push.
+func test_from_night_3_every_push_comes_from_two_sides() -> void:
+	var fewest: Dictionary = {}
+	for wave_seed in 20:
+		_endless_with(wave_seed)
+		for night in [1, 2, 3, 4, 7, 12]:
+			for push in spawner.plan_night(night):
+				fewest[night] = mini(fewest.get(night, 9), push.sides.size())
+	check_eq(fewest, {1: 1, 2: 1, 3: 2, 4: 2, 7: 2, 12: 2}, "the fewest sides a push has on each night")
+
+
 func test_thieves_come_early_and_beasts_late() -> void:
 	_reset(RunConfig.for_endless())
 	for night in [2, 3, 4, 5, 6, 7, 12]:
@@ -75,8 +86,8 @@ func test_every_push_starts_by_85_seconds() -> void:
 
 
 func test_omens_change_the_mobs() -> void:
-	# Night 3 is 11 imps, 2 Bramble Beasts and 1 Mushroom Gremlin.
-	for expected in [[&"swarm", [18, 2, 1]], [&"thieves", [11, 2, 4]], [&"stomping", [8, 4, 1]], [&"dark", [11, 2, 1]]]:
+	# Night 3 is 28 imps, 5 Bramble Beasts and 1 Mushroom Gremlin.
+	for expected in [[&"swarm", [45, 5, 1]], [&"thieves", [28, 5, 4]], [&"stomping", [20, 7, 1]], [&"dark", [28, 5, 1]]]:
 		_reset(RunConfig.for_chapter(1), expected[0])
 		check_eq(_counts(spawner.plan_night(3)), expected[1], "%s: imps, beasts and gremlins" % expected[0])
 		check_eq(_counts(spawner.plan_night(1)), [4, 0, 0], "%s: night 1 is a plain one" % expected[0])

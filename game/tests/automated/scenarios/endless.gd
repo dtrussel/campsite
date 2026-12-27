@@ -95,9 +95,9 @@ func _run_endless_scenario() -> void:
 	var story_hp: Array[int] = await _summoned_hp(story_spawner, [7, 9])
 	var story_10: Array[MobDefinition] = story_spawner.build_wave(10)
 	_check(story_hp[1] == story_hp[0] and story_hp[0] == story_spawner.mob_definition.max_hp
-		and story_10.count(story_spawner.heavy_definition) == 9 and story_10.count(story_spawner.sneak_definition) == 8
-		and story_10.count(story_spawner.mob_definition) == 25,
-		"a story run's mobs keep their HP and its night 10 keeps 25 imps, 9 beasts, 8 gremlins")
+		and story_10.count(story_spawner.heavy_definition) == 12 and story_10.count(story_spawner.sneak_definition) == 8
+		and story_10.count(story_spawner.mob_definition) == 42,
+		"a story run's mobs keep their HP and its night 10 keeps 42 imps, 12 beasts, 8 gremlins")
 	StoryLibrary.forget_progress()
 
 

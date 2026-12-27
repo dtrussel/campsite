@@ -2,7 +2,7 @@ extends CanvasLayer
 
 ## ControlsOverlay
 ##
-## Pauses the game and lists the goal and controls. Shown automatically
+## Pauses the game and lists the goal, the controls and what a night brings. Shown automatically
 ## at the start of every run (so a first-time tester always sees it)
 ## and on demand with H.
 
@@ -25,13 +25,17 @@ func _ready() -> void:
 	_root.add_child(center)
 	var panel: PanelContainer = UiKit.panel()
 	center.add_child(panel)
-	var column: VBoxContainer = UiKit.vbox(10)
+	var column: VBoxContainer = UiKit.vbox(7)
 	panel.add_child(column)
 	column.add_child(UiKit.goal_picture(RunSession.config.nights_to_win))
 	var divider_row: CenterContainer = CenterContainer.new()
 	divider_row.add_child(UiKit.divider(560))
 	column.add_child(divider_row)
 	column.add_child(UiKit.picture_guide(2, RunSession.config.hero()))
+	var night_divider: CenterContainer = CenterContainer.new()
+	night_divider.add_child(UiKit.divider(560))
+	column.add_child(night_divider)
+	column.add_child(UiKit.night_guide())
 	_start_button = HudWidgets.icon_button("play", "Go!", close, Color(0.55, 0.9, 0.4), null, false)
 	var row: CenterContainer = CenterContainer.new()
 	row.add_child(_start_button)

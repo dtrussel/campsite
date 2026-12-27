@@ -72,10 +72,10 @@ story ([spec](../../.scratch/endless-mode/spec.md)).
   Lanterns and tool tiers.
 - **Tougher nights:** wave sizes keep growing past their lists as in the
   chapters. On top of that, each night after 7 gives mobs **+10% HP**
-  (`MobSpawner.hp_multiplier`; an imp has 14 HP on night 9 against 12),
+  (`MobSpawner.hp_multiplier`; an imp has 18 HP on night 9 against 15),
   and turns one imp into a beast and one into a gremlin, so heavy and
-  sneaky mobs make up a growing share of each wave (55% on night 10
-  against 37% on night 7). There are no new mob types, and the story
+  sneaky mobs make up a growing share of each wave (42% on night 10
+  against 28% on night 7). There are no new mob types, and the story
   chapters are unchanged.
 - **The record:** when an endless run ends, the night it ended on and
   the hero are kept in the profile (`endless.best_nights`,
@@ -327,7 +327,7 @@ Pine trees give wood, and mushroom patches are now only scenery.
 | Berries     | Common   | 20  | Berry bushes | Eat (R), Berry Snack, Bandage |
 | Clay        | Uncommon | 20  | Clay pits in the NE and SW corners | Reinforced Wall, Stone Hearth, tier 3 tools |
 | Scrap       | Rare     | 20  | Junk piles near the E and S spawn lanes | Trap, Lantern, Table, every tool tier, Trap Refill |
-| Glow Shards | Rare     | 10  | Imps (40% chance per kill, with pity) and every bramble beast | Glow Lantern, the Moon Lantern, tier 2 and 3 tools |
+| Glow Shards | Rare     | 10  | Imps (12% chance per kill, and at least every 7th) and every bramble beast | Glow Lantern, the Moon Lantern, tier 2 and 3 tools |
 
 Each Storage Crate adds another cap's worth. The crafted items (Torch,
 Berry Snack and Bandage) have no cap.
@@ -364,8 +364,8 @@ These are stored as `ResourceDefinition` `.tres` files; see the architecture doc
 | Storage Crate  | *(019)* +20 stash cap per resource (caps start at 20). 4 Wood + 2 Stone. |
 | Crafting Table | *(019)* A second crafting station with the heroes' tool tiers (040), Bandage and Trap Refill. 4 Wood + 2 Stone + 1 Scrap. |
 | Reinforced Wall | *(019)* 150 HP, three times a fence. 3 Stone + 2 Clay + 1 Wood. |
-| Snap Trap      | *(017)* Snaps the first imp on it: 10 damage, held 2.5 s; 3 snaps. 3 Wood + 1 Scrap. |
-| Glow Lantern   | *(017)* A torch that never burns out: slows and zaps imps within 5 m. 2 Glow Shards + 1 Scrap + 2 Wood. |
+| Snap Trap      | *(017)* Snaps the first imp on it: 15 damage (as much as an imp has), held 2.5 s; 5 snaps. 3 Wood + 1 Scrap. |
+| Glow Lantern   | *(017)* A torch that never burns out: slows imps within 5 m and burns them for 2 damage/s. 2 Glow Shards + 1 Scrap + 2 Wood. |
 
 ### Prototype subset
 
@@ -409,7 +409,8 @@ These are stored as `ResourceDefinition` `.tres` files; see the architecture doc
 ### Auto-attack
 
 *Playtest 1 (feature 044):* when the hero is idle or gathering, it fights
-the nearest mob within max(attack range × 1.3, 3.5 m) on its own. When
+the nearest mob within max(attack range × 1.3, 5 m) on its own, so that
+a hero beside the campfire also sees to a mob on its far side. When
 that mob is beaten it moves on to the next one, then goes back to the
 gather it left. A player command or WASD always wins. The pause menu's
 **Auto-fight** switch turns it off.
@@ -427,7 +428,8 @@ the move hits nothing.
 
 The companion uses their own move by themselves, on any task, as soon as
 it would hit two or more mobs. A companion Nela aims at the mob with the
-most others around it.
+most others around it. On Guard they also run out to two or more mobs
+standing together within 10 m of the campfire when the move is ready.
 
 - It breaks off a gather or work; the hero goes back to it after.
 - Tool effects on a hit (the burn) come with it. Perks that add targets
@@ -504,7 +506,7 @@ craft, and owned tiers add up: tier 3 keeps tier 2's effect.
 | Leo | 1 | Sturdy Stick | +2 attack. |
 | Leo | 2 | Ember Stick | Hits leave a burn (1 damage/s for 3 s; a new hit restarts it). A small personal light at night (3 m), off inside a torch's light, with no mob slow. |
 | Leo | 3 | Blaze Stick | The burn also splashes onto every mob within 1.6 m of the target (burn only, no hit damage). The light reaches 4.2 m. |
-| Nela | 1 | Slingshot | Reach &times;1.6 (&times;2.0 as the companion). |
+| Nela | 1 | Slingshot | +1 attack, and reach &times;2.0. |
 | Nela | 2 | Double Sling | Every 3rd shot fires a second pebble at the same target. |
 | Nela | 3 | Glow Sling | A pebble pierces on to the next mob in its line (within 3 m) and lights the target for 1.5 s. |
 
@@ -547,7 +549,7 @@ data only.
 
 | Mob              | Behavior summary                                              |
 |------------------|---------------------------------------------------------------|
-| Shadow Imp       | Small, fast, weak. Attacks structures and characters alike.   |
+| Shadow Imp       | Small, fast, weak. Goes for the campfire; bites a hero only from close by. |
 | Bramble Beast    | Slow, durable. Specializes in destroying fences.              |
 | Night Crow       | Flying scout / harasser. Damages soft targets and flees. (Not planned: no place in the story.) |
 | Mushroom Gremlin | Steals resources from the base, then runs.                    |
@@ -566,13 +568,21 @@ Implement **Shadow Imp** only.
   first half of the wave.
 
 *Feature 018:* the **Bramble Beast** is in.
-- It walks to the nearest building and tears it down (×3 damage), then
-  goes for the campfire.
+- It walks to the nearest building and tears it down (×2 damage), then
+  goes for the campfire (×3 damage). So with no fence up it is at the
+  fire at once.
 - It ignores the kids unless they come within 2 m, and barely flinches
   when hit.
 - It has 40 HP and always drops a Glow Shard.
-- Waves: nights 1, 2 and 3 have 0, 1 and 2 beasts, spawned in the second
-  half of the wave.
+- Waves: nights 1, 2 and 3 have 0, 1 and 5 beasts, then +1 per night,
+  spawned in the second half of the wave.
+
+*Fun nights:* the **Shadow Imp** presses the campfire rather than the
+kids.
+- It has 15 HP and leaves a hero alone unless they come within 1.5 m.
+- Its bite does ×2.5 damage to the campfire and ×0.5 to buildings, so
+  fences buy time and an unwatched side is costly.
+- Waves: nights 1, 2 and 3 have 4, 9 and 28 imps, then +2 per night.
 
 ### Mob lifecycle
 
@@ -591,12 +601,14 @@ nightfall. Its numbers live in `mob_spawner.gd` alone; the world scene
 sets only the mobs.
 
 - **Pushes:** two on night 1 and three on later nights. Each comes from
-  one or two of the camp's four sides, picked from the run's seed.
+  one or two of the camp's four sides, picked from the run's seed. From
+  night 3 on it is always two, so one hero cannot meet a whole push and
+  what is built must hold the other side.
   Thieves come in the early pushes and Bramble Beasts in the late ones.
 - **Warning:** 5 s before a push, a badge at the screen's edge and a ring
   of light in the world mark each side it comes from, with a sound.
 - **Arrival:** the first push starts 7 s into the night, and the mobs of
-  a push come about 1 s apart. With 14 mobs on the field the others wait
+  a push come 0.5 s apart. With 14 mobs on the field the others wait
   until there is room.
 - **Breather:** the next push comes 12 s after the last one is beaten.
   If one drags on, the next comes anyway: by 45 s and 83 s into the
@@ -644,12 +656,32 @@ movement, fights and day/night cycle too fast.
 | Attack cooldowns | Leo 0.5, Nela 0.6, mobs 1.0–3.0 s | ×1.25 (Leo 0.65, Nela 0.75) |
 | Hero regen | 1.5 HP/s | 1.2 HP/s |
 
+Fun nights made the imp a little faster again (2.2 m/s), so that it
+reaches the fire if nobody meets it.
+
 The slower spawn interval of 044 never took effect (the world scene set
 its own, 2.5 s). Pushes replaced it (see "Wave logic").
 
 HP and damage did not change, so a fight takes the same number of hits
 but more time. The durations live in `TimeManager`, the speeds in the
 hero and mob `.tres` files.
+
+### Difficulty (fun nights)
+
+Chapter 1 is tuned with the balance sim so that preparing decides night
+3. "Prepared" is modest: by night 3, 4 fences, 1 Snap Trap, 2 torches
+and tool tier 1. Night 1 is gentle for everyone. The levers, in the order
+of preference:
+
+- how the mobs press the camp (two sides at once, and at the fire);
+- what preparing is worth (a torch burns imps for 2 damage/s, the trap,
+  the first tool tier, fences that imps chew slowly);
+- how many mobs come. Their HP hardly changed.
+
+XP and Glow Shards per imp were cut as the imps became more, so a run
+gives about as much of both as before. There is no difficulty menu. The
+measured win rates are in
+[ticket 08](../../.scratch/fun-nights/issues/08-tuning-and-docs.md).
 
 ## J. XP and leveling
 
