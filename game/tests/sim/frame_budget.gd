@@ -11,8 +11,8 @@ extends Node
 
 ## view -> the most draw calls and triangles; about 5% over what it draws.
 const BUDGET: Dictionary = {
-	"day": [1015, 1840000],
-	"night": [1050, 2140000],
+	"day": [570, 1150000],
+	"night": [680, 1460000],
 }
 const MOBS: int = 14
 

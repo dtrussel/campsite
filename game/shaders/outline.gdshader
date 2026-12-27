@@ -1,9 +1,12 @@
 shader_type spatial;
-render_mode unshaded, cull_front, depth_draw_opaque, shadows_disabled, skip_vertex_transform;
+render_mode unshaded, cull_front, depth_draw_never, shadows_disabled, skip_vertex_transform;
 
 // Soft cartoon outline (inverted hull), used as next_pass on characters
 // and enemies so kids can always pick them out. The hull is pushed out
 // along the view-space normal by a fixed number of world units.
+// It writes no depth: Godot then leaves the hull out of the sun's shadow
+// maps (there is no switch for that), where it would cost a draw call per
+// mesh and change nothing you can see.
 
 uniform vec4 outline_color : source_color = vec4(0.07, 0.04, 0.09, 1.0);
 uniform float thickness = 0.018;
