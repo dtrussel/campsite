@@ -77,10 +77,9 @@ func _on_phase_changed(phase: int) -> void:
 func blend_to(phase: int, seconds: float) -> void:
 	var from: Dictionary = _current.duplicate()
 	var to: Dictionary = (PALETTES.get(phase, PALETTES[0]) as Dictionary).duplicate()
-	var omen: OmenDefinition = RunSession.omen_tonight() if phase == TimeManager.Phase.NIGHT else null
-	if omen != null:
-		to["sun_energy"] *= omen.night_light_factor
-		to["ambient_energy"] *= omen.night_light_factor
+	var light: float = RunSession.omen_effects(phase).night_light_factor
+	to["sun_energy"] *= light
+	to["ambient_energy"] *= light
 	if _tween != null:
 		_tween.kill()
 	_tween = create_tween()
@@ -90,6 +89,11 @@ func blend_to(phase: int, seconds: float) -> void:
 			_current[key] = lerp(a, to[key], t)
 		_apply(_current)
 	, 0.0, 1.0, maxf(seconds, 0.1)).set_trans(Tween.TRANS_SINE)
+
+
+## True while the light still changes from one phase to the next.
+func is_blending() -> bool:
+	return _tween != null and _tween.is_running()
 
 
 func _apply(p: Dictionary) -> void:

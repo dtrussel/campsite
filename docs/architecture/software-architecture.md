@@ -829,7 +829,10 @@ night, or `NO_OMEN`).
 - **The run's rules:** the systems ask the config, never the game
   manager: `has_moon_eater()`, `is_moon_eater_night(night)` (the mob
   spawner), `omen_on(night)` (null for none; `RunSession.omen_tonight()`
-  is tonight's, which the torches and the morning banner ask for),
+  is tonight's, which the morning banner asks for). For what it does,
+  the spawner asks `omen_effects(night)`, and the torches and the
+  lighting `RunSession.omen_effects(phase)`: never null, on a plain
+  night `Omens.plain()`, whose numbers change nothing,
   `dawn_wins(night)` (the win check; never in endless),
   `nights_past_story(night)` (endless scaling), `lantern_starts_full()`
   (the Moon Lantern) and `plays_intro()`.

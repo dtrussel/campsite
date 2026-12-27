@@ -101,8 +101,7 @@ func reach() -> float:
 
 ## Takes up the reach tonight's omen leaves it: full but at night.
 func _follow_omen(phase: int) -> void:
-	var omen: OmenDefinition = RunSession.omen_tonight() if phase == TimeManager.Phase.NIGHT else null
-	var factor: float = omen.light_reach_factor if omen != null else 1.0
+	var factor: float = RunSession.omen_effects(phase).light_reach_factor
 	if factor == _reach_factor:
 		return
 	_scale_looks(factor / _reach_factor)

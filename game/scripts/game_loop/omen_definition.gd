@@ -5,9 +5,9 @@ extends Resource
 ##
 ## One omen: the twist a night has, made known that morning. Stored as a
 ## .tres under res://resources/omens/. The run config says which night
-## has which (RunConfig.omen_on); the mob spawner, the torches and the
-## world's lighting ask for tonight's (RunSession.omen_tonight) and read
-## their numbers here.
+## has which (RunConfig.omen_on); the mob spawner (RunConfig.omen_effects),
+## the torches and the world's lighting (RunSession.omen_effects) read
+## their numbers here. The defaults change nothing (Omens.plain).
 
 @export var id: StringName = &""
 @export var display_name: String = ""

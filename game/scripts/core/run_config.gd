@@ -114,6 +114,12 @@ func omen_on(night: int) -> OmenDefinition:
 	return dealt.back() if not dealt.is_empty() else null
 
 
+## What `night`'s omen does to it: the omen, or Omens.plain() for none.
+func omen_effects(night: int) -> OmenDefinition:
+	var omen: OmenDefinition = omen_on(night)
+	return omen if omen != null else Omens.plain()
+
+
 ## How many nights `night` is past the story's last (0 outside an
 ## endless run, and on the story's nights).
 func nights_past_story(night: int) -> int:

@@ -195,9 +195,8 @@ func _on_night_started(day_number: int) -> void:
 	for push in _pushes:
 		_remaining_to_spawn += push.arrivals.size()
 	_alive_mobs.clear()
-	var omen: OmenDefinition = RunSession.config.omen_on(day_number)
 	PlaytestLog.write("wave_started night=%d mobs=%d omen=%s" % [day_number, _remaining_to_spawn,
-		omen.id if omen != null else RunConfig.NO_OMEN])
+		RunSession.config.omen_effects(day_number).id])
 	wave_started.emit(day_number, _remaining_to_spawn)
 	if is_eyes_night(day_number):
 		_show_eyes()
@@ -231,8 +230,7 @@ func _boss_point() -> Vector3:
 
 ## Imps on a night, as its omen has it.
 func get_wave_size(night: int) -> int:
-	var omen: OmenDefinition = RunSession.config.omen_on(night)
-	return roundi(_plain_imps(night) * (omen.imp_count_factor if omen != null else 1.0))
+	return roundi(_plain_imps(night) * RunSession.config.omen_effects(night).imp_count_factor)
 
 
 ## Imps on a night without its omen (in endless, less the ones turned
@@ -252,17 +250,15 @@ func _plain_imps(night: int) -> int:
 func get_heavy_count(night: int) -> int:
 	if heavy_definition == null:
 		return 0
-	var omen: OmenDefinition = RunSession.config.omen_on(night)
 	return _count_for(heavy_counts, heavy_per_night_extra, night) + _endless_bonus(heavy_definition, night) \
-		+ (omen.extra_beasts if omen != null else 0)
+		+ RunSession.config.omen_effects(night).extra_beasts
 
 
 func get_sneak_count(night: int) -> int:
 	if sneak_definition == null:
 		return 0
-	var omen: OmenDefinition = RunSession.config.omen_on(night)
 	return _count_for(sneak_counts, sneak_per_night_extra, night) + _endless_bonus(sneak_definition, night) \
-		+ (omen.extra_thieves if omen != null else 0)
+		+ RunSession.config.omen_effects(night).extra_thieves
 
 
 ## Nights past the story's last in an endless run (0 otherwise).
@@ -273,9 +269,9 @@ func endless_nights_past(night: int) -> int:
 ## What the HP of a `definition` is multiplied by on `night`: 1, more
 ## past the story in endless, and for an imp what the omen makes of it.
 func hp_multiplier(night: int, definition: MobDefinition = null) -> float:
-	var omen: OmenDefinition = RunSession.config.omen_on(night)
+	var is_imp: bool = definition != null and definition == mob_definition
 	return (1.0 + endless_hp_per_night * endless_nights_past(night)) \
-		* (omen.imp_hp_factor if omen != null and definition != null and definition == mob_definition else 1.0)
+		* (RunSession.config.omen_effects(night).imp_hp_factor if is_imp else 1.0)
 
 
 ## Imps turned into one `definition` each (heavy or thief) in endless:

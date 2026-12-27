@@ -10,6 +10,7 @@ extends RefCounted
 const OMENS_DIR: String = "res://resources/omens/"
 
 static var _definitions: Array[OmenDefinition] = []
+static var _plain: OmenDefinition = null
 
 
 ## Every omen, in a fixed order (by file name).
@@ -29,6 +30,15 @@ static func get_omen(id: StringName) -> OmenDefinition:
 		if omen.id == id:
 			return omen
 	return null
+
+
+## What a night without an omen has: its numbers change nothing, and its id
+## is RunConfig.NO_OMEN. Never dealt, and not among definitions().
+static func plain() -> OmenDefinition:
+	if _plain == null:
+		_plain = OmenDefinition.new()
+		_plain.id = RunConfig.NO_OMEN
+	return _plain
 
 
 ## The first `count` omens `omen_seed` deals. With `easy_start` the very

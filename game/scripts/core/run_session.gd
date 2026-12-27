@@ -168,6 +168,12 @@ func omen_tonight() -> OmenDefinition:
 	return config.omen_on(TimeManager.day_number)
 
 
+## What tonight's omen does in `phase` (a TimeManager.Phase): only the
+## night is changed, so Omens.plain() in any other.
+func omen_effects(phase: int) -> OmenDefinition:
+	return config.omen_effects(TimeManager.day_number) if phase == TimeManager.Phase.NIGHT else Omens.plain()
+
+
 ## Writes the run to the save file now (the dawn autosave calls this).
 ## False when there is no camp to save or the file cannot be written.
 func save_now() -> bool:
