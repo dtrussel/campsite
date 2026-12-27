@@ -35,7 +35,8 @@ play() {
 		# shellcheck disable=SC2086 # the options are separate words
 		XDG_DATA_HOME="$LOG_DIR/data-$1-$2" timeout 900 "$GODOT" --headless --fixed-fps 60 --path "$GAME_DIR" \
 			res://tests/sim/balance_sim.tscn -- $3 "seed=$2" >"$log" 2>&1 || status=$?
-		grep -q "^handle_crash" "$log" || break
+		# 134: glibc stopped it over a corrupted heap, with no handle_crash.
+		[[ $status -eq 134 ]] || grep -q "^handle_crash" "$log" || break
 		mv "$log" "$log.crash"
 		echo "note: Godot crashed on '$3' seed $2; playing it again (log: $log.crash)" >&2
 	done

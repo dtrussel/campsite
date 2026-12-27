@@ -1,6 +1,6 @@
 # Fun nights
 
-Status: ready-for-agent
+Status: done
 
 Agreed with the user on 2026-12-26 in a `/grill-with-docs` session on "make the game more fun to play". The terms (signature move, wave, push, omen, rescue, down) are in `GLOSSARY.md`. Tickets 01&ndash;08 are in `issues/`; start with 01.
 
@@ -47,7 +47,7 @@ Preparing barely matters either. Ticket 01 measured it: over 20 seeds of Chapter
 
 ## Implementation Decisions
 
-Numbers marked *start* are first values for ticket 08 to tune. They live in data or exported fields, not in logic.
+Numbers marked *start* are first values for ticket 08 to tune. They live in data or exported fields, not in logic. The final values are under ticket 08's Comments and in `docs/design/game-design-spec.md`; where they differ from a *start* value below, those count.
 
 **Signature moves**
 
