@@ -1,6 +1,6 @@
 # 02: Cheaper sun shadows
 
-Status: ready-for-human
+Status: done
 Blocked by: 01
 
 **What to build:** the sun's shadows cost much less for everyone, and look the same in normal play.
@@ -10,7 +10,7 @@ Blocked by: 01
 - [x] A small trial says whether outlines can stay out of the shadow maps cleanly; done if so.
 - [x] The frame budgets are lowered to the new counts.
 - [x] Before-and-after pictures (day, sunset by the forest, night, zoomed out) are in `captures/`.
-- [ ] The user approves the pictures.
+- [x] The user approves the pictures.
 
 ## Comments
 
@@ -23,3 +23,4 @@ Blocked by: 01
   |---|---|---|---|
   | Day | 963 to 542 | 1.75 M to 1.09 M | 474 to 373 ms |
   | Night, 14 mobs | 990 to 644 | 2.02 M to 1.39 M | 550 to 400 ms |
+- **2026-12-27:** the user approved the pictures. CI is green. How much it helps on the user's laptop is still to be measured, with the playtest log of the builds before and after.
