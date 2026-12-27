@@ -31,6 +31,9 @@ const LEVELS: Dictionary = {
 		"prop_outlines": false, "glow": false, "grass": 0.5, "lines": 540, "blur": PostFx.Blur.OFF},
 }
 
+## Long enough to read in the middle of a fight: it comes only once.
+const SUGGESTION_SECONDS: float = 10.0
+
 var level: int = DEFAULT
 
 
@@ -54,6 +57,21 @@ func set_level(new_level: int) -> void:
 	PostFx.set_blur_level(LEVELS[new_level]["blur"])
 	PlaytestLog.write("graphics_quality %s" % NAMES[new_level].to_lower())
 	show_level(new_level)
+
+
+## Tells the player of a slow game, once per device, that Low exists. It
+## changes nothing by itself.
+func suggest_low() -> void:
+	if level == Level.LOW:
+		return
+	var config: ConfigFile = ConfigFile.new()
+	config.load(SETTINGS_PATH)  # keep any other sections
+	if config.get_value("video", "low_suggested", false):
+		return
+	if not Announcements.toast("Running slowly? Pause and set Quality to Low", "", UiKit.COLOR_GOLD_LIGHT, SUGGESTION_SECONDS):
+		return
+	config.set_value("video", "low_suggested", true)
+	config.save(SETTINGS_PATH)
 
 
 ## Shows a level now without saving it.

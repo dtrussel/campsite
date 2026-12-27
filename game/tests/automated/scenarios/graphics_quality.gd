@@ -19,7 +19,15 @@ func run() -> void:
 	var grass: MultiMesh = (get_tree().get_first_node_in_group(GraphicsQuality.GRASS) as MultiMeshInstance3D).multimesh
 	_check(sun.directional_shadow_max_distance == 26.0 and not _far_forest_casts(), "Medium: nearer shadows, none from the far forest")
 
+	GraphicsQuality.suggest_low()
+	_check(_suggestions() == 1 and GraphicsQuality.level == GraphicsQuality.Level.MEDIUM, "a slow game suggests Low and changes nothing")
+	GraphicsQuality.suggest_low()
+	_check(_suggestions() == 1, "only once")
+	_forget_settings()
+
 	_pick("Quality", "Low")
+	GraphicsQuality.suggest_low()
+	_check(_suggestions() == 1, "and never on Low")
 	_check(env.glow_enabled == false and sun.directional_shadow_max_distance == 1.0, "Low, from the pause menu: no glow, no sun shadows")
 	_check(grass.visible_instance_count == roundi(grass.instance_count * 0.5), "half the grass")
 	_check(not _outlined("Tent") and _outlined("Player"), "no outline on the tent, but still on the hero")
@@ -54,6 +62,13 @@ func _forget_settings() -> void:
 	if file.has_section("video"):
 		file.erase_section("video")
 	file.save(GraphicsQuality.SETTINGS_PATH)
+
+
+func _suggestions() -> int:
+	var count: int = 0
+	for toast in _main.find_children("*", "HudToast", true, false):
+		count += int((toast as HudToast).text().contains("Quality to Low"))
+	return count
 
 
 func _far_forest_casts() -> bool:

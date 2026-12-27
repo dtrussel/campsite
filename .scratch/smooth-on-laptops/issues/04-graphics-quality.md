@@ -1,6 +1,6 @@
 # 04: Graphics quality
 
-Status: ready-for-human
+Status: done
 Blocked by: 02
 
 **What to build:** the Low / Medium / High setting of the spec's table, in one module.
@@ -9,7 +9,7 @@ Blocked by: 02
 - [x] Blur follows the level picked and can be changed after. A blur saved earlier is kept.
 - [x] Low is as bright as Medium by day.
 - [x] A frame budget per level.
-- [ ] Pictures of all three levels, approved by the user.
+- [x] Pictures of all three levels, approved by the user.
 
 ## Comments
 
@@ -25,3 +25,4 @@ Blocked by: 02
   | Day, average brightness (0-255) | 105 | 105 | 110 |
   | Night, frame time, software rendering | 1279 ms | 843 ms | 392 ms |
 - **2026-12-27, CI:** the first run failed in `chapter_1.gd` ("walking over the loot got it back"), not in anything of this ticket. The check looked 0.3 s after the hero stepped on the loot, and a long frame can use that up before a physics step. With random long frames it failed in 2 of 40 rounds; waiting for the pickup instead, in 0 of 81.
+- **2026-12-27:** the user approved the pictures. CI is green.

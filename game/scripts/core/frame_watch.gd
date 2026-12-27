@@ -4,7 +4,8 @@ extends Node
 ##
 ## Watches how smoothly the game runs on the player's machine. Writes one
 ## line per phase of a run (day, sunset, night, dawn) to the playtest log,
-## and shows the frame rate in a corner while F3 is on. Time spent paused
+## and shows the frame rate in a corner while F3 is on. When play stays
+## slow it has GraphicsQuality suggest Low. Time spent paused
 ## or in another window is left out.
 
 const SHOW_EVERY_SECONDS: float = 0.5
@@ -15,6 +16,7 @@ var last_line: String = ""
 var _phase: FrameTally = FrameTally.new()
 var _phase_name: String = ""
 var _day: int = 0
+var _slow_spell: SlowSpell = SlowSpell.new()
 var _shown: FrameTally = FrameTally.new()
 var _shown_for: float = 0.0
 var _last_usec: int = 0
@@ -64,6 +66,9 @@ func _process(_delta: float) -> void:
 		return
 	if TimeManager.is_running and not get_tree().paused:
 		_phase.add(ms)
+		# With nothing drawn (the tests) a frame says nothing of the graphics.
+		if _slow_spell.add(ms) and DisplayServer.get_name() != "headless":
+			GraphicsQuality.suggest_low()
 	if is_display_shown():
 		_shown.add(ms)
 		_shown_for += ms / 1000.0

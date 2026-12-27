@@ -171,10 +171,13 @@ func _hook_progress() -> void:
 
 
 ## Hands a toast to the display: a short note such as a badge earned or
-## a perk taken. Modules with something to note call it.
-func toast(text: String, icon: String = "", color: Color = UiKit.COLOR_GOLD_LIGHT) -> void:
-	if _has_display():
-		_display.call(&"show_toast", text, icon, color)
+## a perk taken. Modules with something to note call it. False with no
+## display to show it.
+func toast(text: String, icon: String = "", color: Color = UiKit.COLOR_GOLD_LIGHT, seconds: float = HudToast.SECONDS) -> bool:
+	if not _has_display():
+		return false
+	_display.call(&"show_toast", text, icon, color, seconds)
+	return true
 
 
 ## The player's hero levelling up, held back while a save is restored

@@ -24,8 +24,8 @@ func show_story(beat: StoryBeat, hint: String, on_dismissed: Callable) -> void:
 	_on_story_dismissed = on_dismissed
 
 
-func show_toast(text: String, icon: String, color: Color) -> void:
-	handed.append({"kind": &"toast", "text": text, "icon": icon, "color": color})
+func show_toast(text: String, icon: String, color: Color, seconds: float) -> void:
+	handed.append({"kind": &"toast", "text": text, "icon": icon, "color": color, "seconds": seconds})
 
 
 func show_boss_bar(boss: BossController) -> void:
