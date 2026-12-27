@@ -198,7 +198,8 @@ them in `test-plan.md` files, archived in `docs/history/features/`.)
   are the ones its lists say. `omens.gd` checks the omens,
   `omen_banner.gd` how the player is told.
 - **Who guards the fire** is in `camp_defence.gd`: the companion on Guard
-  and a hero on auto-fight each get to a mob at the far side of it.
+  and a hero on auto-fight each get to a mob at the far side of it, and
+  the companion does not run out to a bunch meanwhile.
 - **No script depends on another.** Every script starts from a clean
   slate: no camp, nothing left on the test root, no save, a fresh
   profile and story, Leo with Nela on a 3-night story run. The scripts

@@ -30,7 +30,8 @@ enum Task { IDLE, FOLLOW_PLAYER, GUARD_BASE, GATHER_NEAREST, REPAIR }
 ## The companion uses their signature move once it would hit this many mobs.
 @export var signature_move_mobs: int = 2
 ## On Guard the companion runs out to that many mobs standing together,
-## if they are within this distance (m) of the campfire.
+## if they are within this distance (m) of the campfire and no mob is at it
+## (within guard_radius).
 @export var signature_move_sortie: float = 10.0
 
 var current_task: int = Task.IDLE
@@ -56,8 +57,16 @@ const STUCK_SNAP_SECONDS: float = 3.0
 ## Getting no closer to a downed hero for this long, the companion climbs
 ## over whatever is between them.
 const RESCUE_STALL_SECONDS: float = 2.5
+## This much nearer (m) counts as getting closer to them.
+const RESCUE_PROGRESS: float = 0.25
 ## A climb goes at least this far (a fence, with room on both sides).
 const CLIMB_DISTANCE: float = 1.5
+## How much further on (m) each next landing spot is that a climb tries.
+const CLIMB_STEP: float = 0.5
+## With no open ground on the way, a climb ends this far (m) from its goal.
+const CLIMB_GOAL_GAP: float = 0.6
+## How often the companion looks for mobs to use the signature move on (s).
+const BUNCH_SCAN_SECONDS: float = 0.1
 
 var _agent: NavigationAgent3D = null
 var _nav_goal: Vector3 = Vector3.INF
@@ -68,6 +77,10 @@ var _detour_remaining: float = 0.0
 ## how long it has got no closer (s). Fenced off from them, it climbs over.
 var _rescue_closest: float = INF
 var _rescue_stalled: float = 0.0
+var _bunch_scan_in: float = 0.0
+## The bunch to run out to on Guard, as last looked for: one of its mobs
+## (perhaps freed since), or null.
+var _sortie: Mob = null
 ## How often the watchdog had to hop the companion free (for tests).
 var unstuck_count: int = 0
 
@@ -187,7 +200,10 @@ func _role_step(delta: float) -> void:
 		return
 	if _player == null or _base_core == null:
 		_refresh_world_refs()
-	_try_signature_move()
+	_bunch_scan_in -= delta
+	if _bunch_scan_in <= 0.0:
+		_bunch_scan_in = BUNCH_SCAN_SECONDS
+		_look_for_bunch()
 
 	var fallen: Hero = Rescue.target_of(self)
 	if fallen != null:
@@ -207,15 +223,20 @@ func _role_step(delta: float) -> void:
 			_tick_repair(delta)
 
 
-## The companion's own signature move, where it hits the most mobs, when
-## that is enough of them: on any task, and while going to the player's
-## hero and helping them up (it does not stop the rescue).
-func _try_signature_move() -> void:
+## Uses the companion's own signature move where it hits the most mobs,
+## when that is enough of them: on any task, and while going to the
+## player's hero and helping them up (it does not stop the rescue). When
+## no aim is good enough, picks the bunch to run out to on Guard: none
+## while a mob is at the campfire.
+func _look_for_bunch() -> void:
+	_sortie = null
 	if not can_use_signature_move():
 		return
-	var aim: Mob = _signature_move.best_aim()
-	if aim != null and _signature_move.mobs_in_area(_signature_move.center_for(aim.global_position)).size() >= signature_move_mobs:
+	var aim: Mob = _signature_move.best_aim(signature_move_mobs)
+	if aim != null:
 		use_signature_move(aim.global_position)
+	elif _base_core != null and nearest_mob(guard_radius, _base_core.global_position) == null:
+		_sortie = _signature_move.bunch_near(_base_core.global_position, signature_move_sortie, signature_move_mobs)
 
 
 ## The player's hero is down: drop everything, run over and help them up.
@@ -229,7 +250,7 @@ func _tick_rescue(fallen: Hero, delta: float) -> void:
 		return
 	_walk_to(fallen.global_position)
 	var away: float = _flat_distance(fallen.global_position)
-	if away < _rescue_closest - 0.25:
+	if away < _rescue_closest - RESCUE_PROGRESS:
 		_rescue_closest = away
 		_rescue_stalled = 0.0
 		return
@@ -246,14 +267,14 @@ func _tick_rescue(fallen: Hero, delta: float) -> void:
 func _climb_toward(goal: Vector3) -> void:
 	var from: Vector3 = global_position
 	var away: float = _flat_distance(goal)
-	var landing: Vector3 = Vector3(goal.x, from.y, goal.z) - _flat_direction(goal) * 0.6
+	var landing: Vector3 = Vector3(goal.x, from.y, goal.z) - _flat_direction(goal) * CLIMB_GOAL_GAP
 	var step: float = CLIMB_DISTANCE
 	while step < away:
 		var spot: Vector3 = NavSteer.closest_point(_agent, from + _flat_direction(goal) * step)
-		if Vector2(goal.x - spot.x, goal.z - spot.z).length() <= away - CLIMB_DISTANCE:
+		if Ground.distance(goal, spot) <= away - CLIMB_DISTANCE:
 			landing = spot
 			break
-		step += 0.5
+		step += CLIMB_STEP
 	global_position = landing
 	Fx.burst(&"step_dust", global_position)
 	_nav_goal = Vector3.INF
@@ -279,12 +300,10 @@ func _tick_guard_base() -> void:
 		_stop()
 		return
 	# First priority: a bunch of mobs near the camp, for the signature move
-	# (_try_signature_move uses it once they are in its area).
-	if can_use_signature_move():
-		var bunch: Mob = _signature_move.bunch_near(_base_core.global_position, signature_move_sortie, signature_move_mobs)
-		if bunch != null:
-			_walk_to(bunch.global_position)
-			return
+	# (_look_for_bunch uses it once they are in its area).
+	if is_instance_valid(_sortie):
+		_walk_to(_sortie.global_position)
+		return
 	# Second: kill nearby mobs.
 	var mob: Node3D = nearest_mob(get_attack_range())
 	if mob != null:
@@ -294,29 +313,13 @@ func _tick_guard_base() -> void:
 		return
 	# Third: go for the mob nearest the campfire. The leash is measured
 	# from the fire to the mob, so they can walk round a fence to it.
-	var threat: Mob = _nearest_threat()
+	var threat: Node3D = nearest_mob(detection_radius, _base_core.global_position)
 	if threat != null:
 		_walk_to(threat.global_position)
 	elif _flat_distance(_base_core.global_position) > guard_radius:
 		_walk_to(_base_core.global_position)
 	else:
 		_stop()
-
-
-## The mob nearest the campfire, of those within detection_radius of it.
-func _nearest_threat() -> Mob:
-	var fire: Vector3 = _base_core.global_position
-	var best: Mob = null
-	var best_d: float = detection_radius
-	for node in get_tree().get_nodes_in_group("mobs"):
-		var mob: Mob = node as Mob
-		if mob == null:
-			continue
-		var d: float = Vector2(mob.global_position.x - fire.x, mob.global_position.z - fire.z).length()
-		if d <= best_d:
-			best_d = d
-			best = mob
-	return best
 
 
 func _tick_gather_nearest() -> void:

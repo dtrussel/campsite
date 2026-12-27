@@ -59,6 +59,10 @@ const AUTO_ATTACK_SCAN_SECONDS: float = 0.2
 @export var play_area_half_extent: float = 19.0
 ## Fight nearby mobs on its own (GameSettings, pause menu).
 @export var auto_attack: bool = true
+## How far the hero looks for them: this many times the attack range, and
+## at least so many metres (enough to see across the campfire).
+@export var auto_attack_range_factor: float = 1.3
+@export var auto_attack_least_radius: float = 5.0
 
 @onready var _interactor: Node = $GatherInteractor
 
@@ -210,7 +214,7 @@ func stop_commands() -> void:
 ## How close a mob must be for auto-attack to go for it: at least across
 ## the campfire, so that a hero beside it sees to a mob at its far side.
 func auto_attack_radius() -> float:
-	return maxf(get_attack_range() * 1.3, 5.0)
+	return maxf(get_attack_range() * auto_attack_range_factor, auto_attack_least_radius)
 
 
 func get_facing() -> Vector3:

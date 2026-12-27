@@ -9,6 +9,7 @@ const IMP: String = "res://resources/mobs/shadow_imp.tres"
 func run() -> void:
 	print("smoke: --- camp defence scenario ---")
 	await _check_guard_minds_the_fire()
+	await _check_guard_stays_for_the_fire()
 	await _check_auto_fight_minds_the_fire()
 	await _close_main()
 
@@ -18,14 +19,32 @@ func run() -> void:
 func _check_guard_minds_the_fire() -> void:
 	await _start(Vector3(1.5, 0, 3.0))
 	var guard: Companion = Party.companion() as Companion
-	_spawn_building(&"wooden_fence", _campfire().global_position + Vector3(0, 0, 4.5))
-	await _wait(1.0)  # the paths take in the fence
+	var fence: Building = _spawn_building(&"wooden_fence", _campfire().global_position + Vector3(0, 0, 4.5))
+	await _paths_avoid([fence.global_position])
 	_still_imp(Vector3(0, 0, 5.0))
 	var at_fire: Mob = _still_imp(Vector3(-1.8, 0, 0))
 	guard.set_task(Companion.Task.GUARD_BASE)
 	_check(await _wait_until(func() -> bool: return not _is_standing(at_fire), 12.0), "on Guard the companion beats the imp at the campfire")
 	_check(await _wait_until(func() -> bool: return _mobs().is_empty(), 12.0), "and then the one at the fence, still near the fire")
 	_check(await _wait_until(func() -> bool: return _from_fire(guard) <= guard.guard_radius, 6.0), "and stays by the fire")
+
+
+## With an imp at the campfire the companion does not run out to a bunch of
+## mobs further off, however ready their move is. The imp beaten, they do.
+func _check_guard_stays_for_the_fire() -> void:
+	await _start(Vector3(1.5, 0, 0))
+	var guard: Companion = Party.companion() as Companion
+	var bunch: Array[Mob] = [_still_imp(Vector3(0, 0, 9)), _still_imp(Vector3(0.8, 0, 9))]
+	var at_fire: Mob = _still_imp(Vector3(-1.8, 0, 0))
+	guard.set_task(Companion.Task.GUARD_BASE)
+	var furthest: Array[float] = [0.0]
+	var beaten: bool = await _wait_until(func() -> bool:
+		if _is_standing(at_fire):
+			furthest[0] = maxf(furthest[0], _from_fire(guard))
+		return not _is_standing(at_fire), 12.0)
+	_check(beaten and furthest[0] <= guard.guard_radius, "with an imp at the campfire the companion stays for it (%.1f m away at most)" % furthest[0])
+	_check(await _wait_until(func() -> bool: return bunch.any(func(mob: Mob) -> bool: return not _is_standing(mob) or mob.current_hp < mob.max_hp()), 8.0),
+		"and then runs out to the bunch")
 
 
 ## Leo stands by the fire with no command, an imp at its far side.
@@ -48,13 +67,7 @@ func _start(companion_at: Vector3) -> void:
 
 ## An imp that stands still at `offset` from the fire.
 func _still_imp(offset: Vector3) -> Mob:
-	var mob: Mob = _spawn_mob(load(IMP) as MobDefinition, _campfire().global_position + offset)
-	mob.set_physics_process(false)
-	return mob
-
-
-func _mobs() -> Array[Node]:
-	return get_tree().get_nodes_in_group("mobs")
+	return _still_mob(IMP, _campfire().global_position + offset)
 
 
 func _is_standing(mob: Mob) -> bool:

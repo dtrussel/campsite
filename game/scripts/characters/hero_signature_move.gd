@@ -101,46 +101,52 @@ func reset() -> void:
 
 ## The living mobs the move would hit, centred on `center`.
 func mobs_in_area(center: Vector3) -> Array[Mob]:
-	var out: Array[Mob] = []
-	for node in _hero.get_tree().get_nodes_in_group("mobs"):
-		var mob: Mob = node as Mob
-		if mob != null and mob.is_alive() \
-				and Vector2(mob.global_position.x - center.x, mob.global_position.z - center.z).length() <= definition().radius:
-			out.append(mob)
-	return out
+	var radius: float = definition().radius
+	return _living_mobs().filter(func(mob: Mob) -> bool: return Ground.distance(mob.global_position, center) <= radius)
 
 
 ## The mob to aim at for the most mobs in the area, or null when no aim
-## would hit any.
-func best_aim() -> Mob:
-	var best: Mob = null
-	var most: int = 0
-	for node in _hero.get_tree().get_nodes_in_group("mobs"):
-		var mob: Mob = node as Mob
-		if mob == null:
-			continue
-		var count: int = mobs_in_area(center_for(mob.global_position)).size()
-		if count > most:
-			most = count
-			best = mob
-	return best
+## would hit `least` of them.
+func best_aim(least: int = 1) -> Mob:
+	var mobs: Array[Mob] = _living_mobs()
+	return _most_hit(mobs, center_for, mobs, least)
 
 
 ## The mob with the most others around it (as many as the move could hit
 ## there), of those within `within` metres of `point`; null when fewer
 ## than `least` stand together.
 func bunch_near(point: Vector3, within: float, least: int) -> Mob:
+	var mobs: Array[Mob] = _living_mobs()
+	var near: Array[Mob] = mobs.filter(func(mob: Mob) -> bool: return Ground.distance(mob.global_position, point) <= within)
+	return _most_hit(near, func(at: Vector3) -> Vector3: return at, mobs, least)
+
+
+## Of `aims`, the mob for which the move, centred where `center_of` puts it
+## for the mob's place, hits the most of `mobs`; null when that is fewer
+## than `least`. It looks at every pair, so do not ask every frame.
+func _most_hit(aims: Array[Mob], center_of: Callable, mobs: Array[Mob], least: int) -> Mob:
+	var radius: float = definition().radius
 	var best: Mob = null
 	var most: int = least - 1
-	for node in _hero.get_tree().get_nodes_in_group("mobs"):
-		var mob: Mob = node as Mob
-		if mob == null or Vector2(mob.global_position.x - point.x, mob.global_position.z - point.z).length() > within:
-			continue
-		var count: int = mobs_in_area(mob.global_position).size()
+	for aim in aims:
+		var center: Vector3 = center_of.call(aim.global_position)
+		var count: int = 0
+		for mob in mobs:
+			if Ground.distance(mob.global_position, center) <= radius:
+				count += 1
 		if count > most:
 			most = count
-			best = mob
+			best = aim
 	return best
+
+
+func _living_mobs() -> Array[Mob]:
+	var out: Array[Mob] = []
+	for node in _hero.get_tree().get_nodes_in_group("mobs"):
+		var mob: Mob = node as Mob
+		if mob != null and mob.is_alive():
+			out.append(mob)
+	return out
 
 
 func _land(center: Vector3) -> void:

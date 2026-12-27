@@ -75,8 +75,7 @@ func can_rescue(hero: Hero) -> bool:
 
 
 func is_beside(rescuer: Hero, fallen: Hero) -> bool:
-	var apart: Vector3 = rescuer.global_position - fallen.global_position
-	return Vector2(apart.x, apart.z).length() <= reach
+	return Ground.distance(rescuer.global_position, fallen.global_position) <= reach
 
 
 ## Whether `hero` is being helped up right now.

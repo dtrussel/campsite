@@ -510,8 +510,9 @@ task walks to waiting blueprints first, then to the most damaged
 building, and Hero works them; it checks for wood, and for a mob in
 reach, before it chooses a building, and guards the camp when the wood
 runs out mid-repair; on Guard it fights what is in reach, runs out to a
-bunch of mobs when the signature move is ready
-(`HeroSignatureMove.bunch_near`), and otherwise goes for the mob nearest
+bunch of mobs when the signature move is ready and no mob is at the
+campfire (`HeroSignatureMove.bunch_near`, looked for ten times a
+second), and otherwise goes for the mob nearest
 the campfire, a leash measured from the fire to the mob and not to the
 companion), its nav walker with the stuck
 watchdog and the quick sparkle hit. While the player's hero can be

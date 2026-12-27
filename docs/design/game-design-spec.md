@@ -429,7 +429,8 @@ the move hits nothing.
 The companion uses their own move by themselves, on any task, as soon as
 it would hit two or more mobs. A companion Nela aims at the mob with the
 most others around it. On Guard they also run out to two or more mobs
-standing together within 10 m of the campfire when the move is ready.
+standing together within 10 m of the campfire when the move is ready,
+but not while a mob is at the campfire: that one comes first.
 
 - It breaks off a gather or work; the hero goes back to it after.
 - Tool effects on a hit (the burn) come with it. Perks that add targets

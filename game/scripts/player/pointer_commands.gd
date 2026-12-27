@@ -127,7 +127,7 @@ func _pick_at(mouse: Vector2) -> void:
 	# A downed companion, lying where the cursor meets the ground (heroes
 	# are on no layer the ray hits).
 	var fallen: Hero = Rescue.target_of(_player as Hero)
-	if fallen != null and _flat(fallen.global_position, ground) < RESCUE_PICK_RADIUS:
+	if fallen != null and Ground.distance(fallen.global_position, ground) < RESCUE_PICK_RADIUS:
 		_set_hover(Hover.RESCUE, fallen)
 		return
 	if collider != null:
@@ -150,7 +150,7 @@ func _pick_at(mouse: Vector2) -> void:
 		_set_hover(Hover.MOB, mob)
 		return
 	var base: Node3D = get_tree().get_first_node_in_group("base_core") as Node3D
-	if base != null and _flat(base.global_position, ground) < 1.1:
+	if base != null and Ground.distance(base.global_position, ground) < 1.1:
 		_set_hover(Hover.CAMPFIRE, base)
 		return
 	_set_hover(Hover.GROUND, null)
@@ -178,15 +178,11 @@ func _nearest_in_group(group: StringName, point: Vector3, radius: float) -> Node
 		var n3d: Node3D = node as Node3D
 		if n3d == null:
 			continue
-		var d: float = _flat(n3d.global_position, point)
+		var d: float = Ground.distance(n3d.global_position, point)
 		if d < best_d:
 			best_d = d
 			best = n3d
 	return best
-
-
-func _flat(a: Vector3, b: Vector3) -> float:
-	return Vector2(a.x - b.x, a.z - b.z).length()
 
 
 # --- Hover feedback --------------------------------------------------------

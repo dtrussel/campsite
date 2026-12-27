@@ -46,28 +46,14 @@ func _ready() -> void:
 	var ring: MeshInstance3D = Fx.ground_ring(0.6, 0.1, Color(COLOR, 0.8))
 	ring.position.y = 0.06
 	add_child(ring)
-	var stars: CPUParticles3D = CPUParticles3D.new()
-	stars.amount = 12
-	stars.lifetime = 0.9
+	var stars: CPUParticles3D = Fx.star_particles(COLOR, 12, 0.9, 0.5)
 	stars.position.y = 0.2
-	stars.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-	stars.emission_sphere_radius = 0.5
 	stars.direction = Vector3.UP
 	stars.spread = 15.0
-	stars.gravity = Vector3.ZERO
 	stars.initial_velocity_min = 0.6
 	stars.initial_velocity_max = 1.2
 	stars.scale_amount_min = 0.1
 	stars.scale_amount_max = 0.2
-	var ramp: Gradient = Gradient.new()
-	ramp.set_color(0, COLOR)
-	ramp.set_color(1, Color(COLOR, 0.0))
-	stars.color_ramp = ramp
-	var quad: QuadMesh = QuadMesh.new()
-	quad.material = Fx.particle_material(true)
-	stars.mesh = quad
-	stars.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	stars.set_meta(&"stylized", "skip")
 	add_child(stars)
 
 

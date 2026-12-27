@@ -719,15 +719,16 @@ func _on_gather_started(_node: ResourceNode) -> void:
 	pass
 
 
-## The nearest mob within `within` metres (straight-line), or null.
-func nearest_mob(within: float) -> Node3D:
+## The nearest mob within `within` metres (straight-line) of `from` (the
+## hero, unless given), or null.
+func nearest_mob(within: float, from: Vector3 = global_position) -> Node3D:
 	var best: Node3D = null
 	var best_d_sq: float = within * within
 	for node in get_tree().get_nodes_in_group("mobs"):
 		var mob: Node3D = node as Node3D
 		if mob == null or not is_instance_valid(mob):
 			continue
-		var d_sq: float = mob.global_position.distance_squared_to(global_position)
+		var d_sq: float = mob.global_position.distance_squared_to(from)
 		if d_sq < best_d_sq:
 			best_d_sq = d_sq
 			best = mob
@@ -736,7 +737,7 @@ func nearest_mob(within: float) -> Node3D:
 
 ## Distance to `point` on the ground plane (height ignored).
 func _flat_distance(point: Vector3) -> float:
-	return Vector2(point.x - global_position.x, point.z - global_position.z).length()
+	return Ground.distance(point, global_position)
 
 
 ## How far `node`'s collision reaches out from its centre, for "close

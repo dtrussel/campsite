@@ -56,22 +56,9 @@ func _ready() -> void:
 
 
 func _trail() -> CPUParticles3D:
-	var trail: CPUParticles3D = CPUParticles3D.new()
-	trail.amount = 70
-	trail.lifetime = 0.35
-	trail.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-	trail.emission_sphere_radius = 0.18
-	trail.gravity = Vector3.ZERO
+	var trail: CPUParticles3D = Fx.star_particles(COLOR, 70, 0.35, 0.18)
 	trail.scale_amount_min = 0.08
 	trail.scale_amount_max = 0.3
-	var ramp: Gradient = Gradient.new()
-	ramp.set_color(0, COLOR)
-	ramp.set_color(1, Color(COLOR, 0.0))
-	trail.color_ramp = ramp
-	var quad: QuadMesh = QuadMesh.new()
-	quad.material = Fx.particle_material(true)
-	trail.mesh = quad
-	trail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return trail
 
 

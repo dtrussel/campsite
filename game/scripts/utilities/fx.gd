@@ -300,6 +300,28 @@ static func particle_material(additive: bool) -> StandardMaterial3D:
 	return material
 
 
+## Glowing stars that appear anywhere within `radius` of the node and
+## fade out, on and on. The caller adds it, and sets their size and any
+## drift.
+static func star_particles(color: Color, amount: int, lifetime: float, radius: float) -> CPUParticles3D:
+	var stars: CPUParticles3D = CPUParticles3D.new()
+	stars.amount = amount
+	stars.lifetime = lifetime
+	stars.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	stars.emission_sphere_radius = radius
+	stars.gravity = Vector3.ZERO
+	var ramp: Gradient = Gradient.new()
+	ramp.set_color(0, color)
+	ramp.set_color(1, Color(color, 0.0))
+	stars.color_ramp = ramp
+	var quad: QuadMesh = QuadMesh.new()
+	quad.material = _get_burst_material(true)
+	stars.mesh = quad
+	stars.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	stars.set_meta(&"stylized", "skip")
+	return stars
+
+
 ## A glowing ring flat on the ground, drawn over grass and mobs' smoke;
 ## the caller places it. Its material is its own, so it can be faded.
 static func ground_ring(radius: float, width: float, color: Color) -> MeshInstance3D:
