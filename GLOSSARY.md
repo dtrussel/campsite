@@ -10,6 +10,7 @@ The words this project uses for its own concepts. Use them in code, tickets and 
 - **Down:** a hero at 0 HP, waiting for a rescue. Being down does not by itself end the run; it ends when the player's hero is down and no rescue can come (both heroes down, the rescue already used that night, or the time ran out). Dawn gets a downed hero up. *Avoid:* "knocked out" in new code.
 - **Rescue:** one hero getting the other back up by staying beside them, free, once per night for each hero. *Not* a bandage, which is a crafted item that revives the companion at once.
 - **Signature tool:** a hero's crafted tool (Leo's stick, Nela's sling).
+- **Hero gear:** the oversized camping gear that gives a hero their silhouette and makes them a champion of the camp (Leo's pack, bedroll and stick; Nela's lantern, pack and bunny). It is about how a hero looks. *Not* the signature tool, which is crafted and changes how a hero fights, though the same object can be both (Leo's stick).
 - **Signature move:** a hero's one strong, aimed move on a cooldown (Leo's Big Whirl, Nela's Star Shot). The player always chooses when to use it; the companion uses its own by itself. *Not* the signature tool, which is crafted.
 - **Tool tier:** one step of a hero's signature tool, crafted at the Crafting Table in order (tier 1: the Sturdy Stick or the Slingshot; up to tier 3). *Avoid:* "upgrade level".
 - **Perk:** a card picked at level-up that changes a hero's stats or hits.
