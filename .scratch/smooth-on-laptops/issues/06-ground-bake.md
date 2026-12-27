@@ -1,13 +1,13 @@
 # 06: Paint the ground once
 
-Status: ready-for-human
+Status: done
 Blocked by: 04
 
 **What to build:** the map plan is baked into a mask texture while the camp loads; the ground shader only blends.
 
 - [x] Paths, groves, lanes, clearing, edge and pond bank look the same in the pictures.
 - [x] The bake's time is measured and fits the 3 s of ticket 03.
-- [ ] Before-and-after pictures, approved by the user.
+- [x] Before-and-after pictures, approved by the user.
 
 ## Comments
 
@@ -17,3 +17,4 @@ Blocked by: 04
   - The title now shows the paths from the first start; before, only after a run.
   - Software rendering, 1280x720, High, one run each: the bare ground 273 -> 192 ms a frame, the camp 516 -> 489 to 408 ms (noisy). The title's first frame, painting included, 1961 -> 1553 ms, so the painting fits the 3 s easily.
   - The frame budget test also checks that the ground is painted; it fails when the painting is switched off.
+- **2026-12-27:** the user approved the pictures. CI is green.
