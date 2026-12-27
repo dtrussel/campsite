@@ -108,7 +108,7 @@ autoloads: they read and write the profile through its verbs.
 ### Announcements and the display seam
 
 An **Announcement** (see `GLOSSARY.md`) is a banner, a story card, a
-toast or the boss bar. `Announcements`
+toast, the boss bar or a push warning. `Announcements`
 (`game/scripts/core/announcements.gd`) listens to the run's events and
 hands each announcement to one registered **display**; it never draws.
 The HUD calls `Announcements.register_display(self)` when it enters the
@@ -116,16 +116,17 @@ camp and `unregister_display(self)` when it leaves. With no display
 registered, announcements are dropped, except story cards, which wait
 and open when a display registers.
 
-A display is any object with `show_banner(text, color, subtitle)`,
+A display is any object with `show_banner(text, color, subtitle, icon)` (`icon` may be null),
 `show_story(beat, hint, on_dismissed)`, `show_toast(text, icon, color)`,
-`show_boss_bar(boss)`, `hide_boss_bar()` and
+`show_boss_bar(boss)`, `hide_boss_bar()`,
+`show_push_warning(points, seconds)`, `hide_push_warning()` and
 `pick_perk(cards, auto_pick_seconds, on_picked)`. `show_story` calls
 `on_dismissed` once the player has closed the card, and `pick_perk`
 calls `on_picked` with the chosen perk (or the auto-pick). The perk pick is a
 request, not an announcement: it answers with the chosen perk. A
 display may also have `close_perk_pick()`, which closes an open pick
 without a card. Two adapters satisfy it: the HUD (`show_banner`,
-`show_story`, `show_toast`, `show_boss_bar`, `hide_boss_bar` and the
+`show_story`, `show_toast`, the boss bar, the push warning and the
 perk pick), and `AnnouncementRecorder`
 (`game/tests/automated/announcement_recorder.gd`, preloaded as
 `AnnouncementRecorder` by `smoke_scenario.gd`; tests only, so not
@@ -137,6 +138,13 @@ and answers a perk pick at once with the first card (or, with
 lives in `Announcements`, and the display applies none of them:
 
 - **Time of day:** the day, sunset, night and dawn banners.
+- **The morning's news:** the day chest, then tonight's omen (its name,
+  tip and icon). Both are raised with the day itself, so they queue
+  behind the "Day N" banner: each is handed once no story card or perk
+  pick is open and the banner before it has gone. One cut off before it
+  could be read (by a level-up, say) is handed again; nightfall and the
+  end of the run drop the rest. `banner_seconds()` says how long a banner
+  stays, and the HUD's fade uses it.
 - **Mob arrivals:** it connects to each `MobSpawner` as it enters the
   tree. A building-breaker, a thief and the boss each get their own
   banner and colour; a thief's theft and escape say what it took. The
@@ -146,13 +154,18 @@ lives in `Announcements`, and the display applies none of them:
   replaced (during a perk pick) is introduced again; a plain first sighting (an imp)
   waits `FIRST_SIGHTING_DELAY` (2.5 s) so the "Night" banner reads
   first, and is dropped if the run has ended by then.
+- **Pushes:** when a `MobSpawner` warns of a push (`push_warned`), it
+  hands the points its mobs will come from and the seconds left
+  (`show_push_warning`), even under a perk pick, since later would be too
+  late. Dawn and the end of the run take a warning down
+  (`hide_push_warning`).
 - **The boss:** its rise shows the boss bar (`show_boss_bar(boss)`) with
   its banner, its reach for the lantern has its own banner, and its
   calming hides the bar with another.
 - **Progress:** the player's hero's "Level up!" (held back while
   `RunSession.is_restoring()`), the Moon Lantern's glow stages, the
-  first torch crafted, the companion going down and a day chest
-  appearing.
+  first torch crafted, the companion going down (with how to help, while
+  a rescue is left).
 - **Toasts:** a badge earned, a journal page found in a chest, and a
   hero taking a perk, which `PerkManager` raises with
   `Announcements.toast(text, icon)`.
@@ -195,16 +208,20 @@ ribbon (dropped below the boss bar while that is up, and hidden under
 an open perk picker), the story card down the left edge (replacing one
 still fading out, reporting the dismissal, and closing it when the run
 ends), the toasts down the right edge, the boss bar following the
-boss's health and lantern reach, and the `PerkPicker`. It holds no rule
+boss's health and lantern reach, the push warning (`PushWarning`: a badge
+at the screen's edge toward each side and a `PushMark` there in the
+world, with the `push_warning` sound), and the `PerkPicker`. It holds no rule
 about what is worth showing, and no module looks it up to announce:
 they go through `Announcements`.
 
 The rest of the HUD reads the camp for display: it finds both heroes
 through `Party` (portraits, health, XP), reads the companion's task
-with `Companion.get_task()`, lights the torch, eat and bandage slots
-from the player's hero's `can_place_torch()`, `can_eat()` and
-`can_bandage()`, and draws the resource tray, the day dial, the lantern
-dial and build mode's hints. It keeps the sunset vignette pulse, the
+with `Companion.get_task()`, lights the signature move, torch, eat and
+bandage slots from the player's hero's `can_use_signature_move()`,
+`can_place_torch()`, `can_eat()` and `can_bandage()`, and draws the
+resource tray, the day dial, the lantern dial, tonight's omen (from the
+morning until dawn), build mode's hints and the `RescuePlate`, which push
+badges rise above. It keeps the sunset vignette pulse, the
 boss's summoning pulse and the lantern chime, which are feedback, not
 announcements.
 
@@ -275,7 +292,11 @@ game/scripts/player/pointer_commands.gd
 game/scripts/companions/companion_controller.gd  # the companion role (Companion, extends Hero)
 
 game/scripts/mobs/mob_controller.gd
-game/scripts/mobs/mob_spawner.gd
+game/scripts/mobs/mob_spawner.gd               # plans a night's pushes (counts, `least_push_sides`), then plays them
+game/scripts/mobs/wave_push.gd                 # WavePush: one push's mobs, sides and latest start
+game/scripts/mobs/push_mark.gd                 # a push's side, marked in the world
+game/scripts/game_loop/omen_definition.gd      # data class: one omen and its numbers
+game/scripts/game_loop/omens.gd                # Omens: all of them, and how a seed deals them over the nights
 game/scripts/mobs/boss_controller.gd           # the Moon-Eater (038), extends Mob
 game/scripts/mobs/moon_eater_visual.gd         # its model (assets/custom/moon_eater.glb) and tween clips
 game/scripts/mobs/telegraph.gd                 # ground warnings for big blows
@@ -319,6 +340,8 @@ ask Hero:
 - `HeroAttack` (`hero_attack.gd`, `_attacks`): the attack cooldown, the
   wind-up to the contact frame, the melee vs pebble branch and the
   once-per-attack hit-stop.
+- `HeroSignatureMove` (`hero_signature_move.gd`, `_signature_move`):
+  performing the signature move: its cooldown, who it hits and the hits.
 - `HeroTool` (`hero_tool.gd`, `_tool`): the signature tool's tier, its
   damage and range bonuses, its on-hit effects and the night light.
 - `HeroLook` (`hero_look.gd`, `_look`): where the head turns each frame.
@@ -328,8 +351,8 @@ and scan period), and the role hooks stay Hero methods, which the parts
 call.
 
 - **The shared frame** (hero-work-sites): Hero's `_physics_process`
-  runs the per-frame step for both roles. It ticks the attack cooldown
-  and health; a Down hero stops its hammer beat (`BuildBeat`, in `HeroWork`)
+  runs the per-frame step for both roles. It ticks the attack and
+  signature move cooldowns and health; a Down hero stops its hammer beat (`BuildBeat`, in `HeroWork`)
   and does nothing else. Otherwise it asks the role for its own step
   through one hook, `_role_step(delta)`, in which the role decides what
   to do and moves its body however it moves it. Working a site
@@ -366,7 +389,8 @@ call.
   Down stops the work at once (`_set_down` puts the hammer away).
 - **Health:** `take_damage(amount, source)`, `heal(amount)`, `is_down()`,
   `revive(hp)`, `max_hp` / `current_hp`, `is_invulnerable()`,
-  `clear_invulnerability()` and `health_bar()`. Regen and the
+  `make_invulnerable(seconds)`, `clear_invulnerability()` and
+  `health_bar()`. Regen and the
   invulnerability window run inside. Signals: `health_changed(hp, max)`
   and `down_changed(is_down)` (the only "downed" signal).
 - **Attack:** `attack(target)`, `get_attack_damage()`,
@@ -413,6 +437,25 @@ call.
   which tier a recipe makes. The definition's `companion_` reach and cooldown, and
   each tier's `companion_range_factor`, are read for the companion
   role.
+- **Signature move:** `use_signature_move(aim)` performs the hero's
+  `SignatureMove` (data on the definition) in either role; the role only
+  decides when and where. The player's hero aims at
+  `PointerCommands.ground_under_mouse()`; the companion uses the move
+  from its `_role_step` once `HeroSignatureMove.best_aim()` would hit
+  `signature_move_mobs` (2). `can_use_signature_move()` (has one, up, cooldown over)
+  is also what lights the HUD's Space slot, with
+  `get_signature_move_cooldown_ratio()`. The move breaks off a gather, an
+  attack in its wind-up and work. While `is_using_signature_move()`,
+  `is_attack_ready()` is false, `start_gather` refuses and `work_site`
+  waits, so nothing plays over it. Its hits land together at the attack
+  clip's contact frame, around the hero; a `thrown` move leaves the hand
+  then and hits where its `StarShot` comes down (`center_for(aim)`, within
+  the attack reach). Each goes through `HeroHits.strike()` and then
+  `Mob.knock_back(from, strength)`, and a move with `slow_seconds` calls
+  `Mob.slow(factor, seconds)` (a `Slow` on the mob; the strongest of it
+  and the torches' slow counts, and the Moon-Eater ignores it). The spin is
+  `CharacterVisual.spin(turns, seconds)`, which turns the model and not
+  the facing.
 - **Progress:** each role calls `_setup_progress()` once; on
   ProgressionManager's raw `level_up`, Hero applies the stat bumps and
   then emits `leveled(level)`. PerkManager listens to `leveled`
@@ -455,17 +498,38 @@ not mid-gather), `can_eat()` (hurt, with a Berry Snack or two berries)
 and `can_bandage()` (a bandage, the companion in reach and
 `needs_bandage()`). The actions refuse exactly when the answer is no,
 and the HUD's torch, eat and bandage slots light from the same answers
-(they keep showing the stash's counts). When it is down, GameManager
-ends the run.
+(they keep showing the stash's counts). Down, it takes no input or
+commands, and crafting and build mode close and stay shut
+(`Party.is_player_down()`). `command_rescue(companion)` walks over to a
+downed companion; standing beside them without a command helps too, and
+holds auto-attack and auto-build back meanwhile.
 
 **The companion** (`Companion`, `companion_controller.gd`) adds the task
 AI (`set_task(Companion.Task.…)`, run from its `_role_step`; its Repair
 task walks to waiting blueprints first, then to the most damaged
 building, and Hero works them; it checks for wood, and for a mob in
 reach, before it chooses a building, and guards the camp when the wood
-runs out mid-repair), its nav walker with the stuck
-watchdog and the quick sparkle hit. When it is down,
-it revives at dawn. Its sparkle hit lands at the contact frame too.
+runs out mid-repair; on Guard it fights what is in reach, runs out to a
+bunch of mobs when the signature move is ready and no mob is at the
+campfire (`HeroSignatureMove.bunch_near`, looked for ten times a
+second), and otherwise goes for the mob nearest
+the campfire, a leash measured from the fire to the mob and not to the
+companion), its nav walker with the stuck
+watchdog and the quick sparkle hit. While the player's hero can be
+rescued, the rescue comes before its task, which it keeps
+(`_tick_rescue`); getting no closer for 2.5 s, it climbs over what is in
+the way. Its sparkle hit lands at the contact frame too.
+
+**Rescue** (`game/scripts/characters/rescue.gd`, one node Main adds to the
+camp) holds the rules of being down: who can still be rescued tonight
+(`can_rescue(hero)`), a rescue's `progress(hero)`, the countdown
+(`seconds_left()`), and the dawn that gets downed heroes up and gives the
+rescues back (on `dawn_started`, so before the autosave). It measures
+only that the other hero is beside them; each role walks its own hero
+there, asking `Rescue.target_of(self)` and `Rescue.helping(self)`. When
+no rescue can come it emits `lost(reason)`, and GameManager ends the run
+(`loss_hero`). The HUD's `RescuePlate` draws it. Nothing of it is saved:
+the autosave comes at dawn, when nobody is down and no rescue is used.
 
 **Party** (`game/scripts/characters/party.gd`, static) answers who is who
 in the running camp: `Party.player_hero()`, `Party.companion()`,
@@ -539,8 +603,11 @@ extends Resource
 @export var max_hp: int = 10
 @export var move_speed: float = 3.0
 @export var attack_damage: int = 2
+@export var building_damage_multiplier: float = 1.0
+@export var campfire_damage_multiplier: float = 1.0
 @export var xp_reward: int = 5
-@export var resource_drops: Dictionary
+@export var drop_item: StringName
+@export var drop_chance: float = 0.0
 ```
 
 ```gdscript
@@ -596,7 +663,9 @@ Initial signal vocabulary (declared on the relevant autoload or scene):
 | `base_damaged`           | `BaseCore`           | `(new_hp: int)`                   |
 | `building_placed`        | `BuildManager`       | `(building_node: Node3D)` (a blueprint since 044) |
 | `building_completed`     | `BuildManager`       | `(building_node: Node3D)`         |
-| `mob_spawned`            | `MobSpawner`         | `(mob_node: Node3D)`              |
+| `wave_started`           | `MobSpawner`         | `(night_number: int, mob_count: int)` |
+| `push_warned`            | `MobSpawner`         | `(points: Array[Vector3], seconds: float)` |
+| `mob_spawned`            | `MobSpawner`         | `(mob: Node3D, definition: MobDefinition)` |
 | `mob_defeated`           | `MobController`      | `(mob_node: Node3D)`              |
 | `xp_gained`              | `ProgressionManager` | `(character: Node, amount: int)`  |
 | `level_up`               | `ProgressionManager` | `(character: Node, new_level: int)`|
@@ -725,7 +794,7 @@ a run's lifecycle:
   save and opens the gameplay scene, which starts the clock at day 1.
 - `continue_from(data, seeds, open_scene)`: builds the config from the
   save (`RunConfig.from_save`) before any saving system loads, takes the
-  seeds and auto-pick time from `seeds`, resets, then keeps `data` (from
+  other seeds, the auto-pick time and the omen override from `seeds`, resets, then keeps `data` (from
   `SaveManager.load_save` or `parse`) waiting for the gameplay scene.
 - `reset(config)`: every saving system back to a fresh run of `config`
   (the current one when null). It also leaves build mode, which is not
@@ -747,9 +816,11 @@ a run's lifecycle:
 A `RunConfig` (`game/scripts/core/run_config.gd`, a `RefCounted`) is
 what a run starts from: the hero and companion (`set_party`, `hero()`,
 `companion()`), the chapter and the endless flag, the nights to win, the
-seeds of the perk deal, the loot rolls and the day chest (`perk_seed`,
-`loot_seed`, `chest_seed`), the starting perk and the perk auto-pick
-time.
+seeds of the perk deal, the loot rolls, the pushes' sides, the day
+chest and the omens (`perk_seed`, `loot_seed`, `wave_seed`,
+`chest_seed`, `omen_seed`), the starting perk, the perk auto-pick time
+and `omen_override` (tests and the balance sim: one omen for every omen
+night, or `NO_OMEN`).
 
 - **Builders:** `RunConfig.for_chapter(n)` (nights to win from
   `CHAPTER_NIGHTS`: 3 for Chapter 1, 7 for Chapter 2) and
@@ -758,7 +829,12 @@ time.
   and auto-pick time, with fresh seeds and a fresh day chest roll.
 - **The run's rules:** the systems ask the config, never the game
   manager: `has_moon_eater()`, `is_moon_eater_night(night)` (the mob
-  spawner), `dawn_wins(night)` (the win check; never in endless),
+  spawner), `omen_on(night)` (null for none; `RunSession.omen_tonight()`
+  is tonight's, which the morning banner asks for). For what it does,
+  the spawner asks `omen_effects(night)`, and the torches and the
+  lighting `RunSession.omen_effects(phase)`: never null, on a plain
+  night `Omens.plain()`, whose numbers change nothing,
+  `dawn_wins(night)` (the win check; never in endless),
   `nights_past_story(night)` (endless scaling), `lantern_starts_full()`
   (the Moon Lantern) and `plays_intro()`.
 - **The day chest:** `roll_day_chest(chance)` rolls `day_chest_day`
@@ -766,11 +842,14 @@ time.
   when the config is built.
 - **Save:** it is not a saving system: the run session writes its keys
   (`write_save`: `"chapter"`, `"nights_to_win"`, `"endless"`, `"party"`,
-  `"day_chest_day"`) and reads them back (`RunConfig.from_save`, which
+  `"day_chest_day"`, `"omen_seed"`) and reads them back (`RunConfig.from_save`, which
   infers the chapter from the run length when `"chapter"` is missing).
-  The seeds are not saved.
+  The other seeds are not saved. A save without an omen seed gets one
+  made from the save itself, so loading it again gives the same omens;
+  the next autosave keeps it.
 
-A test that passes the same config replays the same deals and drops.
+A test that passes the same config replays the same deals, drops and
+push sides.
 `RunOutcome` (`game/scripts/core/run_outcome.gd`) is how a run ended, as
 the profile hears it: the config, whether it was won, the night it ended
 on and a copy of the run's stats (see "Profile").

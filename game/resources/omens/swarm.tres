@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="OmenDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/game_loop/omen_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"swarm"
+display_name = "Swarm Night"
+tip = "Build traps and lanterns!"
+icon = "omen_swarm"
+opens_chapter_1 = true
+imp_count_factor = 1.6
+imp_hp_factor = 0.6

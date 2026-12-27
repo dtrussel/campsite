@@ -143,7 +143,7 @@ func exit_build_mode() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not GameManager.is_playing():
+	if not GameManager.is_playing() or Party.is_player_down():
 		return
 	if event.is_action_pressed("toggle_build_mode"):
 		if is_in_build_mode():

@@ -1,7 +1,9 @@
 extends Node
 
 ## Captures screenshots of the key screens for visual review. Needs a
-## real renderer (not --headless), e.g. under xvfb-run.
+## real renderer (not --headless), e.g. under xvfb-run. Give it the output
+## folder, and then `omens` for the omen pictures alone, or `help` for the
+## help screen as each hero and the loading tips.
 
 const OUT_DIR: String = "user://screenshots/"
 var _out: String = ""
@@ -11,6 +13,14 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_out = OS.get_cmdline_user_args()[0] if not OS.get_cmdline_user_args().is_empty() else ProjectSettings.globalize_path(OUT_DIR)
 	DirAccess.make_dir_recursive_absolute(_out)
+	if OS.get_cmdline_user_args().has("omens"):
+		await _omen_shots()
+		get_tree().quit(0)
+		return
+	if OS.get_cmdline_user_args().has("help"):
+		await _help_shots()
+		get_tree().quit(0)
+		return
 	# A sample autosave so the title shows Continue.
 	SaveManager.set_save_path("user://screenshot_save.json")
 	var sample: FileAccess = FileAccess.open("user://screenshot_save.json", FileAccess.WRITE)
@@ -289,6 +299,18 @@ func _ready() -> void:
 	await _settle(0.3)
 	_shot("05_sunset")
 	TimeManager.skip_phase()
+	# The first push's warning: its badges, and its mark seen from close by.
+	while hud.find_children("*", "PushWarning", true, false).is_empty():
+		await _settle(0.1)
+	await _settle(0.8)
+	_shot("05b_push_warning")
+	var camp_spot: Vector3 = player.global_position
+	var marks: Array[Node] = get_tree().get_nodes_in_group(PushMark.GROUP)
+	if not marks.is_empty():
+		player.global_position = (marks[0] as Node3D).global_position * 0.75
+		await _settle(1.2)
+		_shot("05c_push_mark")
+	player.global_position = camp_spot
 	# A Bramble Beast lumbering toward the fence.
 	var beast: Node3D = (load("res://scenes/mobs/BrambleBeast.tscn") as PackedScene).instantiate() as Node3D
 	get_tree().current_scene.add_child(beast)
@@ -306,7 +328,7 @@ func _ready() -> void:
 	Engine.time_scale = 3.0
 	await get_tree().create_timer(4.0, true, false, true).timeout
 	Engine.time_scale = 1.0
-	player.call("_try_attack")
+	player.call("use_signature_move")
 	await _settle(0.1)
 	_shot("06_night_wave")
 	# The Moon Lantern at stage 2 of 3, its ring and dial.
@@ -327,6 +349,21 @@ func _ready() -> void:
 	player.global_position = spot
 	await get_tree().create_timer(3.0, true, false, true).timeout
 	_shot("07_night_later")
+	# The hero down: help on its way with the seconds left, then helping.
+	var rescue: Rescue = Rescue.find(get_tree())
+	(companion as Node3D).global_position = player.global_position + Vector3(-9, 0, 0)
+	player.call("clear_invulnerability")
+	player.call("take_damage", 9999)
+	await _settle(1.2)
+	_shot("07b_rescue_coming")
+	(companion as Node3D).global_position = player.global_position + Vector3(-1.3, 0, 0)
+	for i in 60:
+		if rescue.progress(player as Hero) > 0.4:
+			break
+		await _settle(0.05)
+	_shot("07b2_rescue_helping")
+	(player as Hero).revive((player as Hero).max_hp)
+	await _settle(2.0)
 	# Perk cards: the level-up picker over the night. A fixed deal.
 	PerkManager.rng.seed = 3
 	ProgressionManager.award_xp(player, ProgressionManager.get_xp_to_next_level(player), &"screenshot")
@@ -374,6 +411,7 @@ func _ready() -> void:
 	await get_tree().process_frame
 	var nela_run: RunConfig = RunConfig.for_chapter(1)
 	nela_run.set_party(&"nela")
+	nela_run.omen_override = RunConfig.NO_OMEN
 	RunSession.reset(nela_run)
 	main = load("res://scenes/main/Main.tscn").instantiate()
 	add_child(main)
@@ -474,7 +512,56 @@ func _ready() -> void:
 	endless_main.queue_free()
 	RunSession.forget_last_run()
 	Profile.delete()
+	await _omen_shots()
 	get_tree().quit(0)
+
+
+## The morning of each omen (its banner up, and its icon by the clock),
+## the same camp on a plain night and on Dark Night, and a push from the
+## south while a hero is down.
+func _omen_shots() -> void:
+	SaveManager.set_save_path("user://screenshot_save.json")
+	for omen in [&"swarm", &"thieves", &"stomping", &"dark", RunConfig.NO_OMEN]:
+		var run: RunConfig = RunConfig.for_chapter(1)
+		run.omen_override = omen
+		run.day_chest_day = 0
+		RunSession.reset(run)
+		var main: Node = load("res://scenes/main/Main.tscn").instantiate()
+		add_child(main)
+		await _settle(0.5)
+		get_tree().get_first_node_in_group("controls_overlay").close()
+		var placed: Array[Node3D] = []
+		for spot in [Vector3(-5, 0, 5), Vector3(5.5, 0, 4)]:
+			placed.append(Torch.SCENE.instantiate() as Node3D)
+			add_child(placed.back())
+			placed.back().global_position = spot
+		placed.append(BuildManager.get_definition(&"glow_lantern").get_scene().instantiate() as Node3D)
+		add_child(placed.back())
+		placed.back().global_position = Vector3(0, 0, 7)
+		TimeManager.start_run(2)
+		while TimeManager.day_seconds - TimeManager.remaining_seconds < 6.0:  # past the "Day 2" banner
+			await _settle(0.2)
+		_shot("16_morning_%s" % omen)
+		if omen == RunConfig.NO_OMEN or omen == &"dark":
+			while not TimeManager.is_night():
+				TimeManager.skip_phase()
+			while TimeManager.night_seconds - TimeManager.remaining_seconds < 9.0:  # full night, by the game's clock
+				await _settle(0.2)
+			_shot("16b_night_%s" % omen)
+		if omen == RunConfig.NO_OMEN:
+			var south: Array[Vector3] = [Vector3(0, 0, 30)]
+			Party.companion().set_physics_process(false)
+			Party.player_hero().clear_invulnerability()
+			Party.player_hero().take_damage(9999)
+			main.get_node("HUD").call(&"show_push_warning", south, 5.0)
+			await _settle(0.3)
+			_shot("17_push_and_rescue")
+		for node in placed + get_tree().get_nodes_in_group("mobs"):
+			node.queue_free()
+		main.queue_free()
+		await get_tree().process_frame
+		await get_tree().process_frame
+		RunSession.forget_last_run()
 
 
 func _campfire_out() -> void:
@@ -502,3 +589,25 @@ func _recipe(id: StringName) -> CraftingRecipe:
 ## The story card the HUD is drawing, or null.
 func _story_card(hud: Node) -> StoryCard:
 	return StoryCard.find_open(hud)
+
+
+## The help screen as Leo and as Nela, and every loading tip.
+func _help_shots() -> void:
+	for hero in [&"leo", &"nela"]:
+		var config: RunConfig = RunConfig.for_chapter(1)
+		config.set_party(hero)
+		RunSession.reset(config)
+		var main: Node = load("res://scenes/main/Main.tscn").instantiate()
+		add_child(main)
+		await _settle(1.0)
+		_shot("help_%s" % hero)
+		get_tree().get_first_node_in_group("controls_overlay").call("close")
+		main.queue_free()
+		await _settle(0.3)
+	for i in LoadingScreen.SCREENS.size():
+		for tip in (LoadingScreen.SCREENS[i][1] as Array).size():
+			var loading: LoadingScreen = LoadingScreen.preview(0.6, i, tip)
+			add_child(loading)
+			await _settle(0.2)
+			_shot("tip_%d_%d" % [i, tip])
+			loading.queue_free()

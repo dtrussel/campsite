@@ -68,13 +68,44 @@ them in `test-plan.md` files, archived in `docs/history/features/`.)
     `game/tests/automated/scenarios/` (one per feature: `chapter_1.gd`
     plays a whole won and a lost Chapter 1 run, `tool_tiers.gd`,
     `endless.gd`, `badges.gd` and so on), sorted by file name, each
-    from a clean slate. `-- --scenario <name>` plays just one.
+    from a clean slate. `-- --scenario <name>` plays just one, and
+    `-- --shard 1/2` every other one: `tools/check.sh` plays each pass as
+    two halves side by side, so neither nears the 300 s limit.
   - The same scene again with `-- --frame-stall 150`, beside the
     plain pass: it blocks 150 ms on every 4th frame, so the frame after
     is long. It adds about 25 s to `tools/check.sh`.
   - With `SMOKE_FRAME_DELAY=40` (as CI runs it), a third pass sleeps
     40 ms every frame.
-- `game/tests/sim/balance_sim.tscn` is a tuning aid, not pass/fail.
+- **Balance sim** (a tuning aid, not pass/fail). `tools/balance_sim.sh`
+  plays `game/tests/sim/balance_sim.tscn` over many seeds, one process
+  per seed, and sums each setup up: wins, the night and reason of each
+  loss, night lengths in game seconds, HP at each dawn, and mobs that
+  never arrived, uses of the signature moves and rescues a run, with a
+  line for each omen a night had. With no arguments it plays Chapter 1 as Leo and as
+  Nela, prepared and unprepared, 20 seeds each (about a minute a setup
+  on 4 cores). Each argument is one setup:
+  `SEEDS=40 tools/balance_sim.sh "hero=nela chapter=2 prepared"`.
+  - **Who plays:** by default a hero who fights: chases the nearest mob
+    without tiring, uses the signature move on a bunch after a person's
+    reaction time (`sim_reflex.gd`) and helps the sibling up. `idle` is
+    the weaker player: stays by the fire, only auto-fights, never presses
+    Space. Tune against both; `hold` and `no_moves` lie between.
+  - `endless last=10` plays an endless run to night 10. `FIRST=101` starts
+    at another seed: explore on some seeds, and take the final numbers on
+    fresh ones.
+  - The options, and what the prepared camp has on each night, are in the
+    header of `balance_sim.gd`, with what the sim leaves out. Read that
+    before trusting a number.
+  - A seed fixes the whole run, however busy the machine is: the script
+    runs Godot with `--fixed-fps 60`, and `sim_dice.gd` keeps
+    gameplay's global random picks (the Moon-Eater's summons, the
+    sibling's sidestep) apart from cosmetic ones. The pushes' sides come
+    from the run config's `wave_seed`, and the omens from its
+    `omen_seed` (`omen=swarm` forces one, `omen=none` switches them off). Gameplay code that draws from
+    the global random stream (`randi()`, `randf()`) needs its node watched
+    there; code with its own seeded generator needs nothing.
+  - Its pure parts (the prepared camp, the summary) have a unit test,
+    `test_balance_sim.gd`.
 - **Hero clip checks** (in the validator, `game/tools/clip_checks.gd`).
   For every hero, each mapped state must have its clip in the model
   (always enforced). Then, measured as data with no scene or Blender:
@@ -162,6 +193,13 @@ them in `test-plan.md` files, archived in `docs/history/features/`.)
   `_start_fresh_run`, `_continue_from`, `_config`, `_wait`,
   `_wait_until`, `_check`, `_spawn_mob` and the rest. Move a helper
   there only once a second script needs it.
+- **Smoke runs have no omens** unless a scenario sets its config's
+  `omen_override` (`_run_of` switches them off), so the mobs of a night
+  are the ones its lists say. `omens.gd` checks the omens,
+  `omen_banner.gd` how the player is told.
+- **Who guards the fire** is in `camp_defence.gd`: the companion on Guard
+  and a hero on auto-fight each get to a mob at the far side of it, and
+  the companion does not run out to a bunch meanwhile.
 - **No script depends on another.** Every script starts from a clean
   slate: no camp, nothing left on the test root, no save, a fresh
   profile and story, Leo with Nela on a 3-night story run. The scripts
@@ -179,6 +217,14 @@ them in `test-plan.md` files, archived in `docs/history/features/`.)
   (`SMOKE_FRAME_DELAY`) rarely catches it, because it does not make one
   long frame. To check a fix, run
   `godot --headless --path game res://tests/automated/smoke_run.tscn -- --scenario <name> --frame-stall 150`.
+- **A short state can pass unseen.** Smoke runs at 4x speed, so one long
+  frame covers about 0.53 game seconds: a state shorter than that (the
+  signature move's 0.45 s) can begin and end between two looks of
+  `_wait_until`. Check what it leaves behind, or, for a key press, call
+  `Input.flush_buffered_events()` after it and look at once. To make every
+  frame long, run
+  `godot --headless --frame-delay 200 --path game res://tests/automated/smoke_run.tscn -- --scenario <name>`
+  (it is the engine's option, so after `--` it does nothing).
 - `tools/check.sh` gives every run its own `user://`, so parallel runs
   (one per worktree) never share save or profile files.
 

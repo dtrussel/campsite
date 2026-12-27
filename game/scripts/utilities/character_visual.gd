@@ -15,6 +15,7 @@ extends Node3D
 ##   visual.action_contact_in()       # seconds to the action's contact frame
 ##   visual.set_look_focus(node)      # head and chest turn toward it (null: ahead)
 ##   visual.hit_stop(squash)          # freeze for a blink as a hit lands
+##   visual.spin(turns, seconds)      # whirl round on the spot
 ##
 ## It composes the parts a character may have, each in its own script:
 ## the head look-at (CharacterLook, with `head_look`), spring chains
@@ -147,6 +148,10 @@ var steps_puffed: int = 0
 var _action_state: StringName = &""
 var _action_layer: String = ""
 var _look_focus: Node3D = null
+## The spin (`spin`): seconds left, of how many, and its turns.
+var _spin_left: float = 0.0
+var _spin_seconds: float = 0.0
+var _spin_turns: int = 0
 
 
 ## Dresses the outfit mesh in `color` now (hero select's preview).
@@ -313,6 +318,7 @@ func play_final(state: StringName) -> float:
 	_action_until_msec = Time.get_ticks_msec() + int(anim.length * 1000.0)
 	_contact_remaining = -1.0
 	_locked = true
+	_stop_spin()
 	return anim.length
 
 
@@ -445,11 +451,43 @@ func face_instantly(direction: Vector3) -> void:
 		_last_yaw = rotation.y
 
 
+## Whirls the model round `turns` whole turns in `seconds`, on top of the
+## clip and the facing, which it ends on.
+func spin(turns: int, seconds: float) -> void:
+	_stop_spin()
+	if model == null or turns <= 0 or seconds <= 0.0:
+		return
+	_spin_turns = turns
+	_spin_seconds = seconds
+	_spin_left = seconds
+
+
+func is_spinning() -> bool:
+	return _spin_left > 0.0
+
+
+func _tick_spin(delta: float) -> void:
+	if not is_spinning():
+		return
+	_spin_left = maxf(0.0, _spin_left - delta)
+	# Fast off the mark, easing out as it comes round.
+	model.rotation.y = TAU * _spin_turns * ease(1.0 - _spin_left / _spin_seconds, 0.6)
+	if _spin_left <= 0.0:
+		_stop_spin()
+
+
+func _stop_spin() -> void:
+	_spin_left = 0.0
+	if model != null:
+		model.rotation.y = 0.0
+
+
 func _process(delta: float) -> void:
 	if _contact_remaining > 0.0:
 		_contact_remaining -= delta
 	if _hit_stop != null and _hit_stop.tick(delta):
 		return
+	_tick_spin(delta)
 	_tick_fidgets(delta)
 	if _face != null:
 		_face.tick(delta, playing_action(), _locked)
@@ -630,7 +668,7 @@ func look_turn_degrees() -> float:
 
 
 func _look_blocked() -> bool:
-	if _locked:
+	if _locked or is_spinning():
 		return true
 	return is_in_action() and CharacterLook.blocked_by(_action_state, _action_layer)
 

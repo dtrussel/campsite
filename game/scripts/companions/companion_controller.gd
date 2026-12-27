@@ -5,8 +5,9 @@ extends Hero
 ##
 ## Task-driven AI used by family / pet companions. Always present in
 ## the world; the player assigns tasks via hotkeys (see HUD hint).
-## Mobs can hurt companions (health lives in Hero); a downed companion
-## stays down until the next dawn, then gets back up at full health.
+## Mobs can hurt companions (health lives in Hero). When the player's hero
+## is down, the companion leaves its task to help them up (Rescue), then
+## goes back to it.
 ##
 ## The companion is a hero too (Nela, or Leo when the
 ## player plays Nela). Body, stats, speed, reach and fighting style come
@@ -22,8 +23,16 @@ enum Task { IDLE, FOLLOW_PLAYER, GUARD_BASE, GATHER_NEAREST, REPAIR }
 
 @export var definition: CompanionDefinition
 @export var follow_distance: float = 2.5
+## On Guard: how close to the campfire the companion waits, and how close
+## to it a mob must come for them to go for it (m).
 @export var guard_radius: float = 3.5
 @export var detection_radius: float = 6.0
+## The companion uses their signature move once it would hit this many mobs.
+@export var signature_move_mobs: int = 2
+## On Guard the companion runs out to that many mobs standing together,
+## if they are within this distance (m) of the campfire and no mob is at it
+## (within guard_radius).
+@export var signature_move_sortie: float = 10.0
 
 var current_task: int = Task.IDLE
 
@@ -45,12 +54,33 @@ const NAV_RETARGET_DISTANCE: float = 0.5
 const STUCK_PROGRESS_RATIO: float = 0.25
 const STUCK_REPATH_SECONDS: float = 1.0
 const STUCK_SNAP_SECONDS: float = 3.0
+## Getting no closer to a downed hero for this long, the companion climbs
+## over whatever is between them.
+const RESCUE_STALL_SECONDS: float = 2.5
+## This much nearer (m) counts as getting closer to them.
+const RESCUE_PROGRESS: float = 0.25
+## A climb goes at least this far (a fence, with room on both sides).
+const CLIMB_DISTANCE: float = 1.5
+## How much further on (m) each next landing spot is that a climb tries.
+const CLIMB_STEP: float = 0.5
+## With no open ground on the way, a climb ends this far (m) from its goal.
+const CLIMB_GOAL_GAP: float = 0.6
+## How often the companion looks for mobs to use the signature move on (s).
+const BUNCH_SCAN_SECONDS: float = 0.1
 
 var _agent: NavigationAgent3D = null
 var _nav_goal: Vector3 = Vector3.INF
 var _stuck_seconds: float = 0.0
 var _detour_point: Vector3 = Vector3.ZERO
 var _detour_remaining: float = 0.0
+## On the way to a downed hero: the closest it has been to them (m), and
+## how long it has got no closer (s). Fenced off from them, it climbs over.
+var _rescue_closest: float = INF
+var _rescue_stalled: float = 0.0
+var _bunch_scan_in: float = 0.0
+## The bunch to run out to on Guard, as last looked for: one of its mobs
+## (perhaps freed since), or null.
+var _sortie: Mob = null
 ## How often the watchdog had to hop the companion free (for tests).
 var unstuck_count: int = 0
 
@@ -91,7 +121,6 @@ func _ready() -> void:
 		move_speed = hero.companion_move_speed
 	_read_attack_tuning()
 	_setup_progress()
-	TimeManager.dawn_started.connect(_on_dawn_started)
 	_attach_health_bar(2.2, 1.1)
 
 
@@ -109,13 +138,6 @@ func _on_down_changed(down: bool) -> void:
 		_chosen_repair = null
 		PlaytestLog.write("companion_knocked_out day=%d" % TimeManager.day_number)
 	_update_task_label()
-
-
-## A downed companion gets back up at dawn, at full health.
-func _on_dawn_started(_day_number: int) -> void:
-	if is_down():
-		revive(max_hp)
-		Fx.burst(&"heal", global_position)
 
 
 ## The task the companion is on now (a Task).
@@ -178,7 +200,16 @@ func _role_step(delta: float) -> void:
 		return
 	if _player == null or _base_core == null:
 		_refresh_world_refs()
+	_bunch_scan_in -= delta
+	if _bunch_scan_in <= 0.0:
+		_bunch_scan_in = BUNCH_SCAN_SECONDS
+		_look_for_bunch()
 
+	var fallen: Hero = Rescue.target_of(self)
+	if fallen != null:
+		_tick_rescue(fallen, delta)
+		return
+	_rescue_closest = INF
 	match current_task:
 		Task.IDLE:
 			_tick_idle()
@@ -190,6 +221,64 @@ func _role_step(delta: float) -> void:
 			_tick_gather_nearest()
 		Task.REPAIR:
 			_tick_repair(delta)
+
+
+## Uses the companion's own signature move where it hits the most mobs,
+## when that is enough of them: on any task, and while going to the
+## player's hero and helping them up (it does not stop the rescue). When
+## no aim is good enough, picks the bunch to run out to on Guard: none
+## while a mob is at the campfire.
+func _look_for_bunch() -> void:
+	_sortie = null
+	if not can_use_signature_move():
+		return
+	var aim: Mob = _signature_move.best_aim(signature_move_mobs)
+	if aim != null:
+		use_signature_move(aim.global_position)
+	elif _base_core != null and nearest_mob(guard_radius, _base_core.global_position) == null:
+		_sortie = _signature_move.bunch_near(_base_core.global_position, signature_move_sortie, signature_move_mobs)
+
+
+## The player's hero is down: drop everything, run over and help them up.
+## The task itself is kept, and goes on once they are up.
+func _tick_rescue(fallen: Hero, delta: float) -> void:
+	cancel_gather()
+	_chosen_repair = null
+	if Rescue.helping(self) != null:
+		_stop()
+		_help_up(fallen, delta)
+		return
+	_walk_to(fallen.global_position)
+	var away: float = _flat_distance(fallen.global_position)
+	if away < _rescue_closest - RESCUE_PROGRESS:
+		_rescue_closest = away
+		_rescue_stalled = 0.0
+		return
+	_rescue_stalled += delta
+	if _rescue_stalled >= RESCUE_STALL_SECONDS:
+		_climb_toward(fallen.global_position)
+		_rescue_closest = INF
+		_rescue_stalled = 0.0
+
+
+## Hops over what is in the way (a closed ring of fences has no path
+## through it): to the first open ground at least CLIMB_DISTANCE nearer
+## to `goal`, or right beside it.
+func _climb_toward(goal: Vector3) -> void:
+	var from: Vector3 = global_position
+	var away: float = _flat_distance(goal)
+	var landing: Vector3 = Vector3(goal.x, from.y, goal.z) - _flat_direction(goal) * CLIMB_GOAL_GAP
+	var step: float = CLIMB_DISTANCE
+	while step < away:
+		var spot: Vector3 = NavSteer.closest_point(_agent, from + _flat_direction(goal) * step)
+		if Ground.distance(goal, spot) <= away - CLIMB_DISTANCE:
+			landing = spot
+			break
+		step += CLIMB_STEP
+	global_position = landing
+	Fx.burst(&"step_dust", global_position)
+	_nav_goal = Vector3.INF
+	unstuck_count += 1
 
 
 func _tick_idle() -> void:
@@ -207,21 +296,28 @@ func _tick_guard_base() -> void:
 	if _base_core == null:
 		_stop()
 		return
-	# First priority: kill nearby mobs.
+	if is_using_signature_move():
+		_stop()
+		return
+	# First priority: a bunch of mobs near the camp, for the signature move
+	# (_look_for_bunch uses it once they are in its area).
+	if is_instance_valid(_sortie):
+		_walk_to(_sortie.global_position)
+		return
+	# Second: kill nearby mobs.
 	var mob: Node3D = nearest_mob(get_attack_range())
 	if mob != null:
 		_stop()
 		if is_attack_ready():
 			attack(mob)
 		return
-	# Second: move into guard radius if outside.
-	if _flat_distance(_base_core.global_position) > guard_radius:
+	# Third: go for the mob nearest the campfire. The leash is measured
+	# from the fire to the mob, so they can walk round a fence to it.
+	var threat: Node3D = nearest_mob(detection_radius, _base_core.global_position)
+	if threat != null:
+		_walk_to(threat.global_position)
+	elif _flat_distance(_base_core.global_position) > guard_radius:
 		_walk_to(_base_core.global_position)
-		return
-	# Approach the nearest detected mob if any.
-	var detected: Node3D = nearest_mob(detection_radius)
-	if detected != null:
-		_walk_to(detected.global_position)
 	else:
 		_stop()
 

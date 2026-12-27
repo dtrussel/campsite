@@ -22,3 +22,4 @@ The checks the archived features (000&ndash;048, in `docs/history/features/`) co
 8. `issues/08-endless-run-length.md`: how long an endless run (042) lasts, and whether its rising pressure feels fair.
 9. `issues/09-scrapbook-and-day-chest.md`: the scrapbook (041) with a kid, and a look at the day chest in the running game.
 10. `issues/10-hero-animation-feel.md`: whether the heroes' new motion (hero-animation) feels better, and the user's sign-off.
+11. `issues/11-fun-nights-before-and-after.md`: whether the nights are more fun after fun-nights, against the build before it.

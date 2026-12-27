@@ -56,7 +56,7 @@ func _run_endless_scenario() -> void:
 	# Watch what the spawner sends: the Moon-Eater would come first.
 	var spawned: Array = []
 	spawner.mob_spawned.connect(func(_mob: Node3D, definition: MobDefinition) -> void: spawned.append(definition))
-	await _wait(spawner.initial_delay_seconds + 1.0)
+	await _wait_until(func() -> bool: return not spawned.is_empty(), spawner.first_push_seconds + 3.0)
 	_check(TimeManager.day_number == 8 and not spawned.is_empty() and not spawned.any(func(d: MobDefinition) -> bool: return d.is_boss),
 		"night 8 comes, and no Moon-Eater rises (%d mobs so far)" % spawned.size())
 	TimeManager.skip_phase()  # dawn 8
@@ -95,9 +95,9 @@ func _run_endless_scenario() -> void:
 	var story_hp: Array[int] = await _summoned_hp(story_spawner, [7, 9])
 	var story_10: Array[MobDefinition] = story_spawner.build_wave(10)
 	_check(story_hp[1] == story_hp[0] and story_hp[0] == story_spawner.mob_definition.max_hp
-		and story_10.count(story_spawner.heavy_definition) == 9 and story_10.count(story_spawner.sneak_definition) == 8
-		and story_10.count(story_spawner.mob_definition) == 25,
-		"a story run's mobs keep their HP and its night 10 keeps 25 imps, 9 beasts, 8 gremlins")
+		and story_10.count(story_spawner.heavy_definition) == 12 and story_10.count(story_spawner.sneak_definition) == 8
+		and story_10.count(story_spawner.mob_definition) == 42,
+		"a story run's mobs keep their HP and its night 10 keeps 42 imps, 12 beasts, 8 gremlins")
 	StoryLibrary.forget_progress()
 
 

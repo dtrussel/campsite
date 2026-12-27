@@ -1,3 +1,4 @@
+class_name PointerCommands
 extends Node
 
 ## PointerCommands
@@ -8,6 +9,7 @@ extends Node
 ##   Right/left click node -> walk over and gather
 ##   Right/left click fire -> walk over and open crafting
 ##   Right/left click a damaged building -> walk over and repair it
+##   Right/left click a downed companion -> walk over and help them up
 ##   Right/left click a Crafting Table -> walk over and open crafting
 ## Also drives the hover feedback: a pulsing rim on the unit under the
 ## cursor, a context cursor (move / attack / gather / use), and the
@@ -17,8 +19,9 @@ extends Node
 const RIM_SHADER: Shader = preload("res://shaders/hover_rim.gdshader")
 const PICK_MASK: int = 1 | 2 | 4 | 8
 const MOB_PICK_RADIUS: float = 1.0
+const RESCUE_PICK_RADIUS: float = 1.0
 
-enum Hover { NONE, GROUND, MOB, RESOURCE, CAMPFIRE, REPAIR }
+enum Hover { NONE, GROUND, MOB, RESOURCE, CAMPFIRE, REPAIR, RESCUE }
 
 var _player: Node3D = null
 var _hover_kind: int = Hover.NONE
@@ -31,7 +34,7 @@ var _cursors: Dictionary = {}  # Hover -> Texture2D
 
 
 func _ready() -> void:
-	for kind in [Hover.MOB, Hover.RESOURCE, Hover.CAMPFIRE, Hover.REPAIR]:
+	for kind in [Hover.MOB, Hover.RESOURCE, Hover.CAMPFIRE, Hover.REPAIR, Hover.RESCUE]:
 		var material: ShaderMaterial = ShaderMaterial.new()
 		material.shader = RIM_SHADER
 		material.set_shader_parameter("rim_color", _hover_color(kind))
@@ -47,12 +50,12 @@ func _process(_delta: float) -> void:
 		if _player != null and _range_ring == null:
 			_range_ring = _make_range_ring()
 		return
-	if get_tree().paused or not GameManager.is_playing() or BuildManager.is_in_build_mode():
+	if get_tree().paused or not GameManager.is_playing() or BuildManager.is_in_build_mode() or Party.is_player_down():
 		_set_hover(Hover.NONE, null)
 		_apply_cursor(Hover.GROUND)
 		_update_range_ring()
 		return
-	_pick_under_mouse()
+	_pick_at(get_viewport().get_mouse_position())
 	_update_range_ring()
 
 
@@ -62,11 +65,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if button.button_index != MOUSE_BUTTON_RIGHT and button.button_index != MOUSE_BUTTON_LEFT:
 		return
-	if _player == null or get_tree().paused or not GameManager.is_playing():
+	if _player == null or get_tree().paused or not GameManager.is_playing() or Party.is_player_down():
 		return
 	if BuildManager.is_in_build_mode():
 		return  # BuildManager handles place / cancel
-	_pick_under_mouse()
+	_pick_at(button.position)
 	var is_right: bool = button.button_index == MOUSE_BUTTON_RIGHT
 	match _hover_kind:
 		Hover.MOB:
@@ -81,6 +84,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			else:
 				_player.command_repair(_hover_target)
 			_spawn_marker(_hover_target.global_position, Color(0.45, 1.0, 0.5))
+		Hover.RESCUE:
+			_player.command_rescue(_hover_target)
+			_spawn_marker(_hover_target.global_position, _hover_color(Hover.RESCUE))
 		Hover.CAMPFIRE:
 			_player.command_campfire(_hover_target)
 			_spawn_marker(_hover_target.global_position, Color(0.3, 0.95, 0.9))
@@ -96,12 +102,12 @@ func _unhandled_input(event: InputEvent) -> void:
 
 # --- Picking -----------------------------------------------------------------
 
-func _pick_under_mouse() -> void:
+## What is under the screen point `mouse` (the cursor, or a click).
+func _pick_at(mouse: Vector2) -> void:
 	var camera: Camera3D = get_viewport().get_camera_3d()
 	if camera == null:
 		_set_hover(Hover.NONE, null)
 		return
-	var mouse: Vector2 = get_viewport().get_mouse_position()
 	var origin: Vector3 = camera.project_ray_origin(mouse)
 	var direction: Vector3 = camera.project_ray_normal(mouse)
 	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
@@ -109,10 +115,8 @@ func _pick_under_mouse() -> void:
 	)
 	var space: PhysicsDirectSpaceState3D = camera.get_world_3d().direct_space_state
 	var hit: Dictionary = space.intersect_ray(query)
-	# Ground point under the cursor (plane y=0) for proximity picking.
-	var ground: Vector3 = origin
-	if absf(direction.y) > 0.001:
-		ground = origin + direction * (-origin.y / direction.y)
+	# The ground under the cursor, for proximity picking.
+	var ground: Vector3 = _ground_at(camera, mouse)
 	_hover_point = ground
 
 	var collider: Node = hit.get("collider") as Node
@@ -120,6 +124,13 @@ func _pick_under_mouse() -> void:
 		if collider.is_in_group("mobs"):
 			_set_hover(Hover.MOB, collider as Node3D)
 			return
+	# A downed companion, lying where the cursor meets the ground (heroes
+	# are on no layer the ray hits).
+	var fallen: Hero = Rescue.target_of(_player as Hero)
+	if fallen != null and Ground.distance(fallen.global_position, ground) < RESCUE_PICK_RADIUS:
+		_set_hover(Hover.RESCUE, fallen)
+		return
+	if collider != null:
 		if collider is ResourceNode and (collider as ResourceNode).is_gatherable:
 			_set_hover(Hover.RESOURCE, collider as Node3D)
 			return
@@ -139,10 +150,25 @@ func _pick_under_mouse() -> void:
 		_set_hover(Hover.MOB, mob)
 		return
 	var base: Node3D = get_tree().get_first_node_in_group("base_core") as Node3D
-	if base != null and _flat(base.global_position, ground) < 1.1:
+	if base != null and Ground.distance(base.global_position, ground) < 1.1:
 		_set_hover(Hover.CAMPFIRE, base)
 		return
 	_set_hover(Hover.GROUND, null)
+
+
+## The spot on the ground (y = 0) under the mouse.
+static func ground_under_mouse(viewport: Viewport) -> Vector3:
+	var camera: Camera3D = viewport.get_camera_3d()
+	return _ground_at(camera, viewport.get_mouse_position()) if camera != null else Vector3.ZERO
+
+
+## The spot on the ground at `mouse` on the screen.
+static func _ground_at(camera: Camera3D, mouse: Vector2) -> Vector3:
+	var origin: Vector3 = camera.project_ray_origin(mouse)
+	var direction: Vector3 = camera.project_ray_normal(mouse)
+	if absf(direction.y) <= 0.001:
+		return origin
+	return origin + direction * (-origin.y / direction.y)
 
 
 func _nearest_in_group(group: StringName, point: Vector3, radius: float) -> Node3D:
@@ -152,15 +178,11 @@ func _nearest_in_group(group: StringName, point: Vector3, radius: float) -> Node
 		var n3d: Node3D = node as Node3D
 		if n3d == null:
 			continue
-		var d: float = _flat(n3d.global_position, point)
+		var d: float = Ground.distance(n3d.global_position, point)
 		if d < best_d:
 			best_d = d
 			best = n3d
 	return best
-
-
-func _flat(a: Vector3, b: Vector3) -> float:
-	return Vector2(a.x - b.x, a.z - b.z).length()
 
 
 # --- Hover feedback --------------------------------------------------------
@@ -219,6 +241,8 @@ func _hover_color(kind: int) -> Color:
 			return Color(0.25, 0.95, 0.9)
 		Hover.REPAIR:
 			return Color(0.45, 1.0, 0.5)
+		Hover.RESCUE:
+			return Color(1.0, 0.65, 0.8)
 	return Color.WHITE
 
 
@@ -307,6 +331,7 @@ func _build_cursors() -> void:
 		Hover.RESOURCE: Color(1.0, 0.9, 0.4),
 		Hover.CAMPFIRE: Color(0.3, 0.95, 0.9),
 		Hover.REPAIR: Color(0.5, 1.0, 0.55),
+		Hover.RESCUE: Color(1.0, 0.7, 0.85),
 	}
 	var arrow: PackedVector2Array = PackedVector2Array([
 		Vector2(2, 2), Vector2(2, 24), Vector2(8, 18), Vector2(12, 28),

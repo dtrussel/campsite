@@ -3,7 +3,8 @@ extends CanvasLayer
 ## EndScreen
 ##
 ## Shown when GameManager ends the run: victory after the final dawn,
-## or defeat when the campfire goes out or the boy is knocked out.
+## or defeat when the campfire goes out or the played hero is down
+## with no rescue left to come.
 ## Summarises the run and points testers at the playtest log.
 ## A win opens the chapter's ending storybook first and
 ## shows the stats after; a defeat says why, as a voiced story line.

@@ -227,7 +227,7 @@ cold overlay.
 - **Type.** Cinzel for titles, Nunito Sans for body. Text is cream with a dark
   brown (`#28180e`) outline, never pure black or grey-white.
 - **Footprint.** The HUD stays in the corners and edges, out of the play band.
-  The top centre is one slim strip (moons, day dial, campfire), and banners
+  The top centre is one slim strip (moons, day dial, campfire; the lantern dial on its left and the omen's icon on its right), and banners
   appear on a ribbon just below it.
 - **Artwork.** `art/ui/hud_kit.py` generates the 9-slice pieces into
   `game/assets/ui/hud/`; `UiKit` and `HudWidgets` use them.

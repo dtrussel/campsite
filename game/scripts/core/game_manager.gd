@@ -163,7 +163,7 @@ func go_to_title() -> void:
 func on_game_scene_ready() -> void:
 	run_state = RunState.PLAYING
 	_hook_base_core()
-	_hook_player()
+	_hook_rescue()
 	if RunSession.restore_pending():
 		PlaytestLog.write("run_continued nights_to_win=%d day=%d" % [RunSession.config.nights_to_win, TimeManager.day_number])
 	else:
@@ -368,11 +368,10 @@ func _on_camp_damaged(hp: int, fire: BaseCore) -> void:
 		set_stat(&"fire_low_pct", pct)
 
 
-func _hook_player() -> void:
-	for node in get_tree().get_nodes_in_group("player"):
-		var player_hero: Hero = node as Hero
-		if player_hero != null and not player_hero.down_changed.is_connected(_on_player_down_changed):
-			player_hero.down_changed.connect(_on_player_down_changed)
+func _hook_rescue() -> void:
+	var rescue: Rescue = Rescue.find(get_tree())
+	if rescue != null and not rescue.lost.is_connected(_on_rescue_lost):
+		rescue.lost.connect(_on_rescue_lost)
 
 
 func _on_camp_destroyed() -> void:
@@ -383,8 +382,6 @@ func _on_camp_destroyed() -> void:
 	_end_run(false, "The campfire went out.", &"loss_fire")
 
 
-## The player's hero being down ends the run.
-func _on_player_down_changed(is_down: bool) -> void:
-	if not is_down:
-		return
-	_end_run(false, "You were knocked out.", &"loss_hero")
+## The player's hero is down and no rescue can come: the run is lost.
+func _on_rescue_lost(reason: String) -> void:
+	_end_run(false, reason, &"loss_hero")

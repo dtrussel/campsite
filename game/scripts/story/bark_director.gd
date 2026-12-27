@@ -9,7 +9,7 @@ extends Node
 ## recordings arrive. Cooldowns keep it from chattering: one shared gap
 ## between barks, one per trigger, and once-a-night or once-a-run
 ## triggers. Urgent
-## barks (hurt, knocked out, danger) skip the shared gap.
+## barks (hurt, down, danger) skip the shared gap.
 ## Added to the gameplay scene by Main.
 
 const GLOBAL_COOLDOWN: float = 6.0
@@ -72,7 +72,7 @@ func bark(trigger: StringName, subject: Node = null) -> bool:
 		return false
 	if not urgent and (clock - _last_any < GLOBAL_COOLDOWN or _story_open()):
 		return false
-	var speakers: Array = _speakers(String(tuning.get("role", "")), subject, trigger)
+	var speakers: Array = _speakers(String(tuning.get("role", "")), subject)
 	if speakers.is_empty():
 		return false
 	_last_trigger[trigger] = clock
@@ -85,7 +85,7 @@ func bark(trigger: StringName, subject: Node = null) -> bool:
 ## Whether a mob is close behind the played hero, or close and off-screen.
 func danger_behind() -> bool:
 	var player: Node3D = _player()
-	if player == null or not player.has_method("get_facing"):
+	if player == null or not _is_up(player) or not player.has_method("get_facing"):
 		return false
 	var camera: Camera3D = get_viewport().get_camera_3d() if get_viewport() != null else null
 	var facing: Vector3 = player.call("get_facing")
@@ -115,31 +115,32 @@ static func speaker_id(node: Node) -> StringName:
 	return &""
 
 
-func _speakers(role: String, subject: Node, trigger: StringName) -> Array:
-	var player: Node3D = _player()
-	var companion: Node3D = _companion()
-	var awake: bool = companion != null and not (companion is Hero and (companion as Hero).is_down())
+func _speakers(role: String, subject: Node) -> Array:
+	var candidates: Array[Node3D] = []
 	match role:
 		"hero":
-			return [player] if player != null else []
+			candidates = [_player()]
 		"companion":
-			# Back on their feet is the one line a knocked-out companion says.
-			return [companion] if companion != null and (awake or trigger == &"companion_up") else []
+			candidates = [_companion()]
 		"subject":
-			var node: Node3D = subject as Node3D
-			return [node] if node != null and speaker_id(node) != &"" else []
+			candidates = [subject as Node3D]
 		"call_response":
-			var out: Array = []
-			if player != null:
-				out.append(player)
-			if awake:
-				out.append(companion)
-			return out
-	return []
+			candidates = [_player(), _companion()]
+	# A downed hero says nothing until back up.
+	return candidates.filter(func(node: Node3D) -> bool: return speaker_id(node) != &"" and _is_up(node))
 
 
+func _is_up(node: Node) -> bool:
+	return not (node is Hero and (node as Hero).is_down())
+
+
+## Each speaker's line in turn. A reply is dropped once another bark has
+## spoken: it must not replace an urgent "Behind you!".
 func _speak_all(trigger: StringName, speakers: Array) -> void:
+	var spoken_at: float = _last_any
 	for i in speakers.size():
+		if _last_any != spoken_at:
+			return
 		var node: Node3D = speakers[i] as Node3D
 		if not is_instance_valid(node) or not node.is_inside_tree():
 			return
@@ -192,10 +193,10 @@ func _on_run_started() -> void:
 			continue
 		if node.has_signal("health_changed") and not node.health_changed.is_connected(_on_health_changed):
 			node.health_changed.connect(_on_health_changed.bind(node))
-	var companion: Node = _companion()
-	var companion_hero: Hero = companion as Hero
-	if companion_hero != null and not companion_hero.down_changed.is_connected(_on_companion_down_changed):
-		companion_hero.down_changed.connect(_on_companion_down_changed)
+	for hero in Party.heroes():
+		var on_down: Callable = _on_down_changed.bind(hero)
+		if not hero.down_changed.is_connected(on_down):
+			hero.down_changed.connect(on_down)
 	var lantern: MoonLantern = MoonLantern.find(get_tree())
 	if lantern != null:
 		_lantern_stage = lantern.stage
@@ -265,8 +266,12 @@ func _on_level_up(character: Node, _level: int) -> void:
 		bark(&"level_up", character)
 
 
-func _on_companion_down_changed(is_down: bool) -> void:
-	bark(&"companion_down" if is_down else &"companion_up")
+## Whichever hero it is, the other one calls out, and back up they say so.
+func _on_down_changed(is_down: bool, hero: Hero) -> void:
+	if is_down:
+		bark(&"companion_down", Party.other(hero))
+	else:
+		bark(&"companion_up", hero)
 
 
 func _on_lantern_stage(stage: int, _max_stage: int) -> void:

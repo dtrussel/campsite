@@ -16,6 +16,10 @@ extends "res://tests/automated/smoke_scenario.gd"
 ##                       a slow runner makes it: timers step before
 ##                       tweens, so a fixed _wait() racing a tween loses.
 ##
+##   --shard <i>/<n>     play only every n-th script, starting at the i-th
+##                       (1/2 and 2/2 together play each one once), so
+##                       tools/check.sh can play the halves side by side.
+##
 ## Exits 0 on success, 1 on any failed check (or on timeout).
 
 const SCENARIO_DIR: String = "res://tests/automated/scenarios"
@@ -23,6 +27,8 @@ const TIMEOUT_SECONDS: float = 300.0
 const STALL_EVERY_FRAMES: int = 4
 
 var _stall_ms: int = 0
+var _shard: int = 1
+var _shards: int = 1
 
 
 func _ready() -> void:
@@ -34,6 +40,13 @@ func _ready() -> void:
 			_stall_ms = int(args[i + 1])
 		elif args[i] == "--scenario":
 			only = args[i + 1]
+		elif args[i] == "--shard":
+			_shard = int(args[i + 1].get_slice("/", 0))
+			_shards = int(args[i + 1].get_slice("/", 1))
+			if _shards < 1 or _shard < 1 or _shard > _shards:
+				_fail("--shard %s is not i/n" % args[i + 1])
+				_finish()
+				return
 	get_tree().create_timer(TIMEOUT_SECONDS, true, false, true).timeout.connect(func() -> void:
 		_fail("timed out after %ds" % TIMEOUT_SECONDS)
 		_finish()
@@ -67,14 +80,19 @@ func _process(_delta: float) -> void:
 		OS.delay_msec(_stall_ms)
 
 
-## The scenario scripts, sorted by file name; only `only`.gd if given.
+## The scenario scripts, sorted by file name; only `only`.gd if
+## given, and only this shard's.
 func _scenario_paths(only: String) -> PackedStringArray:
 	var paths: PackedStringArray = PackedStringArray()
 	for file in DirAccess.get_files_at(SCENARIO_DIR):
 		if file.get_extension() == "gd" and (only == "" or file.get_basename() == only):
 			paths.append(SCENARIO_DIR.path_join(file))
 	paths.sort()
-	return paths
+	var mine: PackedStringArray = PackedStringArray()
+	for i in paths.size():
+		if i % _shards == _shard - 1:
+			mine.append(paths[i])
+	return mine
 
 
 ## A clean slate for the next scenario script: no camp, nothing left on
@@ -85,6 +103,9 @@ func _reset() -> void:
 	for child in get_children():
 		child.queue_free()
 	await get_tree().process_frame
+	# A won run's storybook is on the root, and would take the keys.
+	for book in get_tree().get_nodes_in_group("story_book"):
+		book.queue_free()
 	SaveManager.delete_save()
 	Profile.set_path(TEST_PROFILE_PATH)
 	Profile.delete()
@@ -95,7 +116,7 @@ func _reset() -> void:
 func _finish() -> void:
 	Engine.time_scale = 1.0
 	if _failures == 0:
-		print("smoke: PASSED (%d frames)" % Engine.get_process_frames())
+		print("smoke: PASSED (%d frames, %d s)" % [Engine.get_process_frames(), Time.get_ticks_msec() / 1000])
 		get_tree().quit(0)
 	else:
 		printerr("smoke: FAILED (%d)" % _failures)

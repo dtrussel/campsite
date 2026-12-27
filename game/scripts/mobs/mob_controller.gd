@@ -37,8 +37,12 @@ const PICKUP_SCENE: PackedScene = preload("res://scenes/world/ItemPickup.tscn")
 
 var current_hp: int = 0
 ## Set by the spawner before the mob enters the tree: endless nights
-## past the story make mobs tougher (1 = the definition's HP).
+## past the story make mobs tougher, and an omen can make imps weaker
+## (1 = the definition's HP).
 var hp_multiplier: float = 1.0
+## Set by the spawner: whether it may drop its loot (Swarm Night's extra
+## imps have none).
+var carries_loot: bool = true
 var state: int = State.MOVING_TO_TARGET
 
 var _base: Node3D = null
@@ -109,13 +113,19 @@ func take_damage(amount: int, source: Node = null) -> void:
 		_visual.play_action(&"hit", 1.5)
 	var source_3d: Node3D = source as Node3D
 	if source_3d != null:
-		var away: Vector3 = global_position - source_3d.global_position
-		away.y = 0.0
-		if away.length() > 0.01:
-			var push: float = definition.knockback_scale if definition != null else 1.0
-			_knockback = away.normalized() * KNOCKBACK_DISTANCE * KNOCKBACK_DECAY * push
+		knock_back(source_3d.global_position)
 	if current_hp == 0:
 		_die()
+
+
+## Shoves the mob away from `from`, `strength` times as hard as a normal
+## hit, by its own knockback scale.
+func knock_back(from: Vector3, strength: float = 1.0) -> void:
+	var away: Vector3 = global_position - from
+	away.y = 0.0
+	if away.length() > 0.01:
+		var push: float = definition.knockback_scale if definition != null else 1.0
+		_knockback = away.normalized() * KNOCKBACK_DISTANCE * KNOCKBACK_DECAY * push * strength
 
 
 func _die() -> void:
@@ -178,7 +188,7 @@ func _tick_thief(delta: float) -> void:
 				_visual.set_move_clip(&"flee")
 			return
 	var to_target: Vector3 = _flat_to(target)
-	var speed: float = definition.move_speed * _torch_slow_factor()
+	var speed: float = definition.move_speed * _slow_factor()
 	velocity = to_target.normalized() * speed + _knockback
 	velocity.y = 0.0
 	move_and_slide()
@@ -269,12 +279,17 @@ func is_stunned() -> bool:
 	return _stun_remaining > 0.0
 
 
+## Walks at `factor` of its speed for `seconds` (Nela's Star Shot).
+func slow(factor: float, seconds: float) -> void:
+	Slow.put_on(self, factor, seconds)
+
+
 ## Loot for young players: a chance per kill, with pity so a dry spell
 ## never lasts long (GameManager.roll_loot).
 func _maybe_drop_loot() -> void:
 	if definition == null or definition.drop_item == &"":
 		return
-	if not GameManager.roll_loot(definition):
+	if not carries_loot or not GameManager.roll_loot(definition):
 		return
 	var pickup: Node3D = PICKUP_SCENE.instantiate() as Node3D
 	pickup.set("item_id", definition.drop_item)
@@ -353,7 +368,7 @@ func _physics_process(delta: float) -> void:
 		move_and_slide()
 		_try_attack(direct_target)
 	else:
-		var speed: float = definition.move_speed * _torch_slow_factor()
+		var speed: float = definition.move_speed * _slow_factor()
 		velocity = (to_dest / distance) * speed if distance > 0.05 else Vector3.ZERO
 		velocity += _knockback
 		velocity.y = 0.0
@@ -418,6 +433,8 @@ func _land_attack(target_or_freed: Variant) -> void:
 	var damage: int = definition.attack_damage
 	if target is Building:
 		damage = int(round(damage * definition.building_damage_multiplier))
+	elif target is BaseCore:
+		damage = int(round(damage * definition.campfire_damage_multiplier))
 	target.take_damage(damage, self)
 	# A beast that flattens a building beats its chest.
 	if delayed and target is Building and (target as Building).current_hp <= 0 and _visual != null:
@@ -459,6 +476,11 @@ func _is_valid_character(node: Node3D) -> bool:
 		return false
 	# A downed hero is left alone.
 	return not (node is Hero and (node as Hero).is_down())
+
+
+## The strongest slow on the mob now: slows do not add up.
+func _slow_factor() -> float:
+	return minf(_torch_slow_factor(), Slow.factor_on(self))
 
 
 ## The strongest slow from lit torches and the Moon Lantern's ring.

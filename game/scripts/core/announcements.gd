@@ -13,13 +13,23 @@ var _display: Object = null
 
 func _ready() -> void:
 	TimeManager.day_started.connect(func(day_number: int) -> void:
-		_banner("Day %d" % day_number, COLOR_DAY))
+		_banner("Day %d" % day_number, COLOR_DAY)
+		var omen: OmenDefinition = RunSession.omen_tonight()
+		if omen != null:
+			_morning.append(Banner.new("Tonight: %s!" % omen.display_name, COLOR_NIGHT, omen.tip, &"", omen.icon_texture())))
 	TimeManager.sunset_warning.connect(func(_seconds: float) -> void:
 		_banner("Back to the fire!", COLOR_SUNSET))
 	TimeManager.night_started.connect(func(day_number: int) -> void:
+		_morning.clear()
 		_banner("Night %d!" % day_number, COLOR_NIGHT))
 	TimeManager.dawn_started.connect(func(_day_number: int) -> void:
 		_banner("Good morning!", COLOR_DAWN))
+	# Nothing comes after dawn or the end of the run.
+	TimeManager.dawn_started.connect(func(_day_number: int) -> void:
+		_to_display(&"hide_push_warning", []))
+	GameManager.run_ended.connect(func(_won: bool, _reason: String) -> void:
+		_morning.clear()
+		_to_display(&"hide_push_warning", []))
 	_hook_progress()
 	_connect_story_cards()
 	# The spawners, the lantern and the heroes come and go with the camp.
@@ -42,6 +52,19 @@ func unregister_display(display: Object) -> void:
 		_close_story()
 
 
+func _process(delta: float) -> void:
+	_since_banner += delta
+	_play_morning()
+
+
+## How long a banner stays up between its fades, in game seconds; one with
+## a subtitle needs a moment longer to read.
+const BANNER_SECONDS: float = 3.5
+const SUBTITLE_SECONDS: float = 2.0
+const BANNER_FADE_IN: float = 0.25
+const BANNER_FADE_OUT: float = 0.6
+
+
 ## A banner to hand; `meets` is the mob kind it introduces, if any, which
 ## counts as met once the banner reaches a display.
 class Banner:
@@ -49,12 +72,22 @@ class Banner:
 	var color: Color
 	var subtitle: String
 	var meets: StringName
+	var icon: Texture2D
 
-	func _init(text_: String, color_: Color, subtitle_: String, meets_: StringName) -> void:
+	func _init(text_: String, color_: Color, subtitle_: String = "", meets_: StringName = &"", icon_: Texture2D = null) -> void:
 		text = text_
 		color = color_
 		subtitle = subtitle_
 		meets = meets_
+		icon = icon_
+
+	## Game seconds until it has been read and starts to fade.
+	func read_seconds() -> float:
+		return BANNER_FADE_IN + Announcements.banner_seconds(subtitle)
+
+
+static func banner_seconds(subtitle: String) -> float:
+	return BANNER_SECONDS + (SUBTITLE_SECONDS if subtitle != "" else 0.0)
 
 
 ## The latest banner raised while a perk pick is open: it shows when the
@@ -75,7 +108,10 @@ func _hand_banner(banner: Banner) -> void:
 		return
 	if banner.meets != &"":
 		_met_mobs[banner.meets] = true
-	_display.call(&"show_banner", banner.text, banner.color, banner.subtitle)
+	_since_banner = 0.0
+	_banner_gone_after = banner.read_seconds() + BANNER_FADE_OUT
+	_morning_up = false
+	_display.call(&"show_banner", banner.text, banner.color, banner.subtitle, banner.icon)
 
 
 ## Hands the banner held through a pick, unless the run has ended since.
@@ -84,6 +120,35 @@ func _release_held_banner() -> void:
 	_held_banner = null
 	if banner != null and GameManager.is_playing():
 		_hand_banner(banner)
+
+
+# --- The morning's news: the day chest, then tonight's omen ---
+# They come with the day itself, so each waits its turn: after the dawn's
+# story card, any perk pick and the banner before it. One cut off before
+# it could be read comes again. Nightfall drops what is left.
+
+var _morning: Array[Banner] = []
+## Whether the first of _morning is on the display now.
+var _morning_up: bool = false
+## Game seconds since the last banner was handed, and how long it stays.
+var _since_banner: float = 0.0
+var _banner_gone_after: float = 0.0
+
+
+func _play_morning() -> void:
+	if _morning.is_empty():
+		return
+	if _morning_up:
+		if _since_banner >= _morning[0].read_seconds():
+			_morning.pop_front()
+			_morning_up = false
+		return
+	if not GameManager.is_playing() or not _has_display() or _since_banner < _banner_gone_after:
+		return
+	if _perk_pick_open or _story_shown or not _story_queue.is_empty():
+		return
+	_hand_banner(_morning[0])
+	_morning_up = true
 
 
 func _has_display() -> bool:
@@ -125,7 +190,7 @@ func _on_crafted(recipe: CraftingRecipe, _crafter: Node) -> void:
 
 
 func _on_day_chest_placed(chest: Node3D) -> void:
-	_banner("A chest by the trees!", _moon_color(), "Find it before night")
+	_morning.append(Banner.new("A chest by the trees!", _moon_color(), "Find it before night"))
 	(chest as DayChest).opened.connect(func(page: JournalPage) -> void:
 		toast("Mum's journal: %s!" % page.title, "crate", UiKit.COLOR_MOON.lightened(0.5)))
 
@@ -137,11 +202,13 @@ func _on_lantern_stage(stage: int, max_stage: int) -> void:
 		_banner("The lantern glows brighter!", _moon_color())
 
 
-## Only the companion going down is announced; the player's hero has
-## its own fanfare.
+## The companion going down is announced, saying how to help them up
+## while that is still possible; the HUD's rescue plate says the rest.
 func _on_hero_down_changed(is_down: bool, hero: Node) -> void:
 	if is_down and Party.role_of(hero) == Party.COMPANION:
-		_banner("Ouch!", COLOR_OUCH)
+		var rescue: Rescue = Rescue.find(get_tree())
+		var help: String = "Stand by {companion} to help!" if rescue != null and rescue.can_rescue(hero as Hero) else ""
+		_banner("Ouch!", COLOR_OUCH, UiKit.party_text(help))
 
 
 # --- The perk pick --------------------------------------------------------------
@@ -161,6 +228,7 @@ func pick_perk(cards: Array[PerkDefinition], auto_pick_seconds: float, on_picked
 	if not _has_display():
 		return false
 	_perk_pick_open = true
+	_morning_up = false  # the pick covers it
 	_perk_pick_number += 1
 	_perk_picked = on_picked
 	_display.call(&"pick_perk", cards, auto_pick_seconds, _answer_perk_pick.bind(_perk_pick_number, on_picked))
@@ -329,6 +397,9 @@ func reset() -> void:
 	_story_queue.clear()
 	_close_story()
 	_held_banner = null
+	_morning.clear()
+	_morning_up = false
+	_banner_gone_after = 0.0
 
 
 ## Hooks the camp's announcing nodes as they enter: each mob spawner's
@@ -339,6 +410,7 @@ func _on_node_added(node: Node) -> void:
 		var spawned: Signal = (node as MobSpawner).mob_spawned
 		if not spawned.is_connected(_on_mob_spawned):
 			spawned.connect(_on_mob_spawned)
+			(node as MobSpawner).push_warned.connect(_on_push_warned)
 	elif node is MoonLantern:
 		var stage: Signal = (node as MoonLantern).stage_changed
 		if not stage.is_connected(_on_lantern_stage):
@@ -386,6 +458,12 @@ func _boss_rises(boss: BossController, definition: MobDefinition, about: String,
 	boss.calmed.connect(func(_b: Node3D) -> void:
 		_to_display(&"hide_boss_bar", [])
 		_banner("It let the moon go!", _moon_color()))
+
+
+## A push is coming from `points` in `seconds`: marked at once, even
+## under a perk pick (held back, it would come too late to help).
+func _on_push_warned(points: Array[Vector3], seconds: float) -> void:
+	_to_display(&"show_push_warning", [points, seconds])
 
 
 func _moon_color() -> Color:

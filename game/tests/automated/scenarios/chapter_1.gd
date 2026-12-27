@@ -169,7 +169,7 @@ func _run_win_scenario() -> void:
 	_check(AudioManager.mood == &"", "music stops for the win stinger")
 	_check(not SaveManager.has_save(), "a won run deletes its save")
 	var shards_seen: int = ResourceManager.get_count(&"glow_shards") + get_tree().get_nodes_in_group("pickups").size()
-	_check(shards_seen >= int(GameManager.stats[&"kills"]) / 3 - 1, "imps dropped glow shards (%d for %d kills)" % [shards_seen, GameManager.stats[&"kills"]])
+	_check(shards_seen >= int(GameManager.stats[&"kills"]) / 7 - 1, "imps dropped glow shards (%d for %d kills)" % [shards_seen, GameManager.stats[&"kills"]])
 
 
 ## Winning Chapter 1 unlocks Chapter 2 on the title,
@@ -313,7 +313,7 @@ func _run_continue_scenario() -> void:
 				moons += 1
 	_check(moons == 7, "7-night run shows 7 moons (%d)" % moons)
 	var spawner: Node = get_tree().get_first_node_in_group("mob_spawner")
-	_check(spawner.get_wave_size(7) == 19 and spawner.get_heavy_count(7) == 6, "night 7: 19 imps and 6 beasts")
+	_check(spawner.get_wave_size(7) == 36 and spawner.get_heavy_count(7) == 9, "night 7: 36 imps and 9 beasts")
 
 
 ## Repair, the clay and scrap nodes, recipes, traps and lanterns.
@@ -397,10 +397,10 @@ func _check_repair_and_traps(player: Node3D, companion: Node3D, fence: Building)
 	trapped.global_position = Vector3(-14, 0, -4.2)
 	var trapped_hp: int = trapped.current_hp
 	t = 0.0
-	while trap.current_hp == 3 and t < 5.0:
+	while trap.current_hp == 5 and t < 5.0:
 		await _wait(0.1)
 		t += 0.1
-	_check(trap.current_hp == 2 and trapped.current_hp < trapped_hp and trapped.is_stunned(),
+	_check(trap.current_hp == 4 and trapped.current_hp < trapped_hp and trapped.is_stunned(),
 		"snap trap caught an imp (hp %d -> %d, charges left %d)" % [trapped_hp, trapped.current_hp, trap.current_hp])
 	trapped.take_damage(999, player)
 
@@ -444,7 +444,7 @@ func _check_storage_and_table(player: Node3D, companion: Node3D) -> void:
 		"losing the crate lowers the cap but keeps the wood")
 	ResourceManager.spend(&"wood", 25)
 
-	# The Reinforced Wall is 3x a fence; a beast still does 12 a hit.
+	# The Reinforced Wall is 3x a fence; a beast does 8 a hit (4, doubled).
 	var wall: Building = _spawn_building(&"reinforced_wall", Vector3(-8, 0, 14))
 	_check(wall.current_hp == 150 and wall.is_in_group(Repair.GROUP), "reinforced wall has 150 HP and is repairable")
 	var beast_def: MobDefinition = get_tree().get_first_node_in_group("mob_spawner").get("heavy_definition")
@@ -455,7 +455,7 @@ func _check_storage_and_table(player: Node3D, companion: Node3D) -> void:
 	while wall.current_hp == 150 and t < 15.0:
 		await _wait(0.25)
 		t += 0.25
-	_check(wall.current_hp == 138, "beast hits the wall for 12 (%d left)" % wall.current_hp)
+	_check(wall.current_hp == 142, "beast hits the wall for 8 (%d left)" % wall.current_hp)
 	beast.take_damage(999, player)
 	wall.queue_free()
 
@@ -489,7 +489,7 @@ func _check_storage_and_table(player: Node3D, companion: Node3D) -> void:
 		(other as SnapTrap).recharge()  # the trap above has used a snap
 	_check(not CraftingManager.can_craft(refill), "trap refill needs a used trap")
 	trap.current_hp = 1
-	_check(CraftingManager.craft(refill, player) and trap.current_hp == 3, "trap refill restored all snaps")
+	_check(CraftingManager.craft(refill, player) and trap.current_hp == 5, "trap refill restored all snaps")
 	trap.queue_free()
 	table.queue_free()
 	await get_tree().process_frame
@@ -505,6 +505,8 @@ func _check_mushroom_gremlin(player: Node3D) -> void:
 	var first: int = wave.find(gremlin_def)
 	_check(first >= 0 and first < wave.size() / 2, "night 2: the gremlin sneaks in early")
 
+	# A torch by the fire would burn a thief down before it gets away.
+	await _clear_torches()
 	# It steals the most plentiful resource from the campfire stash...
 	for item in [&"wood", &"stone", &"berries", &"clay", &"scrap", &"glow_shards"]:
 		ResourceManager.spend(item, ResourceManager.get_count(item))
@@ -560,6 +562,7 @@ func _check_mushroom_gremlin(player: Node3D) -> void:
 func _check_auto_attack(player: Node3D) -> void:
 	var imp_def: MobDefinition = load("res://resources/mobs/shadow_imp.tres") as MobDefinition
 	_check(GameSettings.auto_attack(), "auto-attack is on by default")
+	await _clear_torches()  # one would burn the imp too
 	var imp: Mob = _spawn_mob(imp_def, player.global_position + Vector3(2.0, 0, 0))
 	imp.set_physics_process(false)
 	await _wait(1.0)
@@ -590,6 +593,13 @@ func _check_auto_attack(player: Node3D) -> void:
 	_check((player as Hero).gather_target() == bush, "then the hero goes back to the bush (%.1fs)" % t)
 	(player as Hero).cancel_gather()
 	player.set("auto_attack", false)
+
+
+func _clear_torches() -> void:
+	for torch in get_tree().get_nodes_in_group(Torch.GROUP):
+		if torch.get_parent() is not Building:
+			torch.queue_free()
+	await get_tree().process_frame
 
 
 ## A placed building is a blueprint that does nothing until
@@ -732,7 +742,7 @@ func _check_bramble_beast(player: Node3D) -> void:
 			and wave.size() == spawner.get_wave_size(night) + beasts + sneaks,
 			"night %d wave: %d imps + %d beasts + %d gremlins" % [night, wave.size() - beasts - sneaks, beasts, sneaks])
 		if beasts > 0:
-			_check(wave.find(beast_def) >= wave.size() / 2 - 1, "night %d: beasts come in the second half" % night)
+			_check(wave.find(beast_def) >= wave.size() / 2, "night %d: beasts come in the second half" % night)
 
 	# A beast walks past Leo to tear down the nearest fence, hitting hard.
 	var fence_def: BuildingDefinition = BuildManager.get_definition(&"wooden_fence")

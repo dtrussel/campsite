@@ -66,16 +66,16 @@ story ([spec](../../.scratch/endless-mode/spec.md)).
   can you last by the campfire?") with no intro.
 - **The nights never end:** dawn 7 is no win, and there is no Moon-Eater
   and no eyes at the treeline. It ends only when the campfire goes out
-  or the hero is knocked out. Autosave and Continue work as in the
+  or the hero is down and no rescue can come. Autosave and Continue work as in the
   chapters; the title shows "Endless - Night N" under Continue.
 - **Shards:** the Moon Lantern starts lit, so Glow Shards go to Glow
   Lanterns and tool tiers.
 - **Tougher nights:** wave sizes keep growing past their lists as in the
   chapters. On top of that, each night after 7 gives mobs **+10% HP**
-  (`MobSpawner.hp_multiplier`; an imp has 14 HP on night 9 against 12),
+  (`MobSpawner.hp_multiplier`; an imp has 18 HP on night 9 against 15),
   and turns one imp into a beast and one into a gremlin, so heavy and
-  sneaky mobs make up a growing share of each wave (55% on night 10
-  against 37% on night 7). There are no new mob types, and the story
+  sneaky mobs make up a growing share of each wave (42% on night 10
+  against 28% on night 7). There are no new mob types, and the story
   chapters are unchanged.
 - **The record:** when an endless run ends, the night it ended on and
   the hero are kept in the profile (`endless.best_nights`,
@@ -216,6 +216,31 @@ With more heroes, the
 screen gets a second step to pick the companion. The autosave remembers
 the party, so Continue skips the screen.
 
+### Down and rescue (fun nights)
+
+A hero at 0 HP is **down**, which by itself does not end the run. The
+other hero gets them up by staying beside them for 3 s: up with 40% HP,
+and safe from hits for 2 s.
+
+- **The player's hero down:** the companion drops its task, runs over
+  (climbing over fences if there is no way through), helps, and goes back
+  to its task. The player gives no commands, crafts and builds nothing
+  meanwhile, and sees the seconds left and the rescue's progress.
+- **The companion down:** stand beside them, or right-click them.
+- **Once a night for each hero**, given back at dawn. A Bandage gets the
+  companion up at once and does not use the rescue up.
+- **The run is lost** when both are down, when the player's hero goes
+  down again after a rescue that night, or after 20 s in which no rescue
+  started (the countdown stops while one is under way). A companion past
+  their rescue stays down until dawn or a bandage.
+- Mobs leave a downed hero alone. Hits do not interrupt a rescue; the
+  rescuer going down does.
+- Dawn gets anyone still down up at full health. A winning dawn wins with
+  the hero down, and nobody loses to the countdown once the Moon-Eater is
+  calmed.
+
+The numbers are exported on `Rescue` (`game/scripts/characters/rescue.gd`).
+
 Family members and pets form a small team around the boy. Each companion
 has a clear role.
 
@@ -302,7 +327,7 @@ Pine trees give wood, and mushroom patches are now only scenery.
 | Berries     | Common   | 20  | Berry bushes | Eat (R), Berry Snack, Bandage |
 | Clay        | Uncommon | 20  | Clay pits in the NE and SW corners | Reinforced Wall, Stone Hearth, tier 3 tools |
 | Scrap       | Rare     | 20  | Junk piles near the E and S spawn lanes | Trap, Lantern, Table, every tool tier, Trap Refill |
-| Glow Shards | Rare     | 10  | Imps (40% chance per kill, with pity) and every bramble beast | Glow Lantern, the Moon Lantern, tier 2 and 3 tools |
+| Glow Shards | Rare     | 10  | Imps (12% chance per kill, and at least every 7th) and every bramble beast | Glow Lantern, the Moon Lantern, tier 2 and 3 tools |
 
 Each Storage Crate adds another cap's worth. The crafted items (Torch,
 Berry Snack and Bandage) have no cap.
@@ -339,8 +364,8 @@ These are stored as `ResourceDefinition` `.tres` files; see the architecture doc
 | Storage Crate  | *(019)* +20 stash cap per resource (caps start at 20). 4 Wood + 2 Stone. |
 | Crafting Table | *(019)* A second crafting station with the heroes' tool tiers (040), Bandage and Trap Refill. 4 Wood + 2 Stone + 1 Scrap. |
 | Reinforced Wall | *(019)* 150 HP, three times a fence. 3 Stone + 2 Clay + 1 Wood. |
-| Snap Trap      | *(017)* Snaps the first imp on it: 10 damage, held 2.5 s; 3 snaps. 3 Wood + 1 Scrap. |
-| Glow Lantern   | *(017)* A torch that never burns out: slows and zaps imps within 5 m. 2 Glow Shards + 1 Scrap + 2 Wood. |
+| Snap Trap      | *(017)* Snaps the first imp on it: 15 damage (as much as an imp has), held 2.5 s; 5 snaps. 3 Wood + 1 Scrap. |
+| Glow Lantern   | *(017)* A torch that never burns out: slows imps within 5 m and burns them for 2 damage/s. 2 Glow Shards + 1 Scrap + 2 Wood. |
 
 ### Prototype subset
 
@@ -384,10 +409,41 @@ These are stored as `ResourceDefinition` `.tres` files; see the architecture doc
 ### Auto-attack
 
 *Playtest 1 (feature 044):* when the hero is idle or gathering, it fights
-the nearest mob within max(attack range × 1.3, 3.5 m) on its own. When
+the nearest mob within max(attack range × 1.3, 5 m) on its own, so that
+a hero beside the campfire also sees to a mob on its far side. When
 that mob is beaten it moves on to the next one, then goes back to the
 gather it left. A player command or WASD always wins. The pause menu's
 **Auto-fight** switch turns it off.
+
+### Signature moves
+
+Each hero has one strong move on **Space**. The player chooses when to
+use it. It costs nothing, but it has a cooldown, which runs even when
+the move hits nothing.
+
+| Hero | Move | Effect |
+|------|------|--------|
+| Leo | Big Whirl | Hits every mob within 2.6 m for 1.5&times; his attack damage and knocks them back 1.8 times as hard as a normal hit. 8 s cooldown. |
+| Nela | Star Shot | A big pebble flies to where the mouse points, or as far that way as her attacks reach. It hits every mob within 2.2 m of where it lands for 1.5&times; her attack damage and halves their speed for 2.5 s. 8 s cooldown. |
+
+The companion uses their own move by themselves, on any task, as soon as
+it would hit two or more mobs. A companion Nela aims at the mob with the
+most others around it. On Guard they also run out to two or more mobs
+standing together within 10 m of the campfire when the move is ready,
+but not while a mob is at the campfire: that one comes first.
+
+- It breaks off a gather or work; the hero goes back to it after.
+- Tool effects on a hit (the burn) come with it. Perks that add targets
+  to a normal attack (Big Swing, Ricochet, the Double Sling, the Glow
+  Sling's pierce) do not.
+- A mob's own knockback scale applies: a Bramble Beast barely moves, the
+  Moon-Eater not at all. The Moon-Eater is not slowed either.
+- Slows do not add up: the strongest one counts, so a mob in torchlight
+  (45% speed) is no slower for the Star Shot (50%).
+- It cannot be used while down, and its cooldown is not saved.
+- The numbers are the hero's `SignatureMove`
+  (`HeroDefinition.signature_move`), so a new hero brings their own.
+  Every hero must have one (the validator checks).
 
 ### Building health and repair
 
@@ -421,7 +477,7 @@ gather it left. A player command or WASD always wins. The pause menu's
 | Recipe | Station | Inputs | Result |
 |--------|---------|--------|--------|
 | Feed the Fire | Campfire | 1 Wood | +20 campfire HP (only while it is damaged) |
-| Torch | Campfire | 2 Wood | A torch (plant with Q) |
+| Torch | Campfire | 2 Wood | A torch (plant with Q): slows mobs within 4.2 m and burns them for 2 damage/s |
 | Berry Snack | Campfire | 3 Berries | A snack (R: +35 HP) |
 | Stone Hearth | Campfire | 5 Clay + 4 Stone | Campfire +75 max HP, fully healed; once per run |
 | Bandage | Table | 2 Berries + 1 Wood | X next to the companion: +25 HP, or a revive |
@@ -451,7 +507,7 @@ craft, and owned tiers add up: tier 3 keeps tier 2's effect.
 | Leo | 1 | Sturdy Stick | +2 attack. |
 | Leo | 2 | Ember Stick | Hits leave a burn (1 damage/s for 3 s; a new hit restarts it). A small personal light at night (3 m), off inside a torch's light, with no mob slow. |
 | Leo | 3 | Blaze Stick | The burn also splashes onto every mob within 1.6 m of the target (burn only, no hit damage). The light reaches 4.2 m. |
-| Nela | 1 | Slingshot | Reach &times;1.6 (&times;2.0 as the companion). |
+| Nela | 1 | Slingshot | +1 attack, and reach &times;2.0. |
 | Nela | 2 | Double Sling | Every 3rd shot fires a second pebble at the same target. |
 | Nela | 3 | Glow Sling | A pebble pierces on to the next mob in its line (within 3 m) and lights the target for 1.5 s. |
 
@@ -494,7 +550,7 @@ data only.
 
 | Mob              | Behavior summary                                              |
 |------------------|---------------------------------------------------------------|
-| Shadow Imp       | Small, fast, weak. Attacks structures and characters alike.   |
+| Shadow Imp       | Small, fast, weak. Goes for the campfire; bites a hero only from close by. |
 | Bramble Beast    | Slow, durable. Specializes in destroying fences.              |
 | Night Crow       | Flying scout / harasser. Damages soft targets and flees. (Not planned: no place in the story.) |
 | Mushroom Gremlin | Steals resources from the base, then runs.                    |
@@ -513,13 +569,21 @@ Implement **Shadow Imp** only.
   first half of the wave.
 
 *Feature 018:* the **Bramble Beast** is in.
-- It walks to the nearest building and tears it down (×3 damage), then
-  goes for the campfire.
+- It walks to the nearest building and tears it down (×2 damage), then
+  goes for the campfire (×3 damage). So with no fence up it is at the
+  fire at once.
 - It ignores the kids unless they come within 2 m, and barely flinches
   when hit.
 - It has 40 HP and always drops a Glow Shard.
-- Waves: nights 1, 2 and 3 have 0, 1 and 2 beasts, spawned in the second
-  half of the wave.
+- Waves: nights 1, 2 and 3 have 0, 1 and 5 beasts, then +1 per night,
+  spawned in the second half of the wave.
+
+*Fun nights:* the **Shadow Imp** presses the campfire rather than the
+kids.
+- It has 15 HP and leaves a hero alone unless they come within 1.5 m.
+- Its bite does ×2.5 damage to the campfire and ×0.5 to buildings, so
+  fences buy time and an unwatched side is costly.
+- Waves: nights 1, 2 and 3 have 4, 9 and 28 imps, then +2 per night.
 
 ### Mob lifecycle
 
@@ -533,11 +597,53 @@ Implement **Shadow Imp** only.
 
 ### Wave logic
 
-- Night start triggers a `MobSpawner` to begin spawning at intervals.
-- A wave is a count, e.g. 6 Shadow Imps over 20 seconds for the first
-  night.
-- When all mobs in the wave are defeated *or* a wave timer expires, the
-  wave ends and `night_ended` is signaled.
+A night's **wave** arrives as **pushes**, planned by `MobSpawner` at
+nightfall. Its numbers live in `mob_spawner.gd` alone; the world scene
+sets only the mobs.
+
+- **Pushes:** two on night 1 and three on later nights. Each comes from
+  one or two of the camp's four sides, picked from the run's seed. From
+  night 3 on it is always two, so one hero cannot meet a whole push and
+  what is built must hold the other side.
+  Thieves come in the early pushes and Bramble Beasts in the late ones.
+- **Warning:** 5 s before a push, a badge at the screen's edge and a ring
+  of light in the world mark each side it comes from, with a sound.
+- **Arrival:** the first push starts 7 s into the night, and the mobs of
+  a push come 0.5 s apart. With 14 mobs on the field the others wait
+  until there is room. Any still waiting when the next push is marked
+  come with it, from its sides, so the marks always tell the truth.
+- **Breather:** the next push comes 12 s after the last one is beaten.
+  If one drags on, the next comes anyway: by 45 s and 83 s into the
+  120 s night.
+- **Dawn** comes early once the last push is beaten. Mobs still about at
+  the end of the night are gone at dawn.
+- **The Moon-Eater's night** has no pushes: it rises 2 s in, and its
+  escort follows from any side, one every 2.5 s.
+
+### Omens
+
+Most nights have an **omen**, a twist told that morning with a tip. Each
+is a `.tres` under `game/resources/omens/`, numbers included.
+
+| Omen | What changes | Tip |
+|---|---|---|
+| Swarm Night | 60% more imps, each with 60% HP | Build traps and lanterns! |
+| Thieves' Night | 3 more gremlins | Guard the stash! |
+| Stomping Night | 2 more Bramble Beasts, 30% fewer imps | Build fences far from camp and fight there! |
+| Dark Night | Torches and Glow Lanterns reach 75% as far through the night, light and mob effects both; the moon and sky give 70% of their light | Torches shine less far. Build more! |
+
+- Night 1 and the Moon-Eater's night have none. The others are dealt like
+  cards: all four before any comes again, and never the same one twice
+  running. Chapter 1's night 2 is always Swarm or Thieves' Night.
+- The run's omen seed is saved, so Continue keeps tonight's omen.
+- Swarm Night brings no extra Glow Shards: only as many imps as on a plain
+  night can drop one, spread over its pushes.
+- The Moon Lantern is not dimmed on Dark Night.
+- **Telling the player:** a banner in the morning ("Tonight: Thieves'
+  Night!") with the icon and the tip. It waits its turn after Mum's note,
+  any perk pick, "Day N" and the day chest's banner. The icon then stays
+  right of the clock until dawn (name and tip on hover), also after
+  Continue.
 
 ### Pacing
 
@@ -550,12 +656,34 @@ movement, fights and day/night cycle too fast.
 | Hero and companion speed | 5.0 and 4.8–4.9 m/s | 4.0 and 3.9 m/s |
 | Imp / bramble / gremlin / Moon-Eater speed | 2.4 / 1.5 / 3.1 / 0.9 | 1.9 / 1.2 / 2.5 / 0.75 |
 | Attack cooldowns | Leo 0.5, Nela 0.6, mobs 1.0–3.0 s | ×1.25 (Leo 0.65, Nela 0.75) |
-| Spawn interval | 4.0 s | 5.5 s |
 | Hero regen | 1.5 HP/s | 1.2 HP/s |
+
+Fun nights made the imp a little faster again (2.2 m/s), so that it
+reaches the fire if nobody meets it.
+
+The slower spawn interval of 044 never took effect (the world scene set
+its own, 2.5 s). Pushes replaced it (see "Wave logic").
 
 HP and damage did not change, so a fight takes the same number of hits
 but more time. The durations live in `TimeManager`, the speeds in the
 hero and mob `.tres` files.
+
+### Difficulty (fun nights)
+
+Chapter 1 is tuned with the balance sim so that preparing decides night
+3. "Prepared" is modest: by night 3, 4 fences, 1 Snap Trap, 2 torches
+and tool tier 1. Night 1 is gentle for everyone. The levers, in the order
+of preference:
+
+- how the mobs press the camp (two sides at once, and at the fire);
+- what preparing is worth (a torch burns imps for 2 damage/s, the trap,
+  the first tool tier, fences that imps chew slowly);
+- how many mobs come. Their HP hardly changed.
+
+XP and Glow Shards per imp were cut as the imps became more, so a run
+gives about as much of both as before. There is no difficulty menu. The
+measured win rates are in
+[ticket 08](../../.scratch/fun-nights/issues/08-tuning-and-docs.md).
 
 ## J. XP and leveling
 

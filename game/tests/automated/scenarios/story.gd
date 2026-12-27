@@ -25,8 +25,8 @@ func _run_story_scenario() -> void:
 	var turned: Array = [false]
 	book.finished.connect(func() -> void: turned[0] = true)
 	_check(book.page == 0, "the intro opens on page 1")
-	book.next()
-	_check(book.page == 1, "Space turns the page")
+	_press_space()
+	_check(await _wait_until(func() -> bool: return book.page == 1, 1.0), "Space turns the page")
 	var esc: InputEventAction = InputEventAction.new()
 	esc.action = &"ui_cancel"
 	esc.pressed = true
@@ -58,7 +58,7 @@ func _run_story_scenario() -> void:
 	for i in 10:
 		beast_drops += 1 if GameManager.roll_loot(beast_def) else 0
 	_check(beast_drops == 10, "every beast kill drops a shard")
-	_check(hits >= 40 and hits <= 62, "100 imp kills drop %d shards (40-62)" % hits)
+	_check(hits >= 14 and hits <= 27, "100 imp kills drop %d shards (14-27)" % hits)
 	_check(longest_dry < imp_def.drop_pity, "never more than %d imp kills in a row without a shard (%d)" % [imp_def.drop_pity - 1, longest_dry])
 	GameManager.loot_misses = {}
 

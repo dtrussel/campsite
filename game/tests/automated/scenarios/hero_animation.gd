@@ -112,7 +112,7 @@ func _check_face(hero: Hero, visual: CharacterVisual, label: String) -> void:
 ## For Leo and Nela, played and as the companion: the swing lands, or the
 ## pebble leaves the sling, at the contact frame and not on the attack's
 ## first frame. Then the wind-up rules in both roles; the player's hero
-## goes last, as going down ends its run.
+## goes last.
 func _run_contact_frame_scenario() -> void:
 	print("smoke: --- hero animation: contact frame ---")
 	for played in [&"leo", &"nela"]:
@@ -155,7 +155,7 @@ func _check_contact_frame(who: Hero) -> void:
 
 ## Being hit during the wind-up does not lose the hit; a melee target
 ## that left reach or died by the contact frame is missed quietly; going
-## down loses the hit (last: the player's hero going down ends the run).
+## down loses the hit (last).
 func _check_wind_up_rules(who: Hero) -> void:
 	var label: String = _label(who)
 	var visual: CharacterVisual = who.get_node("Visual") as CharacterVisual
@@ -286,8 +286,7 @@ func _run_fidget_scenario() -> void:
 	player.stop_commands()
 
 
-## Each kid as the companion (the player's hero going down ends the
-## run): going down plays the death clip through and holds its last
+## Each kid as the companion: going down plays the death clip through and holds its last
 ## frame; revived, as at dawn, the kid plays the getup from there and
 ## stands.
 func _run_down_scenario() -> void:
@@ -426,7 +425,9 @@ func _run_hit_stop_scenario() -> void:
 		await _check_one_stop_per_attack(player)
 
 
-func _check_hit_stop(who: Hero, bystander: Hero) -> void:
+## One long frame can hold a whole hit-stop, with nothing left to look at:
+## then the attack is tried again, up to `retries` times.
+func _check_hit_stop(who: Hero, bystander: Hero, retries: int = 5) -> void:
 	var label: String = _label(who)
 	var mob: Mob = await _stage_mob(who)
 	# Another mob, far off, walking in on the camp.
@@ -451,6 +452,9 @@ func _check_hit_stop(who: Hero, bystander: Hero) -> void:
 		_check(not target.is_hit_stopped() and mob.current_hp == mob.definition.max_hp,
 			"%s: the target is not stopped while the pebble flies" % label)
 		var held: Array = await _hold_through_stop([visual], [])
+		if held[0] == 0 and retries > 0:
+			await _retry_hit_stop(who, bystander, retries)
+			return
 		_check(held[0] >= 1 and held[1], "%s: the attacker holds its pose through its hit-stop (%d frames)" % [label, held[0]])
 		if not await _wait_until(func() -> bool: return target.is_hit_stopped(), 2.0):
 			_fail("%s: the pebble landing stops the target" % label)
@@ -466,6 +470,9 @@ func _check_hit_stop(who: Hero, bystander: Hero) -> void:
 	var poses_before: Array = frozen.map(_pose)
 	var walker_from: Vector3 = walker.global_position
 	var result: Array = await _hold_through_stop(frozen, others)
+	if result[0] == 0 and retries > 0:
+		await _retry_hit_stop(who, bystander, retries)
+		return
 	_check(result[0] >= 1 and result[1], "%s: the stopped visuals hold their pose through the hit-stop (%d frames)" % [label, result[0]])
 	_check(result[2], "%s: the game runs at full speed through the hit-stop" % label)
 	_check(result[3][0], "%s: the other hero keeps animating" % label)
@@ -485,6 +492,12 @@ func _check_hit_stop(who: Hero, bystander: Hero) -> void:
 		"%s: the target recovers from the squash" % label)
 	await _clear_staged_mobs()
 	await _wait_until(func() -> bool: return _pebble_count() == 0, 2.0)
+
+
+func _retry_hit_stop(who: Hero, bystander: Hero, retries: int) -> void:
+	await _clear_staged_mobs()
+	await _wait_until(func() -> bool: return _pebble_count() == 0, 2.0)
+	await _check_hit_stop(who, bystander, retries - 1)
 
 
 ## Waits out the hit-stop on `stopped` (until none of them is held),

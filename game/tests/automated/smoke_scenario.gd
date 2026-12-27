@@ -27,14 +27,16 @@ func _config(auto_pick_seconds: float = 0.0, perk_seed: int = 1, loot_seed: int 
 
 
 ## `run` (a config of any shape) with the smoke settings: a fixed perk
-## deal and loot sequence (the same cards and drops every run), no day
-## chest unless a check asks for one, and level-ups that take the first
-## card at once unless `auto_pick_seconds` > 0.
+## deal, loot sequence and sides for the pushes (the same every run), no
+## day chest and no omens unless a check asks for them, and level-ups that
+## take the first card at once unless `auto_pick_seconds` > 0.
 func _run_of(run: RunConfig, auto_pick_seconds: float = 0.0, perk_seed: int = 1, loot_seed: int = 1) -> RunConfig:
 	run.perk_auto_pick_seconds = auto_pick_seconds
 	run.perk_seed = perk_seed
 	run.loot_seed = loot_seed
+	run.wave_seed = 1
 	run.day_chest_day = 0
+	run.omen_override = RunConfig.NO_OMEN
 	return run
 
 
@@ -121,6 +123,18 @@ func _spawn_mob(definition: MobDefinition, position: Vector3) -> Mob:
 	var mob: Mob = definition.get_scene().instantiate() as Mob
 	get_tree().current_scene.add_child(mob)
 	mob.global_position = position
+	return mob
+
+
+## Every mob on the field.
+func _mobs() -> Array[Node]:
+	return get_tree().get_nodes_in_group("mobs")
+
+
+## A mob (the definition at `path`) that stands still.
+func _still_mob(path: String, position: Vector3) -> Mob:
+	var mob: Mob = _spawn_mob(load(path) as MobDefinition, position)
+	mob.set_physics_process(false)
 	return mob
 
 
@@ -227,6 +241,26 @@ func _wait_until(condition: Callable, game_seconds: float) -> bool:
 	return true
 
 
+## Waits until the camera has caught up with where the hero was put.
+func _camera_settles() -> void:
+	var camera: Camera3D = get_viewport().get_camera_3d()
+	var last: Array[Vector3] = [Vector3.INF]
+	_check(await _wait_until(func() -> bool:
+		var settled: bool = camera.global_position.distance_to(last[0]) < 0.001
+		last[0] = camera.global_position
+		return settled, 5.0), "the camera settles on the hero")
+
+
+## Waits until the heroes' paths go round what was built at each of
+## `spots`: the navigation mesh is baked again a moment after.
+func _paths_avoid(spots: Array[Vector3]) -> void:
+	var map: RID = get_viewport().find_world_3d().navigation_map
+	_check(await _wait_until(func() -> bool:
+		return NavigationServer3D.map_get_iteration_id(map) > 0 and spots.all(func(spot: Vector3) -> bool:
+			return Ground.distance(NavigationServer3D.map_get_closest_point(map, spot), spot) > 0.3), 10.0),
+		"the paths take in what was built")
+
+
 ## Whether `root` holds a label reading `text` that is on screen: in the
 ## tree, visible, and drawn at more than half opacity.
 func _label_on_screen(root: Node, text: String) -> bool:
@@ -286,7 +320,7 @@ func _toasts_shown() -> Array[HudToast]:
 	return out
 
 
-## The HUD's ability slot bound to `key` ("SP", "E", "Q", "R", ...),
+## The HUD's ability slot bound to `key` ("Space", "E", "Q", "R", ...),
 ## found among the HUD's controls, or null.
 func _slot_for_key(key: String) -> HudWidgets.AbilitySlot:
 	var hud: Node = _hud()
@@ -296,3 +330,13 @@ func _slot_for_key(key: String) -> HudWidgets.AbilitySlot:
 		if node is HudWidgets.AbilitySlot and (node as HudWidgets.AbilitySlot).key_text == key:
 			return node as HudWidgets.AbilitySlot
 	return null
+
+
+## Presses and lets go of the Space key, as a player does.
+func _press_space() -> void:
+	for pressed in [true, false]:
+		var key: InputEventKey = InputEventKey.new()
+		key.keycode = KEY_SPACE
+		key.physical_keycode = KEY_SPACE
+		key.pressed = pressed
+		Input.parse_input_event(key)

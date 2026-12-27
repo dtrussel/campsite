@@ -85,7 +85,8 @@ func _check_day_chest_and_badge() -> void:
 	await _skip_to_dawn(1)
 	_check(_toast_texts(recorder).has("Badge earned: First Night!"), "a badge earned is a toast (%s)" % [_toast_texts(recorder)])
 	TimeManager.skip_phase()
-	await get_tree().process_frame
+	recorder.dismiss_story()
+	await _wait_until(func() -> bool: return recorder.banner_texts().has("A chest by the trees!"), 9.0)
 	var chest: DayChest = get_tree().get_first_node_in_group("day_chest") as DayChest
 	var chest_banner: Array = recorder.handed.filter(func(entry: Dictionary) -> bool:
 		return entry["kind"] == &"banner" and entry["text"] == "A chest by the trees!")

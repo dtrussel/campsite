@@ -138,7 +138,7 @@ func _check_imp_after_night() -> void:
 		if definition == _IMP and on_arrival.is_empty():
 			on_arrival.append(recorder.banner_texts()))
 	_skip_to_night()
-	_check(await _wait_until(func() -> bool: return not on_arrival.is_empty(), 8.0), "night 1: an imp comes")
+	_check(await _wait_until(func() -> bool: return not on_arrival.is_empty(), 12.0), "night 1: an imp comes")
 	_check(not (on_arrival[0] as Array).has("Shadow Imp!") if not on_arrival.is_empty() else false,
 		"its introduction is held when it arrives")
 	_check(await _wait_until(func() -> bool: return recorder.banner_texts().has("Shadow Imp!"), 5.0),

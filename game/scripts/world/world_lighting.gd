@@ -7,6 +7,7 @@ extends Node
 ## sun, low warm ambient so shadows read warm brown), orange-pink sunset,
 ## blue moonlit night (the campfire becomes the key light), and a soft
 ## dawn. Transitions tween over the phase so the sky visibly turns.
+## Tonight's omen can darken the night (OmenDefinition.night_light_factor).
 
 @export var sun_path: NodePath
 @export var environment_path: NodePath
@@ -75,7 +76,10 @@ func _on_phase_changed(phase: int) -> void:
 
 func blend_to(phase: int, seconds: float) -> void:
 	var from: Dictionary = _current.duplicate()
-	var to: Dictionary = PALETTES.get(phase, PALETTES[0])
+	var to: Dictionary = (PALETTES.get(phase, PALETTES[0]) as Dictionary).duplicate()
+	var light: float = RunSession.omen_effects(phase).night_light_factor
+	to["sun_energy"] *= light
+	to["ambient_energy"] *= light
 	if _tween != null:
 		_tween.kill()
 	_tween = create_tween()
@@ -85,6 +89,11 @@ func blend_to(phase: int, seconds: float) -> void:
 			_current[key] = lerp(a, to[key], t)
 		_apply(_current)
 	, 0.0, 1.0, maxf(seconds, 0.1)).set_trans(Tween.TRANS_SINE)
+
+
+## True while the light still changes from one phase to the next.
+func is_blending() -> bool:
+	return _tween != null and _tween.is_running()
 
 
 func _apply(p: Dictionary) -> void:
