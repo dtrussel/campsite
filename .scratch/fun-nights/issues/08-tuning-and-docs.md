@@ -164,3 +164,14 @@ Night 3 omens, prepared Leo who fights, 24 seeds each (1601&ndash;1624), the ome
 Chapter 2 and endless were not run again.
 
 `hero_animation` with `--frame-delay 200` fails 8 hit-stop checks, the same 8 as on `71b7e61`: the stop is shorter than one such frame. It passes plain and with `--frame-stall 150`.
+
+**2026-12-27, after the review fixes: Chapter 2 and endless again** (commit `7621733`, prepared, 20 fresh seeds each, 1701&ndash;1720):
+
+| Setup | Won | Lost |
+|---|---|---|
+| Leo, Chapter 2 | 17 of 20 (85%) | 3 on night 3 |
+| Nela, Chapter 2 | 20 of 20 (100%) | none |
+| Leo, endless to night 10 | 19 of 20 (95%) | 1 on night 3 |
+| Nela, endless to night 10 | 20 of 20 (100%) | none |
+
+**The Moon-Eater may now be too easy.** Every hero who reached night 7 calmed it (37 of 37), in about 55 s, with no shards in the Moon Lantern and no dodging. In ticket 01 every hero who reached it lost. The likely reason is the rescue: in three single runs won with a level 9 Leo, he went down once and was helped up each time. The boss's own numbers have not changed. Left for the hand play to judge.

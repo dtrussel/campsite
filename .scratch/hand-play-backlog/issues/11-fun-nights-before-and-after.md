@@ -23,5 +23,6 @@ Blocked by: none
 - [ ] After losing night 3 unprepared, does the kid see what would have helped?
 - [ ] On Guard your sibling now runs out to groups for their big move. Helpful, or do they steal the show?
 - [ ] Imps go for the campfire more than for you. Do you notice when it is being bitten?
+- [ ] In Chapter 2, is the Moon-Eater still a real fight? In the sim every prepared hero who reaches it now wins, probably because of the rescue.
 
 ## Comments
