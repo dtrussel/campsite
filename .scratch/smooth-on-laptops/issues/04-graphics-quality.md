@@ -24,3 +24,4 @@ Blocked by: 02
   | Night, 14 mobs | 644 / 1.39 M | 537 / 1.02 M | 400 / 0.51 M |
   | Day, average brightness (0-255) | 105 | 105 | 110 |
   | Night, frame time, software rendering | 1279 ms | 843 ms | 392 ms |
+- **2026-12-27, CI:** the first run failed in `chapter_1.gd` ("walking over the loot got it back"), not in anything of this ticket. The check looked 0.3 s after the hero stepped on the loot, and a long frame can use that up before a physics step. With random long frames it failed in 2 of 40 rounds; waiting for the pickup instead, in 0 of 81.
