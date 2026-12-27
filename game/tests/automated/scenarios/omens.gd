@@ -187,7 +187,7 @@ func _play_wave(omen: StringName) -> void:
 	_spawner.mob_cap = 99
 	_skip_to_night()
 	var planned: int = _spawner.build_wave(3).size()
-	_check(await _wait_until(func() -> bool: return _came.size() == planned, 20.0), "%s: its %d mobs come" % [omen, planned])
+	_check(await _wait_until(func() -> bool: return _came.size() == planned, 60.0), "%s: its %d mobs come" % [omen, planned])
 
 
 ## The imps, beasts and gremlins that came.

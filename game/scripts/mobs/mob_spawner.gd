@@ -345,9 +345,11 @@ func build_wave(night: int) -> Array[MobDefinition]:
 	for i in get_wave_size(night):
 		wave.append(mob_definition)
 	var heavies: int = get_heavy_count(night)
+	# Placed by the size the wave will have, so that however many heavies
+	# there are, the first comes no earlier than halfway.
+	var total: int = wave.size() + heavies
 	for k in heavies:
-		var at: int = wave.size() / 2 + int(float(k) * wave.size() / float(heavies * 2))
-		wave.insert(clampi(at, 0, wave.size()), heavy_definition)
+		wave.insert(mini(total / 2 + k * (total - total / 2) / heavies, wave.size()), heavy_definition)
 	var sneaks: int = get_sneak_count(night)
 	for k in sneaks:
 		var at_sneak: int = 1 + int(float(k) * wave.size() / float(sneaks * 2))
