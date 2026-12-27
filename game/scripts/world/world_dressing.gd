@@ -54,7 +54,7 @@ func _apply_ground() -> void:
 		return
 	var material: ShaderMaterial = ground.get_surface_override_material(0) as ShaderMaterial
 	if material != null:
-		WorldLayout.apply_to_ground(material)
+		GroundPaint.apply_to(material)
 
 
 # --- Grass ---------------------------------------------------------------

@@ -30,6 +30,7 @@ func _ready() -> void:
 	var plane: PlaneMesh = PlaneMesh.new()
 	plane.size = Vector2(120, 120)
 	ground.mesh = plane
+	GroundPaint.apply_to(GROUND_MATERIAL as ShaderMaterial)
 	ground.material_override = GROUND_MATERIAL
 	ground.set_meta(&"stylized", "skip")
 	add_child(ground)

@@ -3,12 +3,13 @@ extends Node
 ## Holds what a frame draws to a budget: draw calls and triangles for the
 ## camp by day, and by night with a full field of mobs, on each graphics
 ## quality. Counts, not
-## milliseconds, so any machine gives the same answer. Needs a renderer
+## milliseconds, so any machine gives the same answer. Also checks that
+## GroundPaint has painted the ground. Needs a renderer
 ## but no graphics card, and a 1280x720 window (mesh detail follows it):
 ##   xvfb-run -a -s "-screen 0 1280x720x24" godot --path game \
 ##     --resolution 1280x720 --fixed-fps 60 res://tests/sim/frame_budget.tscn
 ## Over budget on purpose? Raise the number here and say why in the commit.
-## Exits 1 when a view is over.
+## Exits 1 when a view is over or the ground is bare.
 
 ## view -> the most draw calls and triangles; about 5% over what it draws.
 const BUDGET: Dictionary = {
@@ -38,6 +39,7 @@ func _ready() -> void:
 	# The day banner has gone by then.
 	await _frames(300)
 	await _measure("day")
+	_check_ground()
 	TimeManager.skip_phase()
 	TimeManager.skip_phase()
 	spawner.summon(load("res://resources/mobs/shadow_imp.tres"), MOBS)
@@ -71,6 +73,26 @@ func _measure(time: String) -> void:
 		_count("%s %s" % [time, GraphicsQuality.NAMES[level].to_lower()])
 	RenderingServer.render_loop_enabled = false
 	get_tree().paused = false
+
+
+## Only a renderer can paint it, so the smoke tests cannot tell.
+func _check_ground() -> void:
+	var ground: MeshInstance3D = get_tree().get_first_node_in_group("ground").get_node("GroundMesh") as MeshInstance3D
+	var material: ShaderMaterial = ground.get_surface_override_material(0) as ShaderMaterial
+	var grass: Image = (material.get_shader_parameter("plan_grass") as Texture2D).get_image()
+	var dirt: Image = (material.get_shader_parameter("plan_dirt") as Texture2D).get_image()
+	var yard: Vector2 = Vector2(3.0, 0.0)
+	var meadow: Vector2 = Vector2(4.0, -9.0)
+	var painted: bool = _at(dirt, yard) > 0.6 and _at(grass, yard) < 0.05 and _at(grass, meadow) > 0.6 and _at(dirt, meadow) < 0.05
+	print("frame_budget: %s the ground is painted: dirt in the yard %.2f, grass in the meadow %.2f" % [
+		"ok  " if painted else "FAIL", _at(dirt, yard), _at(grass, meadow)])
+	if not painted:
+		_over += 1
+
+
+func _at(plan: Image, spot: Vector2) -> float:
+	var pixel: Vector2 = (spot / GroundPaint.EXTENT + Vector2(0.5, 0.5)) * plan.get_width()
+	return plan.get_pixelv(Vector2i(pixel)).r
 
 
 func _count(view: String) -> void:

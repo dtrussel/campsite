@@ -79,7 +79,7 @@ them in `test-plan.md` files, archived in `docs/history/features/`.)
 - **Frame budget** (`game/tests/sim/frame_budget.tscn`, the last step of
   `tools/check.sh`, about 10 s). It draws a set day view and a set night
   view with 14 mobs, on each graphics quality, and fails when their draw calls or triangles pass
-  the budget in its script. The counts are the same on every run and
+  the budget in its script, or when the ground was not painted. The counts are the same on every run and
   need no graphics card, only `xvfb-run`: without it the step says
   SKIPPED, and with `FRAME_BUDGET=required` (CI) it fails. If the
   software renderer stops with "Illegal instruction", set
