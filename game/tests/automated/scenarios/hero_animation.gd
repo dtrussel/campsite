@@ -453,9 +453,7 @@ func _check_hit_stop(who: Hero, bystander: Hero, retries: int = 5) -> void:
 			"%s: the target is not stopped while the pebble flies" % label)
 		var held: Array = await _hold_through_stop([visual], [])
 		if held[0] == 0 and retries > 0:
-			await _clear_staged_mobs()
-			await _wait_until(func() -> bool: return _pebble_count() == 0, 2.0)
-			await _check_hit_stop(who, bystander, retries - 1)
+			await _retry_hit_stop(who, bystander, retries)
 			return
 		_check(held[0] >= 1 and held[1], "%s: the attacker holds its pose through its hit-stop (%d frames)" % [label, held[0]])
 		if not await _wait_until(func() -> bool: return target.is_hit_stopped(), 2.0):
@@ -473,9 +471,7 @@ func _check_hit_stop(who: Hero, bystander: Hero, retries: int = 5) -> void:
 	var walker_from: Vector3 = walker.global_position
 	var result: Array = await _hold_through_stop(frozen, others)
 	if result[0] == 0 and retries > 0:
-		await _clear_staged_mobs()
-		await _wait_until(func() -> bool: return _pebble_count() == 0, 2.0)
-		await _check_hit_stop(who, bystander, retries - 1)
+		await _retry_hit_stop(who, bystander, retries)
 		return
 	_check(result[0] >= 1 and result[1], "%s: the stopped visuals hold their pose through the hit-stop (%d frames)" % [label, result[0]])
 	_check(result[2], "%s: the game runs at full speed through the hit-stop" % label)
@@ -496,6 +492,12 @@ func _check_hit_stop(who: Hero, bystander: Hero, retries: int = 5) -> void:
 		"%s: the target recovers from the squash" % label)
 	await _clear_staged_mobs()
 	await _wait_until(func() -> bool: return _pebble_count() == 0, 2.0)
+
+
+func _retry_hit_stop(who: Hero, bystander: Hero, retries: int) -> void:
+	await _clear_staged_mobs()
+	await _wait_until(func() -> bool: return _pebble_count() == 0, 2.0)
+	await _check_hit_stop(who, bystander, retries - 1)
 
 
 ## Waits out the hit-stop on `stopped` (until none of them is held),

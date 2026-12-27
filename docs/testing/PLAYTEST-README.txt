@@ -40,9 +40,9 @@ Survive all the nights. Keep the campfire burning!
     Thieves' Night ... more gremlins
     Stomping Night ... more Bramble Beasts, fewer imps
     Dark Night ....... torches and lanterns shine less far
-- If you are knocked out, your sibling runs over and helps you up. If
-  your sibling is knocked out, stand close to them for 3 seconds. This
-  works once a night for each of you.
+- If you fall down, your sibling runs over and helps you up. If your
+  sibling falls down, stand close to them for 3 seconds. This works once
+  a night for each of you.
 - You lose if the campfire goes out, if you are both down, or if nobody
   can help you up.
 
@@ -62,7 +62,7 @@ CONTROLS (like League of Legends)
   Q .................... plant a torch
   R .................... eat 2 berries to heal
   X .................... bandage Nela (stand next to her): heals her,
-                         or wakes her up if she is knocked out (this
+                         or gets her up if she has fallen down (this
                          does not use up her help for the night)
   C .................... crafting (at the campfire or a Crafting Table)
   B .................... build mode, then pick with 1-7:

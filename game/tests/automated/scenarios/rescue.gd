@@ -1,10 +1,11 @@
 extends "res://tests/automated/smoke_scenario.gd"
 
-## Rescue (fun nights): a downed hero is helped up by the other one, once
+## Rescue: a downed hero is helped up by the other one, once
 ## a night each, and the run ends only when no rescue can come.
 
 ## 40% of each hero's level 1 HP, by who is down.
 const RESCUED_HP: Dictionary = {&"leo": 20, &"nela": 16}
+const IMP: String = "res://resources/mobs/shadow_imp.tres"
 
 
 func run() -> void:
@@ -59,11 +60,13 @@ func _run_fenced_in() -> void:
 	var spot: Vector3 = Vector3(9, 0, 0)
 	player.global_position = spot
 	companion.global_position = Vector3(-6, 0, 2)
+	var fences: Array[Vector3] = []
 	for side in 4:
 		for i in range(-3, 3):
 			var fence: Building = _spawn_building(&"wooden_fence", spot + Vector3(i + 0.5, 0, 3).rotated(Vector3.UP, side * PI / 2.0))
 			fence.rotation.y = side * PI / 2.0
-	await _wait(0.2)
+			fences.append(fence.global_position)
+	await _paths_avoid(fences)
 	_down(player)
 	_check(await _wait_until(func() -> bool: return not player.is_down() or not GameManager.is_playing(), 25.0)
 		and GameManager.is_playing(), "a hero down inside a ring of fences is reached and helped up")
@@ -143,8 +146,7 @@ func _run_player_rescues() -> void:
 	player.global_position = Vector3(6, 0, 6)
 	companion.global_position = Vector3(7, 0, 6)
 	# Not lured away from the rescue by an imp or a blueprint.
-	var imp: Mob = _spawn_mob(load("res://resources/mobs/shadow_imp.tres"), Vector3(6, 0, 9))
-	imp.set_physics_process(false)
+	_still_mob(IMP, Vector3(6, 0, 9))
 	_down(companion)
 	_check(player.use_signature_move(), "the player can still use the move while helping")
 	_check(await _wait_until(func() -> bool: return not companion.is_down(), 5.0), "standing beside the companion gets them up")
@@ -172,7 +174,7 @@ func _run_player_rescues() -> void:
 	_check(player.try_use_bandage() and not companion.is_down(), "the companion is bandaged up")
 	player.global_position = Vector3(3, 0, 6)
 	_down(companion)
-	await _wait(0.5)  # the camera settles on the hero
+	await _camera_settles()
 	await _click(companion.global_position, MOUSE_BUTTON_RIGHT)
 	_check(player.command == PlayerController.Command.RESCUE, "right-clicking the downed companion sends the hero over (command %d)" % player.command)
 	_check(await _wait_until(func() -> bool: return not companion.is_down(), 8.0),
@@ -191,7 +193,7 @@ func _run_mobs() -> void:
 	player.global_position = Vector3(6, 0, 6)
 	companion.global_position = Vector3(-8, 0, -8)
 	companion.set_physics_process(false)
-	var imp: Mob = _spawn_mob(load("res://resources/mobs/shadow_imp.tres"), Vector3(6.8, 0, 6))
+	var imp: Mob = _spawn_mob(load(IMP), Vector3(6.8, 0, 6))
 	_down(player)
 	_check(await _wait_until(func() -> bool: return _flat(imp.global_position).distance_to(_flat(player.global_position)) > 3.0, 10.0),
 		"an imp beside a downed hero walks off to the fire")
@@ -273,8 +275,7 @@ func _run_no_commands() -> void:
 	_down(player)
 	await _frames(2)
 	_check(not panel.call("is_open") and not BuildManager.is_in_build_mode(), "going down closes crafting and building")
-	var imp: Mob = _spawn_mob(load("res://resources/mobs/shadow_imp.tres"), player.global_position + Vector3(1, 0, 0))
-	imp.set_physics_process(false)
+	var imp: Mob = _still_mob(IMP, player.global_position + Vector3(1, 0, 0))
 	var at: Vector3 = player.global_position
 	for action in [&"signature_move", &"interact", &"place_torch", &"eat_berries", &"use_bandage", &"open_crafting", &"toggle_build_mode", &"move_left"]:
 		await _press(action)
@@ -358,17 +359,15 @@ func _run_moon_eater() -> void:
 	var rescue: Rescue = Rescue.find(get_tree())
 	var lantern: MoonLantern = MoonLantern.find(get_tree())
 	lantern.restore(lantern.shards_for_max())
+	(get_tree().get_first_node_in_group("mob_spawner") as MobSpawner).boss_escort = 0
 	TimeManager.day_number = 7
 	_skip_to_night()
 	_check(await _wait_until(func() -> bool:
 		var risen: BossController = BossController.find(get_tree())
 		return risen != null and risen.phase == BossController.Phase.STOMPING, 12.0), "the Moon-Eater rises")
-	(get_tree().get_first_node_in_group("mob_spawner") as MobSpawner).set("_remaining_to_spawn", 0)
 	var boss: BossController = BossController.find(get_tree())
 	boss.set_physics_process(false)
-	for node in get_tree().get_nodes_in_group("mobs"):
-		if node != boss:
-			(node as Mob).take_damage(9999, null)
+	_check(_mobs() == [boss], "it comes alone")
 	player.global_position = Vector3(8, 0, 8)
 	companion.global_position = Vector3(9, 0, 8)
 	boss.take_damage(int(boss.max_hp() * 0.8), null)
@@ -405,9 +404,7 @@ func _run_barks() -> void:
 	_check(SpeechBubble.on(companion) != null and _bark_line(SpeechBubble.on(companion).text, &"companion_down", &"nela"),
 		"Leo down: Nela calls out")
 	director.clock += 60.0
-	var imp: Mob = _spawn_mob(load("res://resources/mobs/shadow_imp.tres"),
-		player.global_position - (player as PlayerController).get_facing() * 3.0)
-	imp.set_physics_process(false)
+	_still_mob(IMP, player.global_position - (player as PlayerController).get_facing() * 3.0)
 	_check(not director.danger_behind(), "no warning to a hero who is down")
 	await _clear_staged_mobs()
 	director.bark(&"thief")
@@ -420,9 +417,6 @@ func _run_barks() -> void:
 
 # --- Helpers -----------------------------------------------------------------
 
-## A run in its first night with no mobs of its own: the spawner is held.
-## An ending book left open by a run won before would take the clicks and
-## hush the barks.
 ## A push from the south, whose badge would sit where the plate is.
 func _check_push_badge_clear_of_plate() -> void:
 	var points: Array[Vector3] = [Vector3(0, 0, 30)]
@@ -435,6 +429,9 @@ func _check_push_badge_clear_of_plate() -> void:
 	_hud().call(&"hide_push_warning")
 
 
+## A run in its first night with no mobs of its own: the spawner is held.
+## An ending book left open by a run won before would take the clicks and
+## hush the barks.
 func _start_night(config: RunConfig = null) -> void:
 	for book in get_tree().get_nodes_in_group("story_book"):
 		book.free()

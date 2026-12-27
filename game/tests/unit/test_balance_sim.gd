@@ -23,10 +23,10 @@ func test_summary_counts_wins_and_says_where_runs_were_lost() -> void:
 		_run("leo", 1, true, "won", [_night(1, 60.0, true), _night(2, 80.0, true)]),
 		_run("leo", 2, false, "The campfire went out.", [_night(1, 70.0, true), _night(2, 33.0, false)]),
 		_run("leo", 3, false, "The campfire went out.", [_night(1, 80.0, true), _night(2, 35.0, false)]),
-		_run("leo", 4, false, "You were knocked out.", [_night(1, 9.0, false)]),
+		_run("leo", 4, false, "You both went down.", [_night(1, 9.0, false)]),
 	])
 	check(text.contains("leo: won 1 of 4 (25%)"), "wins")
-	check(text.contains("lost on night 1: 1 x You were knocked out."), "a loss on night 1")
+	check(text.contains("lost on night 1: 1 x You both went down."), "a loss on night 1")
 	check(text.contains("lost on night 2: 2 x The campfire went out."), "same losses are counted together")
 
 
@@ -95,7 +95,7 @@ func test_summary_counts_moves_and_rescues_per_run() -> void:
 func test_summary_keeps_setups_apart() -> void:
 	var text: String = Report.summary([
 		_run("leo", 1, true, "won", [_night(1, 60.0, true)]),
-		_run("nela", 1, false, "You were knocked out.", [_night(1, 60.0, false)]),
+		_run("nela", 1, false, "You both went down.", [_night(1, 60.0, false)]),
 	])
 	check(text.contains("leo: won 1 of 1 (100%)"), "the first setup")
 	check(text.contains("nela: won 0 of 1 (0%)"), "the second setup")

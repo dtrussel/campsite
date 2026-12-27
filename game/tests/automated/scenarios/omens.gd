@@ -118,8 +118,9 @@ func _place_lantern(at: Vector3) -> Torch:
 ## The light of the sky and the moon once night has fully fallen.
 func _night_light() -> float:
 	_skip_to_night()
-	await _wait(3.5)  # the change into night is a 3 s fade
 	var scene: Node = get_tree().current_scene
+	var lighting: Node = scene.find_child("WorldLighting", true, false)
+	_check(await _wait_until(func() -> bool: return not lighting.call("is_blending"), 10.0), "night has fully fallen")
 	var sky: WorldEnvironment = scene.find_children("*", "WorldEnvironment", true, false).back() as WorldEnvironment
 	var moon: DirectionalLight3D = scene.find_children("*", "DirectionalLight3D", true, false).back() as DirectionalLight3D
 	return sky.environment.ambient_light_energy + moon.light_energy
