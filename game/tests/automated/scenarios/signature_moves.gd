@@ -224,7 +224,8 @@ func _run_star_shot_upgrades_scenario() -> void:
 func _run_star_shot_boss_scenario() -> void:
 	print("smoke: --- star shot on the moon-eater scenario ---")
 	var nela: Hero = await _start_as(&"nela")
-	var offsets: Array[Vector3] = [Vector3(0, 0, -6.2)]
+	# In the Star Shot's reach (3.6 m and its 2.2 m burst), out of the sweep's (4.5 m).
+	var offsets: Array[Vector3] = [Vector3(0, 0, -5.7)]
 	var boss: Mob = (await _risen_mobs(nela, [MOON_EATER], offsets))[0]
 	boss.global_position = SPOT + offsets[0]
 	var pace: Array[float] = [0.0]

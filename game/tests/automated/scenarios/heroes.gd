@@ -39,7 +39,7 @@ func _run_hero_scenario() -> void:
 	var visual: CharacterVisual = player.get_node("Visual") as CharacterVisual
 	_check(visual.model_scene == nela.model_scene and int(player.get("max_hp")) == nela.stats.base_max_health,
 		"the player has Nela's body and health (%d HP)" % int(player.get("max_hp")))
-	_check(float(player.get("attack_range")) > 4.0 and float(companion.call("get_attack_range")) <= 2.0,
+	_check(float(player.get("attack_range")) >= 3.5 and float(companion.call("get_attack_range")) <= 2.0,
 		"Nela shoots from range; Leo fights up close")
 	# The hero bar's portrait is the HUD's biggest; the companion's is smaller.
 	var portrait: HudWidgets.Portrait = null
