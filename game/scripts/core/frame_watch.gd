@@ -84,7 +84,8 @@ func _write_phase() -> void:
 		_phase.clear()
 		return
 	var size: Vector2i = DisplayServer.window_get_size()
-	last_line = "frames phase=%s day=%d %s window=%dx%d" % [_phase_name, _day, _phase.summary(), size.x, size.y]
+	last_line = "frames phase=%s day=%d %s window=%dx%d quality=%s" % [
+		_phase_name, _day, _phase.summary(), size.x, size.y, GraphicsQuality.NAMES[GraphicsQuality.level].to_lower()]
 	PlaytestLog.write(last_line)
 	_phase.clear()
 

@@ -114,6 +114,8 @@ IF IT STUTTERS
 --------------
 The log file below notes how long the camp took to load and how smoothly
 each day and night ran, so just play as usual and send it. Press F3 to see the frame rate yourself.
+To make it smoother, pause (Esc) and set QUALITY to Low. High looks best
+and needs the most. The game starts on Medium.
 
 AFTER PLAYING
 -------------

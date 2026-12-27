@@ -34,6 +34,7 @@ AudioManager="*res://scripts/core/audio_manager.gd"
 SaveManager="*res://scripts/core/save_manager.gd"
 RunSession="*res://scripts/core/run_session.gd"
 Announcements="*res://scripts/core/announcements.gd"
+GraphicsQuality="*res://scripts/core/graphics_quality.gd"
 FrameWatch="*res://scripts/core/frame_watch.gd"
 
 [display]

@@ -39,6 +39,8 @@ const PROP_OUTLINE_COLOR: Color = Color(0.2, 0.12, 0.07)
 const PROP_OUTLINE_THICKNESS: float = 0.011
 
 static var _cache: Dictionary = {}  # "<instance id>|<profile>" -> Material
+static var _prop_outlines: Dictionary = {}  # a painted prop's material -> its outline
+static var _outline_props: bool = true
 
 
 static func apply(root: Node, profile: String = "prop") -> void:
@@ -82,6 +84,14 @@ static func apply_mesh(mesh: MeshInstance3D, profile: String) -> void:
 			_cache[key] = made
 		mesh.set_surface_override_material(surface, _cache[key])
 	mesh.set_meta(&"stylized", profile)
+
+
+## Draws painted props with their ink line, or without (GraphicsQuality).
+## Heroes and mobs always have theirs.
+static func set_prop_outlines(on: bool) -> void:
+	_outline_props = on
+	for material: ShaderMaterial in _prop_outlines:
+		material.next_pass = _prop_outlines[material] if on else null
 
 
 static func _has_meta_up(node: Node, meta: StringName) -> bool:
@@ -151,7 +161,9 @@ static func _make_painted(base: StandardMaterial3D, profile: String, tint: Color
 		_:
 			outline.set_shader_parameter("outline_color", PROP_OUTLINE_COLOR)
 			outline.set_shader_parameter("thickness", PROP_OUTLINE_THICKNESS)
-	material.next_pass = outline
+	if not character:
+		_prop_outlines[material] = outline
+	material.next_pass = outline if character or _outline_props else null
 	return material
 
 

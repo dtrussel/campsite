@@ -13,6 +13,7 @@ var delete_profile_button: Button = null
 ## Asks before the profile is deleted.
 var delete_profile_confirm: ConfirmationDialog = null
 var _root: Control = null
+var _blur_row: HBoxContainer = null
 
 
 func _ready() -> void:
@@ -35,14 +36,24 @@ func _ready() -> void:
 	column.add_child(title)
 	column.add_child(UiKit.divider(280))
 	column.add_child(HudWidgets.icon_button("play", "Play", _resume, Color(0.55, 0.9, 0.4), null, false))
-	column.add_child(HudWidgets.icon_button("help", "Help", _show_controls, UiKit.COLOR_GOLD, null, false))
-	column.add_child(HudWidgets.icon_button("restart", "Again", _restart, UiKit.COLOR_GOLD, null, false))
-	column.add_child(HudWidgets.icon_button("home", "Home", _quit_to_title, UiKit.COLOR_GOLD, null, false))
-	column.add_child(HudWidgets.icon_button("close", "Quit", _quit_game, Color(1.0, 0.45, 0.4), null, false))
+	# Two by two, so the settings below fit on the screen.
+	var grid: GridContainer = GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 10)
+	grid.add_child(HudWidgets.icon_button("help", "Help", _show_controls, UiKit.COLOR_GOLD, null, false))
+	grid.add_child(HudWidgets.icon_button("restart", "Again", _restart, UiKit.COLOR_GOLD, null, false))
+	grid.add_child(HudWidgets.icon_button("home", "Home", _quit_to_title, UiKit.COLOR_GOLD, null, false))
+	grid.add_child(HudWidgets.icon_button("close", "Quit", _quit_game, Color(1.0, 0.45, 0.4), null, false))
+	for button in grid.get_children():
+		(button as Control).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	column.add_child(grid)
 	column.add_child(UiKit.divider(280))
 	column.add_child(_volume_row("Music", AudioManager.music_volume, AudioManager.set_music_volume))
 	column.add_child(_volume_row("Sounds", AudioManager.sfx_volume, AudioManager.set_sfx_volume))
-	column.add_child(_choice_row("Blur", PostFx.BLUR_NAMES, PostFx.blur_level(), PostFx.set_blur_level))
+	column.add_child(_choice_row("Quality", GraphicsQuality.NAMES, GraphicsQuality.level, _pick_quality))
+	_blur_row = _choice_row("Blur", PostFx.BLUR_NAMES, PostFx.blur_level(), PostFx.set_blur_level)
+	column.add_child(_blur_row)
 	column.add_child(_toggle_row("Auto-fight", GameSettings.auto_attack(), GameSettings.set_auto_attack))
 	column.add_child(UiKit.divider(280))
 	delete_profile_button = HudWidgets.icon_button("close", "Delete profile", _ask_delete_profile,
@@ -120,6 +131,12 @@ func _choice_row(caption: String, names: PackedStringArray, value: int, on_picke
 		choice.pressed.connect(on_picked.bind(i))
 		row.add_child(choice)
 	return row
+
+
+## The graphics quality brings its own blur: show which.
+func _pick_quality(level: int) -> void:
+	GraphicsQuality.set_level(level)
+	(_blur_row.get_child(1 + PostFx.blur_level()) as Button).button_pressed = true
 
 
 func _unhandled_input(event: InputEvent) -> void:

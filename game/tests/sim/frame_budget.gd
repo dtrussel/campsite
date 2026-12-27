@@ -1,7 +1,8 @@
 extends Node
 
 ## Holds what a frame draws to a budget: draw calls and triangles for the
-## camp by day, and by night with a full field of mobs. Counts, not
+## camp by day, and by night with a full field of mobs, on each graphics
+## quality. Counts, not
 ## milliseconds, so any machine gives the same answer. Needs a renderer
 ## but no graphics card, and a 1280x720 window (mesh detail follows it):
 ##   xvfb-run -a -s "-screen 0 1280x720x24" godot --path game \
@@ -11,8 +12,12 @@ extends Node
 
 ## view -> the most draw calls and triangles; about 5% over what it draws.
 const BUDGET: Dictionary = {
-	"day": [570, 1150000],
-	"night": [680, 1460000],
+	"day high": [570, 1150000],
+	"day medium": [445, 685000],
+	"day low": [312, 316000],
+	"night high": [680, 1460000],
+	"night medium": [565, 1075000],
+	"night low": [420, 540000],
 }
 const MOBS: int = 14
 
@@ -57,14 +62,20 @@ func _frames(count: int) -> void:
 		await get_tree().process_frame
 
 
-func _measure(view: String) -> void:
+func _measure(time: String) -> void:
 	get_tree().paused = true
 	RenderingServer.render_loop_enabled = true
-	await _frames(3)
-	var calls: int = int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
-	var triangles: int = int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME))
+	for level in [GraphicsQuality.Level.HIGH, GraphicsQuality.Level.MEDIUM, GraphicsQuality.Level.LOW]:
+		GraphicsQuality.show_level(level)
+		await _frames(3)
+		_count("%s %s" % [time, GraphicsQuality.NAMES[level].to_lower()])
 	RenderingServer.render_loop_enabled = false
 	get_tree().paused = false
+
+
+func _count(view: String) -> void:
+	var calls: int = int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
+	var triangles: int = int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME))
 	var most: Array = BUDGET[view]
 	var fits: bool = calls > 0 and calls <= most[0] and triangles <= most[1]
 	print("frame_budget: %s %s draw calls %d of %d, triangles %d of %d" % [

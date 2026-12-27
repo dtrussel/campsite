@@ -78,10 +78,12 @@ them in `test-plan.md` files, archived in `docs/history/features/`.)
     40 ms every frame.
 - **Frame budget** (`game/tests/sim/frame_budget.tscn`, the last step of
   `tools/check.sh`, about 10 s). It draws a set day view and a set night
-  view with 14 mobs, and fails when their draw calls or triangles pass
+  view with 14 mobs, on each graphics quality, and fails when their draw calls or triangles pass
   the budget in its script. The counts are the same on every run and
   need no graphics card, only `xvfb-run`: without it the step says
-  SKIPPED, and with `FRAME_BUDGET=required` (CI) it fails. How long a
+  SKIPPED, and with `FRAME_BUDGET=required` (CI) it fails. If the
+  software renderer stops with "Illegal instruction", set
+  `GALLIUM_OVERRIDE_CPU_CAPS=avx`; the counts stay the same. How long a
   frame takes is never pass/fail; for that, see the `frames` lines a real
   machine writes to the playtest log, or press F3 in the game.
 - **Balance sim** (a tuning aid, not pass/fail). `tools/balance_sim.sh`

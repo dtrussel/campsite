@@ -94,6 +94,7 @@ func _build_grass() -> void:
 		multimesh.set_instance_color(i, colors[i])
 	var instance: MultiMeshInstance3D = MultiMeshInstance3D.new()
 	instance.name = "Grass"
+	instance.add_to_group(GraphicsQuality.GRASS)
 	instance.multimesh = multimesh
 	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var material: ShaderMaterial = ShaderMaterial.new()
@@ -336,18 +337,18 @@ func _build_border() -> void:
 		var p: Vector2 = _square_ring(angle, _rng.randf_range(border_inner - 1.5, border_inner + 3.0))
 		if _lane_gap(p, 3.6):
 			continue
-		_place_from(WALL_NEAR[WorldLayout.corner_zone(p)], p)
+		_place_far(WALL_NEAR[WorldLayout.corner_zone(p)], p)
 	# Middle ring: denser woods behind.
 	for i in range(70):
 		var angle: float = _rng.randf() * TAU
 		var p: Vector2 = _square_ring(angle, _rng.randf_range(border_inner + 3.0, border_outer - 6.0))
 		if _lane_gap(p, 2.4):
 			continue
-		_place_from(WALL_FAR[WorldLayout.corner_zone(p)], p)
+		_place_far(WALL_FAR[WorldLayout.corner_zone(p)], p)
 	# Backdrop: hills and mountains to close the horizon.
 	for i in range(26):
 		var angle: float = TAU * float(i) / 26.0 + _rng.randf_range(-0.08, 0.08)
-		_place_from(backdrop, _square_ring(angle, _rng.randf_range(border_outer - 4.0, border_outer + 4.0)))
+		_place_far(backdrop, _square_ring(angle, _rng.randf_range(border_outer - 4.0, border_outer + 4.0)))
 
 
 ## A point on a rounded square ring, so the border follows the square
@@ -366,6 +367,14 @@ func _lane_gap(p: Vector2, half_width: float) -> bool:
 func _place_from(models: Array, p: Vector2) -> Node3D:
 	var pick: Array = models[_rng.randi() % models.size()]
 	return _spawn_model(pick[0], Vector3(p.x, 0.0, p.y), _rng.randf_range(pick[1], pick[2]), _rng.randf() * TAU)
+
+
+## _place_from past the play area, where shadows may be left out.
+func _place_far(models: Array, p: Vector2) -> void:
+	var model: Node3D = _place_from(models, p)
+	if model != null:
+		model.add_to_group(GraphicsQuality.FAR_FOREST)
+		GraphicsQuality.dress(model)
 
 
 # --- Haunted lane mouths near the mob spawns -------------------------------

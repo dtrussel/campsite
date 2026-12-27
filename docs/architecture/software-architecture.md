@@ -93,6 +93,7 @@ Each autoload is a single small node script registered in
 | `RunSession`         | One run's lifecycle: start, continue, reset, the dawn autosave, `restore_finished` (see H). |
 | `Profile`            | Keeps a player's progress across runs, earns Camp Badges and announces them with `badge_earned` (see "Profile" and "Camp Badges" under H). |
 | `Announcements`      | Decides what the player is told and when, and hands each announcement to the registered display (see "Announcements and the display seam"). |
+| `GraphicsQuality`    | Low, Medium or High for this device: the one table of what each level leaves out, applied to the camp or the title. |
 | `FrameWatch`         | How smoothly the game runs here: a line per phase in the playtest log, and the F3 frame-rate display. |
 
 **Opening the camp.** `LoadingScreen` loads the gameplay scene and the
