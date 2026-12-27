@@ -5,9 +5,10 @@ extends CanvasLayer
 ##
 ## The team's key art shown while the camp loads after
 ## Play / Continue / Again, instead of a frozen frame. It sits on the
-## root (so it survives the scene change), loads the gameplay scene on a
-## background thread, swaps it in, and fades away once the camp has had
-## a moment to build. A tip for kids runs along the bottom.
+## root (so it survives the scene change), loads the gameplay scene and
+## the run's mobs on a background thread, swaps the camp in, and fades
+## away once the WarmUp has shown everything the run needs. Keys do
+## nothing meanwhile. A tip for kids runs along the bottom.
 ##
 ##   LoadingScreen.load_scene("res://scenes/main/Main.tscn")
 
@@ -60,7 +61,20 @@ const SCREENS: Array = [
 ## The picture shown last time, so the next load shows another one.
 static var _last_screen: int = -1
 
+## How full the bar is when everything is loaded; the WarmUp does the rest.
+const LOADED: float = 0.7
+
 var _path: String = ""
+## What is still to load: `_path`, then the run's mobs.
+var _to_load: Array[String] = []
+var _load_count: int = 1
+## Keeps what is loaded alive until the camp's own definitions hold it.
+var _loaded: Dictionary = {}  # path -> Resource
+var _warm_up: WarmUp = null
+## When loading and the warm-up began, by the real clock: `_elapsed` falls
+## behind when a frame is long.
+var _load_from: int = 0
+var _warm_from: int = 0
 var _root: Control = null
 var _art: TextureRect = null
 var _bar: ProgressBar = null
@@ -92,6 +106,11 @@ static func preview(progress: float = 0.6, index: int = -1, tip: int = -1) -> Lo
 	return screen
 
 
+## Whether the camp is open and being warmed up.
+func is_warming_up() -> bool:
+	return _warm_up != null and not _finishing
+
+
 func _ready() -> void:
 	if _root == null:
 		_build()
@@ -101,10 +120,33 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_root.modulate.a = 0.0
 	create_tween().tween_property(_root, "modulate:a", 1.0, FADE_IN)
-	if ResourceLoader.load_threaded_request(_path) != OK:
-		push_warning("LoadingScreen: threaded load failed, loading %s directly" % _path)
-		get_tree().change_scene_to_file(_path)
-		_swapped = true
+	_load_from = Time.get_ticks_msec()
+	_to_load = [_path]
+	_to_load.append_array(WarmUp.scene_paths(RunSession.config))
+	_load_count = _to_load.size()
+	_request_next()
+
+
+## One at a time: they share models and scripts.
+func _request_next() -> void:
+	if not _to_load.is_empty() and ResourceLoader.load_threaded_request(_to_load[0]) != OK:
+		_take_loaded(null)
+
+
+## The front of the queue is loaded, or null: it could not be.
+func _take_loaded(resource: Resource) -> void:
+	var path: String = _to_load.pop_front()
+	if resource == null:
+		push_warning("LoadingScreen: could not load %s in the background" % path)
+		resource = load(path)
+	_loaded[path] = resource
+	_request_next()
+
+
+## No key reaches the camp (its controls overlay) under the painting.
+func _input(event: InputEvent) -> void:
+	if _path != "" and not _finishing and event is InputEventKey and not event.is_action("toggle_frame_rate"):
+		get_viewport().set_input_as_handled()
 
 
 func _process(delta: float) -> void:
@@ -113,30 +155,38 @@ func _process(delta: float) -> void:
 	_elapsed += delta
 	# The slowest possible zoom, for a little life.
 	_art.scale = Vector2.ONE * (1.0 + minf(_elapsed, 6.0) * 0.007)
-	if not _swapped:
-		var progress: Array = []
-		var status: int = ResourceLoader.load_threaded_get_status(_path, progress)
-		if not progress.is_empty():
-			_bar.value = maxf(_bar.value, float(progress[0]) * 0.9)
-		if status == ResourceLoader.THREAD_LOAD_LOADED:
-			var scene: PackedScene = ResourceLoader.load_threaded_get(_path) as PackedScene
-			get_tree().change_scene_to_packed(scene)
-			_swapped = true
-		elif status == ResourceLoader.THREAD_LOAD_FAILED or status == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
-			push_warning("LoadingScreen: could not load %s" % _path)
-			get_tree().change_scene_to_file(_path)
-			_swapped = true
-		return
-	_bar.value = minf(1.0, _bar.value + delta * 0.8)
-	if not _finishing and _elapsed >= MIN_SECONDS and _bar.value >= 1.0:
-		_finish()
+	if not _to_load.is_empty():
+		_poll_load()
+	elif not _swapped:
+		_swapped = true
+		get_tree().change_scene_to_packed(_loaded[_path] as PackedScene)
+	elif _warm_up == null:
+		# The camp is in the tree, and has started its run.
+		_warm_from = Time.get_ticks_msec()
+		_warm_up = WarmUp.new()
+		add_child(_warm_up)
+		_warm_up.show_all(RunSession.config)
+	else:
+		_bar.value = lerpf(LOADED, 1.0, _warm_up.progress)
+		if not _finishing and _elapsed >= MIN_SECONDS and _warm_up.progress >= 1.0:
+			_finish()
+
+
+func _poll_load() -> void:
+	var progress: Array = []
+	var status: int = ResourceLoader.load_threaded_get_status(_to_load[0], progress)
+	var part: float = float(progress[0]) if not progress.is_empty() else 0.0
+	_bar.value = maxf(_bar.value, LOADED * (_load_count - _to_load.size() + part) / _load_count)
+	if status == ResourceLoader.THREAD_LOAD_LOADED:
+		_take_loaded(ResourceLoader.load_threaded_get(_to_load[0]))
+	elif status != ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		_take_loaded(null)
 
 
 func _finish() -> void:
 	_finishing = true
-	# Two frames for the camp to build its dressing under the cover.
-	await get_tree().process_frame
-	await get_tree().process_frame
+	var now: int = Time.get_ticks_msec()
+	PlaytestLog.write("loaded seconds=%.1f warm_up=%.1f" % [(now - _load_from) / 1000.0, (now - _warm_from) / 1000.0])
 	var tween: Tween = create_tween()
 	tween.tween_property(_root, "modulate:a", 0.0, FADE_OUT)
 	tween.tween_callback(queue_free)

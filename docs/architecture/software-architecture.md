@@ -93,6 +93,15 @@ Each autoload is a single small node script registered in
 | `RunSession`         | One run's lifecycle: start, continue, reset, the dawn autosave, `restore_finished` (see H). |
 | `Profile`            | Keeps a player's progress across runs, earns Camp Badges and announces them with `badge_earned` (see "Profile" and "Camp Badges" under H). |
 | `Announcements`      | Decides what the player is told and when, and hands each announcement to the registered display (see "Announcements and the display seam"). |
+| `GraphicsQuality`    | Low, Medium or High for this device: the one table of what each level leaves out, applied to the camp or the title. |
+| `FrameWatch`         | How smoothly the game runs here: a line per phase in the playtest log, and the F3 frame-rate display. |
+
+**Opening the camp.** `LoadingScreen` loads the gameplay scene and the
+run's mobs in the background, swaps the camp in, and then has `WarmUp`
+show everything the run can bring for one frame under the painting. A new
+mob or building is picked up from its definition; a new effect whose
+material is made in code goes in `WarmUp._effects()`, or it freezes the
+game the first time it shows.
 
 Camp Badges (`Badges`), the journal, the story library, starting perks,
 cosmetics and the endless record are static modules (`class_name`), not
@@ -117,7 +126,7 @@ registered, announcements are dropped, except story cards, which wait
 and open when a display registers.
 
 A display is any object with `show_banner(text, color, subtitle, icon)` (`icon` may be null),
-`show_story(beat, hint, on_dismissed)`, `show_toast(text, icon, color)`,
+`show_story(beat, hint, on_dismissed)`, `show_toast(text, icon, color, seconds)`,
 `show_boss_bar(boss)`, `hide_boss_bar()`,
 `show_push_warning(points, seconds)`, `hide_push_warning()` and
 `pick_perk(cards, auto_pick_seconds, on_picked)`. `show_story` calls
@@ -166,9 +175,10 @@ lives in `Announcements`, and the display applies none of them:
   `RunSession.is_restoring()`), the Moon Lantern's glow stages, the
   first torch crafted, the companion going down (with how to help, while
   a rescue is left).
-- **Toasts:** a badge earned, a journal page found in a chest, and a
-  hero taking a perk, which `PerkManager` raises with
-  `Announcements.toast(text, icon)`.
+- **Toasts:** a badge earned, a journal page found in a chest, a hero
+  taking a perk (`PerkManager`) and, once per device, that the Low
+  graphics quality exists (`GraphicsQuality`, when `FrameWatch` has seen
+  20 s under 30 fps). The last two call `Announcements.toast(text, icon)`.
 - **Pacing:** no banner is handed while a perk pick is open. The
   latest one raised during the pick is held (a newer one replaces it)
   and handed when the pick is answered, unless the run has ended; a

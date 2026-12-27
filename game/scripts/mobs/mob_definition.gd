@@ -81,6 +81,11 @@ func rolls_drop(misses: int, roll: float) -> bool:
 	return roll < drop_chance
 
 
+## Whether get_scene() answers without loading.
+func is_loaded() -> bool:
+	return _scene_cache != null
+
+
 func get_scene() -> PackedScene:
 	if _scene_cache == null and scene_path != "":
 		_scene_cache = load(scene_path) as PackedScene

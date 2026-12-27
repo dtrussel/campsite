@@ -28,11 +28,14 @@ The words this project uses for its own concepts. Use them in code, tickets and 
 - **Run config:** what a run starts from, fixed until the run ends: the party, the chapter (or an endless run), the nights to win, the seeds, and test settings such as the perk auto-pick time. The run config also answers the run's rules: which night the Moon-Eater comes, which dawn wins, how far an endless run is past the story. *Avoid:* inferring the chapter from the run length.
 - **Endless run:** a Chapter 2 run with no win and no Moon-Eater; it ends only in a loss, and how far it got can set a record.
 - **Continue:** resuming a run from its save.
+- **Warm-up:** getting everything a run can show ready while the loading screen is up, so nothing has to load in the middle of a night.
 - **Run outcome:** how a run ended, as the profile hears it: the run config, whether it was won, the night it ended on and the run's stats.
 
 ## On screen
 
 - **Announcement:** a message shown to the player about the run: a banner, a story card, a toast, the boss bar or a push's warning. The Announcements module decides when and whether one shows (first sightings, queueing story cards, holding back during a restore or under a perk pick) and hands it to the display; the HUD is that display and only draws it. *Not* the perk pick, which is a request that answers with a perk, nor feedback such as the sunset vignette.
+
+- **Graphics quality:** the one device setting (Low, Medium or High) that decides how much of the look is drawn, so weaker machines keep a steady frame rate. It never changes the rules of a run. *Avoid:* "graphics settings" for separate switches.
 
 ## Across runs
 

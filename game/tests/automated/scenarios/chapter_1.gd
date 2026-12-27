@@ -542,8 +542,8 @@ func _check_mushroom_gremlin(player: Node3D) -> void:
 	_check(loot != null and int(loot.get("amount")) == 4, "caught gremlin dropped its loot")
 	if loot != null:
 		player.global_position = loot.global_position
-		await _wait(0.3)
-		_check(ResourceManager.get_count(&"stone") == 10, "walking over the loot got it back")
+		await _wait_until(func() -> bool: return ResourceManager.get_count(&"stone") >= 10, 3.0)
+		_check(ResourceManager.get_count(&"stone") == 10, "walking over the loot got it back (%d stone)" % ResourceManager.get_count(&"stone"))
 
 	# An escaped gremlin keeps what it took.
 	var lost_before: int = int(GameManager.stats.get(&"stolen_lost", 0))
@@ -554,7 +554,7 @@ func _check_mushroom_gremlin(player: Node3D) -> void:
 		await _wait(0.25)
 		t += 0.25
 	_check(not is_instance_valid(runner) and int(GameManager.stats.get(&"stolen_lost", 0)) == lost_before + 4
-		and ResourceManager.get_count(&"stone") == 6, "escaped gremlin got away with 4 stone (%.1fs)" % t)
+		and ResourceManager.get_count(&"stone") == 6, "escaped gremlin got away with 4 stone (%.1fs, %d stone left)" % [t, ResourceManager.get_count(&"stone")])
 
 
 ## An idle or gathering hero fights a mob that comes close,

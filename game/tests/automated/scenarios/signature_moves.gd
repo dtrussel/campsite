@@ -235,8 +235,8 @@ func _run_star_shot_boss_scenario() -> void:
 	await _aim_and_press_space(boss.global_position)
 	_check(await _wait_until(func() -> bool: return boss.current_hp < boss.max_hp(), 2.0) and boss.max_hp() - boss.current_hp == STAR_DAMAGE,
 		"the Star Shot hurts the Moon-Eater (%d)" % (boss.max_hp() - boss.current_hp))
-	await _wait(0.2)
-	_check(pace[0] > 0.0 and _speed(boss) == pace[0], "but does not slow it (%.2f m/s, before %.2f)" % [_speed(boss), pace[0]])
+	# It may stand still for a moment to attack; a slow would last 2.5 s.
+	_check(pace[0] > 0.0 and await _wait_until(func() -> bool: return _speed(boss) == pace[0], 1.5), "but does not slow it (%.2f m/s, before %.2f)" % [_speed(boss), pace[0]])
 
 
 ## The companion `helper` uses their own move with two mobs in its area

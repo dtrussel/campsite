@@ -14,7 +14,7 @@ By night it becomes **a deep blue world with warm pools of fire and lantern ligh
 
 1. **Tilt-shift miniature.**
    - The camera looks down at about 42°, close to the kids, with a fairly narrow lens. Zoomed in, it lowers to 28° and looks across the camp (044).
-   - The top and bottom of the frame blur softly; the play band in the middle stays crisp. Since playtest 1 (044) the default blur is Soft (half the old radius, a wider crisp band); Strong keeps the original look.
+   - The top and bottom of the frame blur softly; the play band in the middle stays crisp. Since playtest 1 (044) the default blur is Soft (half the old radius, a wider crisp band); Strong keeps the original look. The full look described here is the High graphics quality; Medium, the default, leaves out the blur, the ink line on props and the far forest's shadows, and Low also the sun shadows, the glow and half the grass.
    - The UI is never blurred.
 2. **Golden hour by day.**
    - Light is warm amber and saturated. Shadows are deep but warm: brown and plum, never grey.
@@ -210,7 +210,7 @@ The camp sits in a forest clearing. Four mob lanes come in along the axes as ope
 
 Footpaths lead to each grove, and the old road runs south.
 
-The plan lives in `WorldLayout`. The rules and the map are in [`docs/history/features/032-world-layout/plan.md`](../history/features/032-world-layout/plan.md).
+The plan lives in `WorldLayout`. `GroundPaint` paints it on the ground once, when the game starts (`ground_plan.gdshader`); change paths, groves and tints there, not in `painted_ground.gdshader`. The rules and the map are in [`docs/history/features/032-world-layout/plan.md`](../history/features/032-world-layout/plan.md).
 
 ## UI: "campcraft" (feature 033)
 

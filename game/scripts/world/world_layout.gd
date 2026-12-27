@@ -91,7 +91,7 @@ static func corner_zone(p: Vector2) -> Zone:
 	return Zone.WOODLOT if p.x < 0.0 else Zone.BERRY_HOLLOW
 
 
-## Pushes the layout to the painted ground shader.
+## Pushes the layout to the ground plan shader (see GroundPaint).
 static func apply_to_ground(material: ShaderMaterial) -> void:
 	var segments: Array[Vector4] = []
 	var widths: PackedFloat32Array = PackedFloat32Array()

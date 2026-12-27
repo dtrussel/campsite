@@ -9,8 +9,8 @@ extends CanvasLayer
 ## run it follows TimeManager and cools the grade at night; the title
 ## backdrop passes a fixed `night_amount`. The blur has three levels in
 ## the pause menu, Off / Soft / Strong (saved in user://settings.cfg,
-## section "video"); Soft is the default. The
-## camera moves the crisp band with its zoom (`set_focus_center`).
+## section "video"); until one is picked it goes with the graphics
+## quality. The camera moves the crisp band with its zoom (`set_focus_center`).
 
 const SHADER: Shader = preload("res://shaders/post_tiltshift.gdshader")
 const SETTINGS_PATH: String = "user://settings.cfg"
@@ -38,10 +38,12 @@ var _tween: Tween = null
 static func blur_level() -> int:
 	var config: ConfigFile = ConfigFile.new()
 	if config.load(SETTINGS_PATH) != OK:
-		return Blur.SOFT
+		return GraphicsQuality.default_blur()
 	if config.has_section_key("video", "blur_level"):
 		return clampi(int(config.get_value("video", "blur_level")), Blur.OFF, Blur.STRONG)
-	return Blur.SOFT if bool(config.get_value("video", "tilt_shift", true)) else Blur.OFF
+	if config.has_section_key("video", "tilt_shift") and not bool(config.get_value("video", "tilt_shift")):
+		return Blur.OFF
+	return GraphicsQuality.default_blur()
 
 
 static func set_blur_level(level: int) -> void:

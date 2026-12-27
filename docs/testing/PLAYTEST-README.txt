@@ -74,6 +74,7 @@ CONTROLS (like League of Legends)
   N .................... call the night early (daytime only)
   W A S D .............. walk directly (optional)
   H / Esc .............. help / pause
+  F3 ................... show / hide the frame rate
 
 THE SCREEN (made for kids: mostly pictures, few words)
 ----------
@@ -108,6 +109,13 @@ Please tell us what you think about:
   night, pumpkins and lanterns at the forest edge.
 - The new start-up picture and loading screen: do the tips help?
 - Was it too easy or too hard? Which night was hardest?
+
+IF IT STUTTERS
+--------------
+The log file below notes how long the camp took to load and how smoothly
+each day and night ran, so just play as usual and send it. Press F3 to see the frame rate yourself.
+To make it smoother, pause (Esc) and set QUALITY to Low. High looks best
+and needs the most. The game starts on Medium.
 
 AFTER PLAYING
 -------------

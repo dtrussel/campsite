@@ -111,14 +111,7 @@ static func icon_popup(anchor: Node3D, icon: Texture2D, text: String = "", color
 	var holder: Node3D = Node3D.new()
 	scene_root.add_child(holder)
 	holder.global_position = anchor.global_position + Vector3(offset_x, height, 0)
-	var sprite: Sprite3D = Sprite3D.new()
-	sprite.texture = icon
-	sprite.pixel_size = 0.0075
-	sprite.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	sprite.no_depth_test = true
-	sprite.render_priority = 20
-	sprite.shaded = false
-	holder.add_child(sprite)
+	holder.add_child(popup_sprite(icon))
 	if cross:
 		var x: Label3D = Label3D.new()
 		x.text = "X"
@@ -154,6 +147,18 @@ static func icon_popup(anchor: Node3D, icon: Texture2D, text: String = "", color
 	tween.tween_property(holder, "global_position:y", holder.global_position.y + 0.8, 1.0).set_ease(Tween.EASE_OUT)
 	tween.tween_property(holder, "scale", Vector3.ONE * 0.01, 0.2)
 	tween.tween_callback(holder.queue_free)
+
+
+## The picture of an icon_popup.
+static func popup_sprite(picture: Texture2D) -> Sprite3D:
+	var sprite: Sprite3D = Sprite3D.new()
+	sprite.texture = picture
+	sprite.pixel_size = 0.0075
+	sprite.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	sprite.no_depth_test = true
+	sprite.render_priority = 20
+	sprite.shaded = false
+	return sprite
 
 
 static func icon(name: String) -> Texture2D:

@@ -28,8 +28,9 @@ func _ready() -> void:
 		push_warning("PlaytestLog: cannot open %s" % LOG_PATH)
 		return
 	_file.seek_end()
-	write("session_started version=%s os=%s" % [
-		ProjectSettings.get_setting("application/config/version", "dev"), OS.get_name()
+	write("session_started version=%s os=%s gpu=%s" % [
+		ProjectSettings.get_setting("application/config/version", "dev"), OS.get_name(),
+		RenderingServer.get_video_adapter_name()
 	])
 
 

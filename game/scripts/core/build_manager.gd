@@ -51,8 +51,8 @@ var _invalid_material: StandardMaterial3D
 
 
 func _ready() -> void:
-	_valid_material = _make_ghost_material(Color(0.3, 1.0, 0.4, 0.55))
-	_invalid_material = _make_ghost_material(Color(1.0, 0.3, 0.3, 0.55))
+	_valid_material = make_ghost_material(Color(0.3, 1.0, 0.4, 0.55))
+	_invalid_material = make_ghost_material(Color(1.0, 0.3, 0.3, 0.55))
 	_load_definitions()
 	# PerkManager is the next autoload but one: connect once it is ready.
 	_connect_perks.call_deferred()
@@ -407,7 +407,8 @@ func _collect_meshes(node: Node, out: Array[MeshInstance3D]) -> void:
 			_collect_meshes(child, out)
 
 
-func _make_ghost_material(color: Color) -> StandardMaterial3D:
+## The see-through look of the build-mode ghost.
+static func make_ghost_material(color: Color) -> StandardMaterial3D:
 	var material: StandardMaterial3D = StandardMaterial3D.new()
 	material.albedo_color = color
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
