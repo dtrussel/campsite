@@ -32,8 +32,8 @@ PROP = chibi.Proportions(legs=1.38, spine=1.08, arms=1.12)
 HEAD_SCALE = 1.32       # 3.4 heads tall; the sheet is 3.3
 FIST, BOOT = 1.14, 1.42
 
-SKIN, SKIN_SHADE = (1.0, 0.69, 0.53), (0.82, 0.4, 0.32)
-ARM, ARM_SHADE = (0.9, 0.57, 0.42), (0.68, 0.29, 0.22)     # the same skin; the head is graded deeper than the outfit
+SKIN, SKIN_SHADE = (0.99, 0.72, 0.53), (0.82, 0.43, 0.32)
+ARM, ARM_SHADE = (0.93, 0.63, 0.46), (0.73, 0.36, 0.25)     # the same skin; the head is graded deeper than the outfit
 HAIR_TIP, HAIR, HAIR_ROOT = (0.98, 0.84, 0.46), (0.9, 0.6, 0.2), (0.52, 0.26, 0.08)
 TEE, TEE_LIGHT, TEE_DARK = (0.22, 0.55, 0.96), (0.5, 0.8, 1.0), (0.12, 0.29, 0.7)
 SHORTS, SHORTS_LIGHT, SHORTS_DARK = (0.06, 0.47, 0.5), (0.2, 0.68, 0.64), (0.03, 0.24, 0.32)
@@ -553,7 +553,7 @@ def build():
     # The head: warm shadows, soft occlusion, and every state of the face.
     skin = dict(params, ao_strength=0.4, ao_distance=0.06, overlay=(FACE_PNG, "FaceUV"), cavity=0.3, shadow=(0.86, 0.56, 0.5), key_strength=0.3,
                 edge_strength=0.15, curvature_tint=((0.9, 0.7, 0.64), (1.05, 1.03, 1.02), 0.45), foot_darken=0.0)
-    deep = (1.15, 1.4, 0.8)
+    deep = (1.05, 1.15, 0.92)
     cells = face_atlas.bake_cells(head, dense_head, FACE, skin, name="leo")
     face_uvs = face_atlas.save_face_uv(head)
     paint_bake.paint(head, source="attribute", high=dense_head, **skin)
