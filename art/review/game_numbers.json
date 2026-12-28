@@ -84,8 +84,7 @@
       },
       "reference_speed": 3.993,
       "tool_hidden_parts": [
-        "Nela_Lantern",
-        "Nela_LanternGlow"
+        "Nela_Sling"
       ],
       "walk_reference_speed": 1.04
     }

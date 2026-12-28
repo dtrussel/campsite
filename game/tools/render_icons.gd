@@ -67,7 +67,7 @@ func _ready() -> void:
 	# Portraits: head-and-shoulders of each character.
 	var portraits: Array = [
 		["portrait_leo", "custom/leo.glb", "hero", ["Leo_Stick"], 0.17, 2.7],
-		["portrait_nela", "custom/nela.glb", "hero", ["Nela_Lantern", "Nela_LanternGlow"], 0.11, 2.7],
+		["portrait_nela", "custom/nela.glb", "hero", ["Nela_Sling"], 0.17, 2.7],
 		["portrait_imp", "custom/shadow_imp.glb", "shadow", [], -0.12, 3.1, {&"idle": "Imp_Idle", &"move": "Imp_Run"}],
 	]
 	for p in portraits:

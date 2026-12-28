@@ -2,25 +2,25 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://d4hwxu5jf41qb"
-path="res://.godot/imported/nela_Nela_Lantern_paint.webp-cdd2fdca6c33d80ba1e37981e0f00c7f.ctex"
+uid="uid://brygxsh1t4v88"
+path="res://.godot/imported/nela_Nela_Sling_paint.webp-7b5a0d79f717e67bf7d6d53b533bffd8.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "b2973f58a57b6f2cf542d470244a5993"
+"md5": "c82f803fee98f32b1aa75d8e05aaaa04"
 }
 
 [deps]
 
-source_file="res://assets/custom/nela_Nela_Lantern_paint.webp"
-dest_files=["res://.godot/imported/nela_Nela_Lantern_paint.webp-cdd2fdca6c33d80ba1e37981e0f00c7f.ctex"]
+source_file="res://assets/custom/nela_Nela_Sling_paint.webp"
+dest_files=["res://.godot/imported/nela_Nela_Sling_paint.webp-7b5a0d79f717e67bf7d6d53b533bffd8.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=0
 compress/high_quality=false
-compress/lossy_quality=0.9
+compress/lossy_quality=0.7
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0

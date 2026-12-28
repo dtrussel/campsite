@@ -103,7 +103,7 @@ const TOOL_SCALE: float = 1.9
 @export var footstep_dust: StringName = &""
 @export var step_distance: float = 1.1
 ## Model parts put away while a hand tool is out (Leo's stick, Nela's
-## lantern); set by HeroBody.
+## slingshot); set by HeroBody.
 @export var tool_hidden_parts: PackedStringArray = PackedStringArray()
 ## Logical state -> seconds into its clip (at speed 1) of the contact
 ## frame, where a blow connects (a hero's `attack`); set by HeroBody.

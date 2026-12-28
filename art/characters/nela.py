@@ -45,7 +45,7 @@ PINK, PINK_LIGHT = (0.88, 0.24, 0.38), (1.0, 0.5, 0.58)
 RED, RED_LIGHT = (0.86, 0.16, 0.16), (1.0, 0.42, 0.32)
 PLUSH, PLUSH_LIGHT, PLUSH_DARK = (0.92, 0.83, 0.68), (1.0, 0.96, 0.86), (0.66, 0.52, 0.42)
 BRASS, BRASS_LIGHT, BRASS_DARK = (0.72, 0.48, 0.14), (1.0, 0.84, 0.42), (0.38, 0.21, 0.07)
-GLOW = (1.0, 0.8, 0.38)
+GLOW = common.srgb((1.0, 0.6, 0.2))             # as the camp's lantern posts
 
 SHOULDER_Z, NECK_Z = FIG.shoulder_z, FIG.neck_z
 HEM = Z(0.7)                                    # the tee's
