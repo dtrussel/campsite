@@ -391,7 +391,7 @@ These are stored as `ResourceDefinition` `.tres` files; see the architecture doc
 - An idle hero walks to the oldest blueprint and hammers it up. Each
   building has its own `build_seconds` (2–4 s). Right-clicking a
   blueprint sends the hero to it.
-- Builders take out a wooden mallet (Leo's stick and Nela's lantern are
+- Builders take out a wooden mallet (Leo's stick and Nela's slingshot are
   put away) and work in a beat of two overhead blows, then fetching a
   plank or fiddling a peg in (feature 045). Each blow throws wood chips,
   squashes the building a little and flashes the ghost. Repairs use the

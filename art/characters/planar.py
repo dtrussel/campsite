@@ -14,8 +14,8 @@ never pick up a neighbouring part (the grey specks of a decimated bake)."""
 
 import math
 
+import bpy  # noqa: F401 (bmesh comes with it)
 import bmesh
-import bpy
 import numpy as np
 from mathutils import Matrix, Vector, noise
 

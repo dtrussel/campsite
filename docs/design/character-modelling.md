@@ -156,7 +156,8 @@ legs. Read landmarks by hand instead:
 
 ## The champion kit (Leo, 2026-12)
 
-New heroes use `art/characters/planar.py`; `leo.py` is the example.
+New heroes use `art/characters/planar.py`; the shared body, bake and
+export are `champion.py`'s; `leo.py` and `nela.py` are the examples.
 
 - **Loop:** `DRAFT=1 CLIPS=Leo_Idle` renders the painted colours without
   the bake in about 40 seconds. Compare those renders with the sheet

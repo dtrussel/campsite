@@ -27,9 +27,8 @@ import bpy  # noqa: E402
 import bmesh  # noqa: E402
 from mathutils import Matrix, Vector, noise  # noqa: E402
 
-from lib import common, paint_bake  # noqa: E402
+from lib import common, paint_bake, preview  # noqa: E402
 from characters import chibi, face_atlas, face_paint, head_loft, rig_anims  # noqa: E402
-from characters.leo import render_previews, sculpt_previews  # noqa: E402
 
 SKIN = (0.98, 0.74, 0.6)
 SKIN_SHADE = (0.86, 0.52, 0.42)
@@ -683,6 +682,37 @@ def measure_against_sheet(rig, body, head, hair_obj):
     out = os.environ.get("ART_PREVIEW_DIR", os.path.join(common.ROOT, "build", "art_previews"))
     for view in ("front", "side"):
         measure.silhouette([body, head, hair_obj], os.path.join(out, "mum_sil_%s.png" % view), view)
+
+
+def sculpt_previews(rig, meshes, name, *actions):
+    """SCULPT=1: clay views of the Idle pose, silhouettes at game size and
+    clay animation frames, for judging forms without paint."""
+    rig.data.pose_position = "POSE"
+    rig.animation_data_create()
+    rig.animation_data.action = bpy.data.actions.get("Idle")
+    bpy.context.scene.frame_set(1)
+    preview.render_clay(meshes, name, size=720)
+    preview.render_silhouette(meshes, name)
+    for action_name, frame in actions:
+        rig.animation_data.action = bpy.data.actions.get(action_name)
+        preview.render_clay(meshes, name + "_" + action_name, views=(("34", 30, 8),), size=480, frame=frame)
+
+
+def render_previews(rig, meshes, head, name, *actions):
+    rig.data.pose_position = "REST"
+    preview.render(meshes, name, elevation=10, azimuth=25)
+    preview.render([head], name + "_face", elevation=4, azimuth=12, size=512)
+    preview.render(meshes, name + "_back", elevation=15, azimuth=160, size=384)
+    rig.data.pose_position = "POSE"
+    rig.animation_data_create()
+    rig.animation_data.action = bpy.data.actions.get("Idle")
+    preview.render(meshes, name + "_front", frame=1, elevation=6, azimuth=15, size=768)
+    rig.data.pose_position = "REST"
+    rig.data.pose_position = "POSE"
+    rig.animation_data_create()
+    for action_name, frame in (("Idle", 1),) + actions:
+        rig.animation_data.action = bpy.data.actions.get(action_name)
+        preview.render(meshes, name + "_" + action_name, frame=frame, elevation=10, azimuth=25, size=384)
 
 
 def build():

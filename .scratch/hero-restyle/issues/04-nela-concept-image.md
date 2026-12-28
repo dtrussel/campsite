@@ -1,6 +1,6 @@
 # 04: Nela's concept image
 
-Status: ready-for-human
+Status: done
 
 Blocked by: 03
 
@@ -26,3 +26,5 @@ One concept sheet for Nela, laid out like Leo's (`art/reference/concept-2026-10/
 - The bun, the bunny and the lantern read when the image is shrunk to a thumbnail.
 
 ## Comments
+
+**2026-12-28: done.** The user's sheet is `art/reference/concept-2026-10/21_nela_champion_sheet.webp`. It fits Leo's. One slip: the back view has the lantern on her right, the other two on her left; the model puts it on her left, away from the slingshot hand.
