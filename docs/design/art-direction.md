@@ -126,6 +126,10 @@ grown-up match.
   kids and Mum answer to a more neutral version of it
   (`painted_hero_light.gdshaderinc`), so skin, blond hair and cloth stay
   as on their sheets. Judge their paint in the game, not in Blender.
+- **Their tools are living wood** and grow with every tier: Leo's root
+  sprouts horns, then holds an ember, then burns with a tall flame;
+  Nela's prongs curl like ferns, then grow a second fork, then glow
+  shard crystals. Fire is Leo's, shard green is Nela's.
 - **Light is painted in**: warm and bright on the head and shoulders,
   cooler and darker towards the feet, with crisp light edges.
 

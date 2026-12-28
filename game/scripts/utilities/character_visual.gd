@@ -105,6 +105,9 @@ const TOOL_SCALE: float = 1.9
 ## Model parts put away while a hand tool is out (Leo's stick, Nela's
 ## slingshot); set by HeroBody.
 @export var tool_hidden_parts: PackedStringArray = PackedStringArray()
+## What the tiers of the signature tool look like (a hero's, from
+## HeroDefinition.tier_looks; `show_tool_tier`). Null: no tiers to see.
+@export var tier_looks: PackedScene = null
 ## Logical state -> seconds into its clip (at speed 1) of the contact
 ## frame, where a blow connects (a hero's `attack`); set by HeroBody.
 @export var contact_times: Dictionary = {}
@@ -140,6 +143,7 @@ var _step_travel: float = 0.0
 var _tool_slot: BoneAttachment3D = null
 var _tools: Dictionary = {}  # key -> Node3D
 var _tool_key: StringName = &""
+var _tool_look: ToolLook = null
 ## Game seconds until the playing action's contact frame (< 0: none).
 var _contact_remaining: float = -1.0
 ## Footstep puffs made so far (tests).
@@ -371,7 +375,28 @@ func tool_shown() -> StringName:
 	return _tool_key
 
 
+## Shows the signature tool at tier `n` (0: the one the hero starts with).
+func show_tool_tier(n: int) -> void:
+	if _tool_look == null:
+		if n <= 0 or tier_looks == null or model == null:
+			return
+		var skeleton: Skeleton3D = model.find_child("Skeleton3D", true, false) as Skeleton3D
+		if skeleton != null:
+			_tool_look = ToolLook.attach(skeleton, TOOL_BONE, tier_looks, style)
+		if _tool_look == null:
+			return
+		_tool_look.visible = _tool_key == &""
+	_tool_look.show_tier(n)
+
+
+## The tool tier in sight; 0 while another tool is out (tests).
+func tool_tier_shown() -> int:
+	return _tool_look.tier if _tool_look != null and _tool_look.visible else 0
+
+
 func _set_tool_parts_visible(shown: bool) -> void:
+	if _tool_look != null:
+		_tool_look.visible = shown
 	for part in tool_hidden_parts:
 		var node: Node3D = model.find_child(part, true, false) as Node3D
 		if node != null and not hidden_parts.has(part):

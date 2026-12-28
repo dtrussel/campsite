@@ -9,6 +9,7 @@
 [ext_resource type="Script" path="res://scripts/characters/spring_chain.gd" id="6_spring"]
 [ext_resource type="Resource" path="res://assets/custom/leo_face.tres" id="7_face"]
 [ext_resource type="Script" path="res://scripts/characters/signature_move.gd" id="8_move"]
+[ext_resource type="PackedScene" path="res://assets/custom/leo_tiers.glb" id="9_tiers"]
 
 [sub_resource type="Resource" id="big_whirl"]
 script = ExtResource("8_move")
@@ -146,6 +147,7 @@ attack_cooldown = 0.65
 companion_attack_cooldown = 0.75
 ranged = false
 signature_tiers = Array[ExtResource("5_tier")]([SubResource("tier_1"), SubResource("tier_2"), SubResource("tier_3")])
+tier_looks = ExtResource("9_tiers")
 signature_move = SubResource("big_whirl")
 rating_health = 3
 rating_power = 3

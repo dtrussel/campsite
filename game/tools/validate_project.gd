@@ -338,6 +338,7 @@ func _validate_heroes(recipe_ids: Dictionary) -> void:
 		else:
 			for problem in hero.signature_move.problems():
 				_fail("%s: its signature move %s" % [hero.resource_path, problem])
+		_validate_tier_looks(hero)
 		for n in range(1, hero.tier_count() + 1):
 			var tier: ToolTier = hero.tier(n)
 			if tier == null or tier.recipe == &"":
@@ -396,6 +397,8 @@ func _validate_hero_contact_times() -> void:
 ## The hero triangle budget (art/README.md), over every mesh in a hero's
 ## model.
 const HERO_TRIANGLE_BUDGET: int = 40000
+## And for what one tool tier adds to it (art/characters/tool_tiers.py).
+const TIER_LOOK_TRIANGLE_BUDGET: int = 3000
 
 
 ## Each hero's model stays within the hero triangle budget, and each of
@@ -459,16 +462,41 @@ func _validate_face_atlas(owner_label: String, model: Node, atlas: FaceAtlas, st
 	_fail("%s: '%s' has no face surface (material '%s')" % [owner_label, atlas.mesh, atlas.material])
 
 
+## Every tier of a hero's tool has its look, within the tool budget.
+func _validate_tier_looks(hero: HeroDefinition) -> void:
+	if hero.tier_count() == 0:
+		return
+	if hero.tier_looks == null:
+		_fail("%s: its tool tiers need tier_looks" % hero.resource_path)
+		return
+	var looks: Node = hero.tier_looks.instantiate()
+	for n in range(1, hero.tier_count() + 1):
+		var tris: int = 0
+		for mesh: MeshInstance3D in looks.find_children(ToolLook.mesh_name(n) + "*", "MeshInstance3D", true, false):
+			tris += _mesh_triangles(mesh.mesh)
+		if looks.find_child(ToolLook.mesh_name(n), true, false) == null:
+			_fail("%s: tier_looks has no '%s'" % [hero.resource_path, ToolLook.mesh_name(n)])
+		elif tris > TIER_LOOK_TRIANGLE_BUDGET:
+			_fail("%s: the look of tool tier %d has %d triangles, over the budget of %d"
+				% [hero.resource_path, n, tris, TIER_LOOK_TRIANGLE_BUDGET])
+	looks.free()
+
+
 ## Every triangle of every mesh in `model`.
 func _model_triangles(model: Node) -> int:
 	var tris: int = 0
 	for node in model.find_children("*", "MeshInstance3D", true, false):
-		var mesh: Mesh = (node as MeshInstance3D).mesh
-		for surface in (mesh.get_surface_count() if mesh != null else 0):
-			var arrays: Array = mesh.surface_get_arrays(surface)
-			var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
-			tris += indices.size() / 3 if not indices.is_empty() \
-				else (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3
+		tris += _mesh_triangles((node as MeshInstance3D).mesh)
+	return tris
+
+
+func _mesh_triangles(mesh: Mesh) -> int:
+	var tris: int = 0
+	for surface in (mesh.get_surface_count() if mesh != null else 0):
+		var arrays: Array = mesh.surface_get_arrays(surface)
+		var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+		tris += indices.size() / 3 if not indices.is_empty() \
+			else (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3
 	return tris
 
 

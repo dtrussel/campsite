@@ -9,6 +9,7 @@
 [ext_resource type="Script" path="res://scripts/characters/spring_chain.gd" id="6_spring"]
 [ext_resource type="Resource" path="res://assets/custom/nela_face.tres" id="7_face"]
 [ext_resource type="Script" path="res://scripts/characters/signature_move.gd" id="8_move"]
+[ext_resource type="PackedScene" path="res://assets/custom/nela_tiers.glb" id="9_tiers"]
 
 [sub_resource type="Resource" id="star_shot"]
 script = ExtResource("8_move")
@@ -158,6 +159,7 @@ attack_cooldown = 0.75
 companion_attack_cooldown = 0.75
 ranged = true
 signature_tiers = Array[ExtResource("5_tier")]([SubResource("tier_1"), SubResource("tier_2"), SubResource("tier_3")])
+tier_looks = ExtResource("9_tiers")
 signature_move = SubResource("star_shot")
 rating_health = 2
 rating_power = 2

@@ -22,6 +22,7 @@ static func apply(character: Node3D, hero: HeroDefinition) -> void:
 		visual.walk_reference_speed = hero.walk_reference_speed
 		visual.step_distance = hero.step_distance
 		visual.tool_hidden_parts = hero.tool_hidden_parts
+		visual.tier_looks = hero.tier_looks
 		visual.outfit_mesh = hero.outfit_mesh
 		visual.outfit_tint = Cosmetics.outfit_tint(hero.id)
 		visual.head_look = true

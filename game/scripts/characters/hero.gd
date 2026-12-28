@@ -510,6 +510,7 @@ func apply_signature() -> void:
 ## save being restored).
 func set_tool_tier(tier: int, quiet: bool = false) -> void:
 	_tool.raise_to(tier, quiet)
+	_visual.show_tool_tier(_tool.tier)
 
 
 ## True if a tier the hero owns has `effect` (ToolTier.EFFECTS).
@@ -625,6 +626,7 @@ func load_state(data: Dictionary) -> void:
 ## ProgressionManager's reset). `health_changed` still updates the bars.
 func reset() -> void:
 	_tool.clear()
+	_visual.show_tool_tier(0)
 	_attacks.reset()
 	_signature_move.reset()
 	if stats != null:

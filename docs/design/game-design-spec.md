@@ -517,6 +517,9 @@ These numbers are each tier's `ToolTier` fields in `leo.tres` and
 - **The shard trade-off.** Tiers 2 and 3 cost 6 Glow Shards between
   them, per hero, and every shard spent there is one the Moon Lantern
   doesn't get (it needs 11 in Chapter 1).
+- **The tool in the hand** grows with its tier (living wood: horns, an
+  ember, a flame; fern curls, a second fork, crystals), so it shows who
+  has what (`HeroDefinition.tier_looks`, `ToolLook`).
 - **The HUD** draws one small ember pip per owned tier under the attack
   slot:
 

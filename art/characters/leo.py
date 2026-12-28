@@ -327,6 +327,16 @@ def harness(kit):
 STAFF_TOP, GRIP, KNOB = 0.88, 0.04, 0.105
 
 
+def staff_at(down, x):
+    """The staff's middle and radius at `x` in the handslot.r frame (also
+    for tool_tiers.py); `down`: how far below the hand it ends."""
+    t = (down - x) / (down + STAFF_TOP)
+    r = GRIP * (0.95 + 0.25 * max(0.0, x) / down) + (KNOB - GRIP) * (max(0.0, -x) / STAFF_TOP) ** 3
+    away = min(1.0, max(0.0, abs(x) - 0.12) / 0.2)            # straight where he holds it
+    bend = Vector((0, noise.noise(Vector((t * 5, 1, 0))), noise.noise(Vector((t * 5, 5, 0))))) * 0.08 * away
+    return Vector((x, 0, 0)) + bend, r
+
+
 def staff(kit, rig):
     """His walking stick, a great weapon with a knotted root for a head,
     in the handslot.r frame (+X runs down it). Leo_Attack strikes with
@@ -334,13 +344,8 @@ def staff(kit, rig):
     down = chibi.idle_hand_height(rig)
     secs, n = [], 13
     for i in range(n):
-        t = i / (n - 1)
-        x = down - t * (down + STAFF_TOP)
-        up = max(0.0, -x) / STAFF_TOP
-        r = GRIP * (0.95 + 0.25 * max(0.0, x) / down) + (KNOB - GRIP) * up ** 3
-        away = min(1.0, max(0.0, abs(x) - 0.12) / 0.2)            # straight where he holds it
-        bend = Vector((0, noise.noise(Vector((t * 5, 1, 0))), noise.noise(Vector((t * 5, 5, 0))))) * 0.08 * away
-        secs.append((Vector((x, 0, 0)) + bend, r * (1 + 0.12 * (i % 2)), r * (1 + 0.12 * ((i + 1) % 2)), 2.2))
+        middle, r = staff_at(down, down - i / (n - 1) * (down + STAFF_TOP))
+        secs.append((middle, r * (1 + 0.12 * (i % 2)), r * (1 + 0.12 * ((i + 1) % 2)), 2.2))
 
     def bark(p, n):
         t = max(0.0, min(1.0, (down - p.x) / (down + STAFF_TOP)))

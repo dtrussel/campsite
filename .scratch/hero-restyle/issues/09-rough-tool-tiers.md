@@ -1,6 +1,6 @@
 # 09: Rough tool tiers
 
-Status: ready-for-human
+Status: done
 
 Blocked by: 08
 
@@ -14,3 +14,5 @@ Pictures: `../rough-tiers/leo.webp`, `../rough-tiers/nela.webp`. Script: `../rou
 ## Comments
 
 **2026-12-28: built, waiting for the user's pick.** Each tier is a separate add-on on the right hand's slot, over the approved tool, so the heroes need no new bake. Rough: flat colours, still flames, and the tent pegs come close to Leo's face.
+
+**2026-12-28: the user picked B, living wood, for both.**
