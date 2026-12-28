@@ -1,6 +1,6 @@
 # 06: Mum's concept image
 
-Status: ready-for-human
+Status: done
 
 Blocked by: 05
 
@@ -26,3 +26,5 @@ One concept sheet for Mum, laid out like the kids' (`20_leo_champion_sheet.webp`
 - The lime jacket, the scarf and the blue bedroll read when the image is shrunk to a thumbnail.
 
 ## Comments
+
+**2026-12-28: done.** The user's sheet is `art/reference/concept-2026-10/22_mum_champion_sheet.webp`. Mug and badge are on the same side in every view.

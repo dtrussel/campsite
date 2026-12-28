@@ -20,8 +20,7 @@ import sys
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
-import bpy  # noqa: E402,F401 (bmesh comes with it)
-import bmesh  # noqa: E402
+import bpy  # noqa: E402,F401 (mathutils comes with it)
 from mathutils import Matrix, Vector, noise  # noqa: E402
 
 from lib import common  # noqa: E402
@@ -190,42 +189,12 @@ def trousers(kit, s):
 
 
 def hair(kit):
-    c, r = HEAD.c, HEAD.r
+    c = HEAD.c
 
     def P3(x, y, z):
         return c + Vector((x, y, z))
 
-    # The hair swept up to the bun is one form, gathered into broad
-    # ridges that run to it, like a pumpkin's.
-    axis = (BUN - c).normalized()
-    e1 = axis.cross(X).normalized()
-
-    def ridge(p):
-        """0 in a groove, 1 on a ridge."""
-        d = p - c
-        return abs(math.cos(math.atan2(d.dot(X), d.dot(e1)) * 5))
-
-    def colour(p, n):
-        d = p - c
-        g = noise.noise(Vector((math.atan2(d.dot(X), d.dot(e1)) * 6, d.length, 2.0)))
-        base = common.lerp(HAIR_ROOT, HAIR, max(0.3, min(1.0, 0.6 + (p.z - c.z) * 2.6)))
-        base = common.lerp(base, HAIR_TIP, 0.35 * ridge(p) ** 3)
-        base = common.lerp(base, HAIR_ROOT, 0.7 * (1 - ridge(p)) ** 2)
-        return common.lerp(base, HAIR_TIP if g > 0 else HAIR_ROOT, min(0.25, abs(g) * 0.6))
-    shell = chibi.ellipsoid(c + Vector((0, 0.024, 0.008)), (r.x + 0.034, r.y + 0.03, r.z + 0.03), name="shell", segs=(56, 30))
-    for v in shell.data.vertices:
-        d = v.co - c
-        rim = max(0.0, 1.0 - max(0.0, d.normalized().dot(axis)) ** 6)
-        v.co += d.normalized() * 0.022 * (ridge(v.co) ** 0.6 - 0.6) * rim
-    bm = bmesh.new()
-    bm.from_mesh(shell.data)
-    # Open at the face, over the ears and below the nape.
-    bmesh.ops.delete(bm, geom=[v for v in bm.verts if (v.co.y < c.y - 0.02 and v.co.z < c.z + 0.1) or v.co.z < c.z - 0.2
-                               or (v.co.y < c.y + 0.07 and v.co.z < c.z + 0.02)], context="VERTS")
-    bm.to_mesh(shell.data)
-    bm.free()
-    chibi.decimate_tris(shell, 1500)
-    kit.add(shell, colour, "head", soften=2, edges=0)
+    champion.swept_hair(kit, HEAD, BUN)
 
     def strand(chain, root, controls, width, up, **shape):
         champion.strand(kit, chain, chain_bones(chain), root, controls, width, up, **shape)
@@ -250,30 +219,8 @@ def hair(kit):
         a = P3(s * 0.222, -0.105, 0.085)
         strand(chain, a, [a + Vector((s * 0.09, -0.09, -drop * 0.3)), a + Vector((s * 0.075, -0.12, -drop * 0.7)), a + Vector((-s * 0.09, -0.12, -drop * 0.95)),
                           a + Vector((s * 0.1, -0.06, -drop * 1.25))], 0.05, (s * 0.6, -1, 0.1), steps=13, peak=0.4)
-    bun(kit)
-
-
-def bun(kit):
-    """The big bouncy bun: fat loops of hair rising from a purple band."""
-    axis = BUN_AXIS
-    side = X
-    back = axis.cross(side).normalized()
-    back = back if back.y > 0 else -back
-
-    def at(up, out=0.0, angle=0.0):
-        return BUN + axis * up + (side * math.sin(angle) + back * math.cos(angle)) * out
-    core = chibi.ellipsoid(at(0.115), (0.15, 0.15, 0.118), name="core", segs=(14, 10))
-    kit.add(core, common.lerp(HAIR_ROOT, HAIR, 0.6), "hair.bun.1")
-    # (turn about the axis, 0 behind; reach out; height; width)
-    for angle, out, top, width in ((0.0, 0.165, 0.2, 0.115), (1.05, 0.17, 0.19, 0.115), (-1.05, 0.17, 0.19, 0.115), (2.1, 0.155, 0.215, 0.115),
-                                   (-2.1, 0.155, 0.215, 0.115), (3.14, 0.13, 0.235, 0.105), (0.25, 0.09, 0.27, 0.088)):
-        controls = [at(-0.02, out * 1.5, angle), at(top * 1.35, out * 1.6, angle), at(top * (1.2 if out > 0.14 else 0.92), -0.015, angle)]
-        up = (at(0.12, 1.0, angle) - at(0.12)).normalized() + axis * 0.6
-        obj, pts = planar.lock(at(0.0, 0.045, angle), controls, width, up, peak=0.6, blunt=0.5, thick=0.7, steps=10)
-        kit.add(obj, planar.lock_paint(pts, up, HAIR_TIP, HAIR, HAIR_ROOT), "hair.bun.1", detail=0.008, soften=6)
-    band = chibi.torus((0, 0, 0), 0.088, 0.03, name="band", segs=(18, 8))
-    band.data.transform(Matrix.Translation(at(0.012)) @ Matrix((side, back, axis)).transposed().to_4x4())
-    kit.add(band, shade(BAND_LIGHT, BAND, BAND_DARK, BUN.z - 0.08, BUN.z + 0.09), "head")
+    # The big bouncy bun, out of a purple band.
+    champion.bun(kit, BUN, BUN_AXIS, 1.0, shade(BAND_LIGHT, BAND, BAND_DARK, BUN.z - 0.08, BUN.z + 0.09))
 
 
 # ----------------------------------------------------------------- gear

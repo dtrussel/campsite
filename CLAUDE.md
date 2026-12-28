@@ -11,7 +11,7 @@ live in `docs/`, and work is tracked as local markdown issues in
   clothes: read
   [`docs/design/character-modelling.md`](docs/design/character-modelling.md)
   first. It covers the measured render-and-compare loop, the proportion
-  targets, the tools (`art/lib/measure.py`, `MEASURE=1`, `HEAD_ONLY=1`)
+  targets, the tools (`DRAFT=1`, `art/lib/measure.py`)
   and the gotchas.
 - **Any art work:** [`art/README.md`](art/README.md) for the pipeline
   and budgets, and

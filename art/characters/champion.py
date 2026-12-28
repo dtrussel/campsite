@@ -7,10 +7,12 @@ clothes, the hair and the hero gear.
 DRAFT=1 previews without the bake or the export (about 40 s);
 CLIPS=Leo_Idle,... keys only the clips named."""
 
+import math
 import os
 
 import bpy
-from mathutils import Matrix, Vector
+import bmesh
+from mathutils import Matrix, Vector, noise
 
 from characters import chibi, face_atlas, face_paint, head_loft, hero_clips, planar
 from characters.planar import F, U, X, ramp, roll, shade, slab  # noqa: F401
@@ -119,9 +121,24 @@ class Figure:
             kit.add(part, skin(-0.15, 0.04, 2), "hand.l")
         kit.transform(Matrix.Translation((self.AX(0.765), 0, z)), first)
 
-    def boots(self, kit, s, lace_colour, lace_light):
+    def open_hands(self, kit):
+        """Two big relaxed open hands."""
+        z = self.shoulder_z
+        for s, side in ((-1, "r"), (1, "l")):
+            ball = chibi.ellipsoid((s * self.AX(0.775), 0, z), (0.075, 0.078, 0.07), name="wrist", segs=(10, 8))
+            kit.add(ball, ARM, "wrist." + side)
+            first = len(kit.low)
+            for part in planar.open_hand(self.fist):
+                if s < 0:
+                    part.data.transform(Matrix.Scale(-1, 4, X))
+                    part.data.flip_normals()
+                kit.add(part, shade(ARM, ARM, ARM_SHADE, -0.13, 0.04), "hand." + side, edges=0.3)
+            kit.transform(Matrix.Translation((s * self.AX(0.765), 0, z)), first)
+
+    def boots(self, kit, s, lace_colour, lace_light, shaft=None):
         """A planar hiking boot: one wedge-shaped upper, a padded collar, a
-        thick pale sole and two fat laces."""
+        thick pale sole and two fat laces. `shaft`: how high a tall
+        boot's leg reaches, laced all the way up."""
         k, h, x = self.boot, 0.85 * self.boot, s * 0.172
         bone = "foot." + ("l" if s > 0 else "r")
 
@@ -136,14 +153,31 @@ class Figure:
             # A darker toe cap and heel counter.
             return common.lerp(c, LEATHER_DARK, 0.4) if p.y < -0.158 * k + 0.3 * (p.z - 0.08) or p.y > 0.078 * k else c
         kit.add(upper, leather, bone)
-        collar = planar.planar([sec(0.008, 0.186, 0.088, 0.093 / 0.85), sec(0.008, 0.2, 0.097, 0.102 / 0.85), sec(0.008, 0.218, 0.097, 0.102 / 0.85),
-                                sec(0.008, 0.23, 0.086, 0.09 / 0.85)], X, F, "collar", sides=10, bevel=0.01)
-        kit.add(collar, shade(LEATHER_LIGHT, LEATHER_LIGHT, LEATHER, 0.17 * h, 0.23 * h), bone)
+        if shaft is None:
+            collar = planar.planar([sec(0.008, 0.186, 0.088, 0.093 / 0.85), sec(0.008, 0.2, 0.097, 0.102 / 0.85), sec(0.008, 0.218, 0.097, 0.102 / 0.85),
+                                    sec(0.008, 0.23, 0.086, 0.09 / 0.85)], X, F, "collar", sides=10, bevel=0.01)
+            kit.add(collar, shade(LEATHER_LIGHT, LEATHER_LIGHT, LEATHER, 0.17 * h, 0.23 * h), bone)
+        else:
+            shin, y = "lowerleg." + bone[-1], 0.012 * k
+            leg = planar.planar([((x, y, 0.12 * h), 0.078 * k, 0.086 * k, 2.5), ((x, y, 0.2 * h), 0.084 * k, 0.092 * k, 2.5),
+                                 ((x, y, shaft - 0.03), 0.088 * k, 0.094 * k, 2.5)], X, F, "shaft", sides=10, bevel=0.018)
+            kit.add(leg, shade(LEATHER_LIGHT, LEATHER, LEATHER_DARK, 0.1 * h, shaft + 0.04), shin)
+            top = planar.planar([((x, y, shaft - 0.055), 0.09 * k, 0.096 * k, 2.5), ((x, y, shaft - 0.045), 0.1 * k, 0.106 * k, 2.5),
+                                 ((x, y, shaft - 0.008), 0.1 * k, 0.106 * k, 2.5), ((x, y, shaft), 0.088 * k, 0.094 * k, 2.5)], X, F, "collar", sides=10, bevel=0.01)
+            kit.add(top, shade(LEATHER_LIGHT, LEATHER_LIGHT, LEATHER, shaft - 0.07, shaft), shin)
+            kit.add(slab((0.085 * k, 0.03 * k, shaft - 0.12 * h), (x, y - 0.093 * k, (shaft + 0.2 * h) / 2 + 0.015), bevel=0.012, name="tongue"), LEATHER_DARK, shin)
+            # Fat crossed laces.
+            rows = 3
+            for i in range(rows):
+                z = 0.215 * h + (shaft - 0.09 - 0.215 * h) * i / (rows - 1)
+                for tilt in (-0.26, 0.26):
+                    kit.add(slab((0.128 * k, 0.024 * k, 0.022 * k), (x, y - 0.106 * k - 0.004 * (tilt > 0), z), bevel=0.01, rot=Matrix.Rotation(tilt, 4, "Y"), name="lace"),
+                            lambda p, n: common.lerp(lace_colour, lace_light, max(0.0, n.z) * 0.7), shin)
         sole = chibi.sole_slab(x, -0.053 * k, 0.112 * k, 0.184 * k, 0.055 * h, 0.028 * h, bevel=0.014, segments=18)
         for v in sole.data.vertices:
             v.co.z += 0.03 * k * max(0.0, (-v.co.y - 0.13 * k) / (0.1 * k)) ** 2
         kit.add(sole, shade(SOCK, common.lerp(SOCK, LEATHER, 0.25), common.lerp(SOCK, LEATHER, 0.6), 0.0, 0.055 * h), bone)
-        for i in range(2):
+        for i in range(2 if shaft is None else 1):
             lace = slab((0.135 * k, 0.036 * k, 0.03 * k), (x, (-0.132 + 0.048 * i) * k, (0.155 + 0.03 * i) * h), bevel=0.012, rot=Matrix.Rotation(-0.65, 4, "X"),
                         name="lace")
             kit.add(lace, lambda p, n: common.lerp(lace_colour, lace_light, max(0.0, n.z) * 0.7), bone)
@@ -197,13 +231,74 @@ def strand(kit, chain, bones, root, controls, width, up, **shape):
     kit.add(obj, planar.lock_paint(pts, up, HAIR_TIP, HAIR, HAIR_ROOT), (pts, "head", bones), detail=0.008, soften=6)
 
 
+def swept_hair(kit, frame, bun):
+    """The hair swept back to a bun at `bun`: one form, gathered into broad
+    ridges that run to it, like a pumpkin's."""
+    c, r = frame.c, frame.r
+    axis = (bun - c).normalized()
+    e1 = axis.cross(X).normalized()
+
+    def ridge(p):
+        """0 in a groove, 1 on a ridge."""
+        d = p - c
+        return abs(math.cos(math.atan2(d.dot(X), d.dot(e1)) * 5))
+
+    def colour(p, n):
+        d = p - c
+        g = noise.noise(Vector((math.atan2(d.dot(X), d.dot(e1)) * 6, d.length, 2.0)))
+        base = common.lerp(HAIR_ROOT, HAIR, max(0.3, min(1.0, 0.6 + (p.z - c.z) * 2.6)))
+        base = common.lerp(base, HAIR_TIP, 0.35 * ridge(p) ** 3)
+        base = common.lerp(base, HAIR_ROOT, 0.7 * (1 - ridge(p)) ** 2)
+        return common.lerp(base, HAIR_TIP if g > 0 else HAIR_ROOT, min(0.25, abs(g) * 0.6))
+    shell = chibi.ellipsoid(c + Vector((0, 0.024, 0.008)), (r.x + 0.034, r.y + 0.03, r.z + 0.03), name="shell", segs=(56, 30))
+    for v in shell.data.vertices:
+        d = v.co - c
+        rim = max(0.0, 1.0 - max(0.0, d.normalized().dot(axis)) ** 6)
+        v.co += d.normalized() * 0.022 * (ridge(v.co) ** 0.6 - 0.6) * rim
+    bm = bmesh.new()
+    bm.from_mesh(shell.data)
+    # Open at the face, over the ears and below the nape.
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if (v.co.y < c.y - 0.02 and v.co.z < c.z + 0.1) or v.co.z < c.z - 0.2
+                               or (v.co.y < c.y + 0.07 and v.co.z < c.z + 0.02)], context="VERTS")
+    bm.to_mesh(shell.data)
+    bm.free()
+    chibi.decimate_tris(shell, 1500)
+    kit.add(shell, colour, "head", soften=2, edges=0)
+
+
+def bun(kit, root, axis, size=1.0, band=None):
+    """A bun of fat loops of hair rising from `root` along `axis`, on the
+    spring chain hair.bun; `band`: the colour of the ring round its foot."""
+    side = X
+    back = axis.cross(side).normalized()
+    back = back if back.y > 0 else -back
+
+    def at(up, out=0.0, angle=0.0):
+        return root + (axis * up + (side * math.sin(angle) + back * math.cos(angle)) * out) * size
+    core = chibi.ellipsoid(at(0.115), (0.15 * size, 0.15 * size, 0.118 * size), name="core", segs=(14, 10))
+    kit.add(core, common.lerp(HAIR_ROOT, HAIR, 0.6), "hair.bun.1")
+    # (turn about the axis, 0 behind; reach out; height; width)
+    for angle, out, top, width in ((0.0, 0.165, 0.2, 0.115), (1.05, 0.17, 0.19, 0.115), (-1.05, 0.17, 0.19, 0.115), (2.1, 0.155, 0.215, 0.115),
+                                   (-2.1, 0.155, 0.215, 0.115), (3.14, 0.13, 0.235, 0.105), (0.25, 0.09, 0.27, 0.088)):
+        controls = [at(-0.02, out * 1.5, angle), at(top * 1.35, out * 1.6, angle), at(top * (1.2 if out > 0.14 else 0.92), -0.015, angle)]
+        up = (at(0.12, 1.0, angle) - at(0.12)).normalized() + axis * 0.6
+        obj, pts = planar.lock(at(0.0, 0.045, angle), controls, width * size, up, peak=0.6, blunt=0.5, thick=0.7, steps=10)
+        kit.add(obj, planar.lock_paint(pts, up, HAIR_TIP, HAIR, HAIR_ROOT), "hair.bun.1", detail=0.008, soften=6)
+    if band:
+        ring = chibi.torus((0, 0, 0), 0.088 * size, 0.03 * size, name="band", segs=(18, 8))
+        ring.data.transform(Matrix.Translation(at(0.012)) @ Matrix((side, back, axis)).transposed().to_4x4())
+        kit.add(ring, band, "head")
+
+
 # ---------------------------------------------------------------- build
 
 
-def build(name, rig, kits, head, face, chains, glow=None):
+def build(name, rig, kits, head, face, chains, glow=None, animate=None, states=face_paint.STATES):
     """From the parts to the game model. `kits`: the outfit first; `head`:
     from `skull`, already grown; `chains`: name -> (parent bone, joints on
-    the stretched rig); `glow`: (object, colour), an unlit light."""
+    the stretched rig); `glow`: (object, colour), an unlit light;
+    `animate`: keys the clips of someone who isn't a played hero;
+    `states`: the faces they need."""
     draft = bool(os.environ.get("DRAFT"))
     title = name.capitalize()
     meshes = [kit.join() for kit in kits]
@@ -216,7 +311,7 @@ def build(name, rig, kits, head, face, chains, glow=None):
         obj.parent = rig
         obj.modifiers.new("Armature", "ARMATURE").object = rig
     only = os.environ.get("CLIPS")
-    clips = hero_clips.add_clips(rig, name, only=only.split(",") if only else None)
+    clips = animate(rig) if animate else hero_clips.add_clips(rig, name, only=only.split(",") if only else None)
 
     zs = [v.co.z for v in head.data.vertices]
     crown, chin = max(zs), min(zs)
@@ -242,7 +337,7 @@ def build(name, rig, kits, head, face, chains, glow=None):
     skin = dict(params, ao_strength=0.4, ao_distance=0.06, overlay=(face_png(name), "FaceUV"), cavity=0.3, shadow=(0.86, 0.56, 0.5), key_strength=0.3,
                 edge_strength=0.15, curvature_tint=((0.9, 0.7, 0.64), (1.05, 1.03, 1.02), 0.45), foot_darken=0.0)
     deep = (1.05, 1.15, 0.92)
-    cells = face_atlas.bake_cells(head, dense_head, face, skin, name=name)
+    cells = face_atlas.bake_cells(head, dense_head, face, skin, states, name=name)
     face_uvs = face_atlas.save_face_uv(head)
     paint_bake.paint(head, source="attribute", high=dense_head, **skin)
     planar.grade_material(head, *deep)
@@ -250,7 +345,7 @@ def build(name, rig, kits, head, face, chains, glow=None):
 
     rig.data.pose_position = "POSE"
     common.export_glb(os.path.join(common.OUT_DIR, name + ".glb"), [rig] + meshes, animations=True, image_format="WEBP")
-    if not only:
+    if not only and not animate:
         hero_clips.write_record(name, clips)
     print("%s tris:" % name, common.triangle_count(meshes))
     previews(rig, title, 900)
@@ -277,7 +372,7 @@ def previews(rig, title, size):
     rig.data.pose_position = "POSE"
     rig.animation_data_create()
     shown = [o for o in bpy.context.scene.objects if o.type == "MESH" and not o.hide_render]
-    rig.animation_data.action = bpy.data.actions[title + "_Idle"]
+    rig.animation_data.action = bpy.data.actions.get(title + "_Idle") or bpy.data.actions["Idle"]
     for name, azimuth, elevation in (("front", 0, 4), ("three_quarter", 24, 6), ("side", 90, 4), ("back", 180, 8)):
         preview.render(shown, title.lower() + "_" + name, frame=1, elevation=elevation, azimuth=azimuth, size=size, samples=12)
     face = [o for o in shown if o.name.startswith((title + "_Head", title + "_Hair"))]

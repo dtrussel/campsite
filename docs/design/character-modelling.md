@@ -101,16 +101,15 @@ legs. Read landmarks by hand instead:
   - `silhouette()` renders an orthographic flat-white front or side
     view. It uses Cycles, because Workbench needs EGL, which headless
     containers lack.
-- **`MEASURE=1` on `art/characters/mum.py`** poses her arms-down like
+- **`MEASURE=1` on `art/characters/little_golem.py`** poses it like
   the sheet, prints a model-vs-sheet table and writes
-  `mum_sil_front.png` and `mum_sil_side.png`. Copy the pattern for a new
+  front and side silhouettes. Copy the pattern for a new
   character.
 - **Fast loops, slowest last:**
-  - `HEAD_ONLY=1`: face and hair only, about 20 s;
-  - `MEASURE=1`: about 1 min;
-  - `QUICK=1`: whole body, vertex colours, about 1 min;
-  - `SCULPT=1`: clay views;
-  - the full bake: about 2 min for Mum, up to 10 min for the kids.
+  - `DRAFT=1` (Leo, Nela, Mum): painted colours in four views and the
+    face, about 1 min;
+  - `QUICK=1` (creatures): whole body, vertex colours, about 1 min;
+  - the full bake: about 7 min for a hero.
 - **`game/tools/model_gallery.tscn`** shows the model in the game's own
   look. Always check the game view. Paint, grading and the camera
   change how proportions read.
@@ -157,7 +156,7 @@ legs. Read landmarks by hand instead:
 ## The champion kit (Leo, 2026-12)
 
 New heroes use `art/characters/planar.py`; the shared body, bake and
-export are `champion.py`'s; `leo.py` and `nela.py` are the examples.
+export are `champion.py`'s; `leo.py`, `nela.py` and `mum.py` are the examples.
 
 - **Loop:** `DRAFT=1 CLIPS=Leo_Idle` renders the painted colours without
   the bake in about 40 seconds. Compare those renders with the sheet

@@ -30,7 +30,8 @@ runs. It is not a cozy story where nothing is ever wrong.
 
 Leo and Nela are camping at the edge of the **Hollow Wood** with
 their **mum**, a forest ranger. Her look is the team's character sheet
-(`art/reference/concept-2026-10/14_mum_character_sheet.webp`): long wavy
+(`art/reference/concept-2026-10/14_mum_character_sheet.webp`; the model follows
+`22_mum_champion_sheet.webp`): long wavy
 blond hair in a loose low bun, a lime ranger jacket over a black top, a tan
 scarf, cargo trousers, red-laced boots and an olive pack. The beagle on the
 sheet is concept flavour only, not part of the story.

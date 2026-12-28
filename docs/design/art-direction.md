@@ -95,28 +95,31 @@ An unfinished building must never read as a finished one.
 
 ## Mum (feature 043)
 
-Mum follows the team's character sheet
-(`art/reference/concept-2026-10/14_mum_character_sheet.webp`): a grown-up
-on the kids' rig, much longer in the legs, body and arms with a smaller
-head, in the same painted, ink-lined look. The palette is a lime jacket
-`#bdcc3d`, a black top, a tan scarf `#a88c6b`, charcoal trousers, brown
-boots with red laces, an olive pack and a blue bedroll. Her storybook
-portraits are cut from the sheet's expressions. The beagle isn't adopted.
+Mum follows her champion sheet
+(`art/reference/concept-2026-10/22_mum_champion_sheet.webp`), drawn from
+the team's first sheet (`14_mum_character_sheet.webp`): a grown-up on the
+kids' rig, five heads tall and much longer in the legs, with empty hands
+(her lantern stays in the camp). The palette is a lime jacket, a black
+top, a tan scarf, charcoal trousers, brown boots with red laces, an olive
+pack, a blue bedroll and a tin mug. Her storybook portraits are cut from
+the first sheet's expressions. The beagle isn't adopted.
 
 ## Heroes: champions made from camping gear
 
 The heroes are styled like a MOBA's in-game champions, child-sized
-(the hero restyle, `.scratch/hero-restyle/spec.md`): Leo and Nela so
-far; Mum follows.
+(the hero restyle, `.scratch/hero-restyle/spec.md`); Mum is their
+grown-up match.
 
-- **About 3.5 heads tall**, with oversized hands and boots, and clearly
+- **About 3.5 heads tall** (Mum 5), with oversized hands and boots, and clearly
   still children: hurt, dazed and cheering faces stay soft.
 - **About five bold features each, no clutter.** Leo's are the hair
   bursting out of a backwards cap, the brass compass, the pack with a
   bedroll wider than his shoulders, the knotted root staff and the
   boots. Nela's are the big bouncy bun, the brass lantern always lit on
   a shepherd's crook, the great root-wood slingshot, the puffy trousers
-  with one diamond a leg, and the bunny on her pack.
+  with one diamond a leg, and the bunny on her pack. Mum's are the long
+  wavy locks, the lime jacket, the thick scarf, the blue bedroll with the
+  big tin mug, and the tall red-laced boots.
 - **Hero gear is camping gear** made heroic, never armour.
 - **Broad flat planes with rounded edges**, a little softer on cloth.
 - **Light is painted in**: warm and bright on the head and shoulders,
@@ -195,7 +198,7 @@ nearby at night, or now and then the other kid.
 What hangs off a kid swings and settles on short spring chains: Leo's
 fringe, nape and side tufts and his pack; Nela's fringe, locks and
 top bun, her pack with the bunny riding on it, and the lantern on its
-crook; Mum's long hair and her pack. Leo's springs are a little
+crook; Mum's long locks and bun, her pack and her tin mug. Leo's springs are a little
 stiffer, so his tufts flick; Nela's hair and lantern are softer and
 sway longer. They keep swinging through a hit-stop while the rest of
 the pose holds, so a freeze still reads as alive.

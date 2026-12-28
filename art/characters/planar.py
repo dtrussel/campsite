@@ -293,6 +293,22 @@ def fist(size=1.0):
     return parts
 
 
+def open_hand(size=1.0):
+    """A relaxed open left hand, laid out as `fist`: the fingers together
+    and a little bent. Returns the parts."""
+    k = size
+    parts = [slab((0.16 * k, 0.2 * k, 0.1 * k), (0.085 * k, 0.0, 0.004 * k), bevel=0.036 * k, name="palm")]
+    for i in range(4):
+        y = (-0.078 + 0.053 * i) * k
+        r, reach = (0.0315, 0.0335, 0.0325, 0.0285)[i] * k, (0.0, 0.012, 0.005, -0.016)[i] * k
+        path = [(0.13 * k, y, 0.014 * k), (0.185 * k + reach * 0.5, y * 1.02, 0.008 * k), (0.225 * k + reach, y, -0.02 * k),
+                (0.24 * k + reach, y * 0.96, -0.062 * k)]
+        parts.append(roll(path, [r, r * 1.06, r, r * 0.84], (0, 1, 0), name="finger", sides=8, flat=0.98))
+    parts.append(roll([(0.035 * k, -0.07 * k, -0.012 * k), (0.085 * k, -0.125 * k, -0.026 * k), (0.135 * k, -0.15 * k, -0.04 * k),
+                       (0.18 * k, -0.15 * k, -0.056 * k)], [0.045 * k, 0.043 * k, 0.038 * k, 0.03 * k], (0, 0, 1), name="thumb", sides=8))
+    return parts
+
+
 # ------------------------------------------------------------ weights
 
 
