@@ -1,6 +1,6 @@
 # 07: The finished Mum
 
-Status: ready-for-human
+Status: done
 
 Blocked by: 06
 
@@ -21,3 +21,5 @@ Mum rebuilt from her champion sheet: model, paint, blinks, her wave, and the swi
 - Her wave was re-keyed: the bigger head hid the hand, and the palm now faces the kids.
 - Spring chains: two long locks, the bun, the pack and the mug.
 - The jacket is painted greener than on the sheet, because the camp's light yellows it. Set it back when the light is matched, and drop the odd flat lace at the toe in the same bake.
+
+**2026-12-28: approved by the user.**

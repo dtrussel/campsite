@@ -177,7 +177,7 @@ class Figure:
         for v in sole.data.vertices:
             v.co.z += 0.03 * k * max(0.0, (-v.co.y - 0.13 * k) / (0.1 * k)) ** 2
         kit.add(sole, shade(SOCK, common.lerp(SOCK, LEATHER, 0.25), common.lerp(SOCK, LEATHER, 0.6), 0.0, 0.055 * h), bone)
-        for i in range(2 if shaft is None else 1):
+        for i in ((1,) if shaft else (0, 1)):
             lace = slab((0.135 * k, 0.036 * k, 0.03 * k), (x, (-0.132 + 0.048 * i) * k, (0.155 + 0.03 * i) * h), bevel=0.012, rot=Matrix.Rotation(-0.65, 4, "X"),
                         name="lace")
             kit.add(lace, lambda p, n: common.lerp(lace_colour, lace_light, max(0.0, n.z) * 0.7), bone)

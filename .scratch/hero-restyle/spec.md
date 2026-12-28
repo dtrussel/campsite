@@ -28,6 +28,6 @@ Leo, Nela and Mum look like League of Legends **in-game champions, child-sized**
 1. Three rough Leos; the user picks (ticket 01).
 2. One concept image from that pick, made by the user from our prompt, to guide the painting.
 3. Leo, finished, for the user's approval. Nothing else is built before it.
-4. Nela, then Mum, each from a concept sheet like Leo's (Nela: tickets 04 and 05; Mum: ticket 06).
-5. Small shader and colour changes so the world matches. Mobs and props only if they look out of place.
+4. Nela, then Mum, each from a concept sheet like Leo's (Nela: tickets 04 and 05; Mum: tickets 06 and 07).
+5. Small shader and colour changes so the world matches (ticket 08). Mobs and props only if they look out of place.
 6. Visible tool tiers: each tier of the stick and the sling looks different. The tools are designed with room for it from step 3.

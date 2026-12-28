@@ -168,6 +168,7 @@ func _portrait(name: String, path: String, style: String, hidden: Array, raise: 
 	for child in _stage.get_children():
 		child.queue_free()
 	_stage.add_child(visual)
+	_light_plainly(visual)
 	_camera.position = Vector3(0.0, 1.95 + raise, distance)
 	_camera.look_at(Vector3(0, 1.62 + raise, 0))
 	for i in range(6):
@@ -175,6 +176,18 @@ func _portrait(name: String, path: String, style: String, hidden: Array, raise: 
 	var image: Image = _viewport.get_texture().get_image()
 	image.save_png(ProjectSettings.globalize_path(OUT_DIR + name + ".png"))
 	print("render_icons: ", name)
+
+
+## The heroes' light (painted_hero_light.gdshaderinc) makes up for the
+## camp's warm sun and grade. This stage has neither, so it is taken out.
+func _light_plainly(visual: Node3D) -> void:
+	for mesh: MeshInstance3D in visual.find_children("*", "MeshInstance3D", true, false):
+		for surface in mesh.get_surface_override_material_count():
+			var material: ShaderMaterial = mesh.get_surface_override_material(surface) as ShaderMaterial
+			if material != null:
+				material.set_shader_parameter("neutral_tint", Vector3.ONE)
+				material.set_shader_parameter("light_gain", 1.15)
+				material.set_shader_parameter("paint_saturation", 0.95)
 
 
 ## Thieves' Night: the gremlin and the wood it is after.

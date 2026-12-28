@@ -9,7 +9,9 @@ extends RefCounted
 ## separates characters from the ground, and small saturation lifts.
 ##
 ## Profiles:
-##   "hero"   - player / companion: strong warm rim.
+##   "hero"   - the kids and Mum: lit so they keep their own colours.
+##   "golem"  - the Moon-Eater and the little golem: the heroes' ink
+##              line in the camp's own warm light.
 ##   "shadow" - night minions: darkened purple body, violet glow,
 ##              burning eyes.
 ##   "prop"   - world props: soft rim only.
@@ -34,9 +36,13 @@ const FOLIAGE_SHADER: Shader = preload("res://shaders/painted_foliage.gdshader")
 ## Painted props, buildings and characters: wrap-lit,
 ## matte, soft rim, plus sunny tops, contact shade and texel detail.
 const PAINTED_SHADER: Shader = preload("res://shaders/painted_prop.gdshader")
+## The same finish for the heroes, lit so they keep their own colours.
+const HERO_SHADER: Shader = preload("res://shaders/painted_hero.gdshader")
 ## Thin warm ink line on painted props (HD-2D target).
 const PROP_OUTLINE_COLOR: Color = Color(0.2, 0.12, 0.07)
 const PROP_OUTLINE_THICKNESS: float = 0.011
+## The heroes' painted top light: barely warm, or blond hair goes lemon.
+const HERO_TOP_LIGHT: Color = Color(1.0, 0.95, 0.88)
 
 static var _cache: Dictionary = {}  # "<instance id>|<profile>" -> Material
 static var _prop_outlines: Dictionary = {}  # a painted prop's material -> its outline
@@ -139,11 +145,14 @@ static func _make_painted(base: StandardMaterial3D, profile: String, tint: Color
 		glow.albedo_color = base.emission * 1.1
 		return glow
 	var material: ShaderMaterial = ShaderMaterial.new()
-	material.shader = PAINTED_SHADER
+	material.shader = HERO_SHADER if profile == "hero" else PAINTED_SHADER
 	material.set_shader_parameter("albedo_texture", base.albedo_texture)
 	material.set_shader_parameter("albedo_color", base.albedo_color * tint)
-	var character: bool = profile in ["hero", "shadow"]
-	material.set_shader_parameter("rim_amount", 0.35 if character else 0.15)
+	var character: bool = profile in ["hero", "golem", "shadow"]
+	if profile == "hero":
+		material.set_shader_parameter("top_warm", HERO_TOP_LIGHT)
+	else:
+		material.set_shader_parameter("rim_amount", 0.35 if character else 0.15)
 	if character:
 		# Characters move: lighter texel noise and no ground contact shade.
 		material.set_shader_parameter("texel_amount", 0.02)
@@ -154,7 +163,7 @@ static func _make_painted(base: StandardMaterial3D, profile: String, tint: Color
 		"shadow":
 			outline.set_shader_parameter("outline_color", Color(0.16, 0.03, 0.22))
 			outline.set_shader_parameter("thickness", 0.022)
-		"hero":
+		"hero", "golem":
 			# A thin line in the colour of the paint beside it, darkened: it
 			# lifts the heroes off the ground without boxing in their planes.
 			outline.set_shader_parameter("outline_color", Color(0.58, 0.5, 0.54))

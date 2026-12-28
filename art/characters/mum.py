@@ -34,10 +34,10 @@ HEAD_SCALE = 1.06       # 5 heads tall, as the sheet
 FIG = champion.Figure(PROP, fist=1.3, boot=1.62)
 Z, AX = FIG.Z, FIG.AX
 
-JACKET, JACKET_LIGHT, JACKET_DARK = (0.6, 0.76, 0.1), (0.8, 0.95, 0.3), (0.32, 0.45, 0.08)     # greener than drawn: the camp's light is warm
+JACKET, JACKET_LIGHT, JACKET_DARK = (0.68, 0.74, 0.1), (0.88, 0.92, 0.32), (0.38, 0.43, 0.08)
 TOP, TOP_LIGHT, TOP_DARK = (0.2, 0.17, 0.2), (0.34, 0.29, 0.33), (0.1, 0.08, 0.11)
 SCARF, SCARF_LIGHT, SCARF_DARK = (0.52, 0.39, 0.32), (0.74, 0.58, 0.47), (0.3, 0.2, 0.18)
-PANTS, PANTS_LIGHT, PANTS_DARK = (0.28, 0.22, 0.22), (0.43, 0.35, 0.34), (0.15, 0.11, 0.12)
+PANTS, PANTS_LIGHT, PANTS_DARK = (0.25, 0.23, 0.27), (0.4, 0.37, 0.42), (0.14, 0.12, 0.16)
 PACK, PACK_LIGHT, PACK_DARK = (0.46, 0.38, 0.16), (0.66, 0.56, 0.26), (0.25, 0.2, 0.1)
 WOOL, WOOL_LIGHT, WOOL_DARK = (0.2, 0.34, 0.66), (0.38, 0.54, 0.86), (0.09, 0.15, 0.38)
 RED, RED_LIGHT = (0.86, 0.17, 0.14), (1.0, 0.42, 0.3)

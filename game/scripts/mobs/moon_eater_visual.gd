@@ -397,7 +397,7 @@ func _build() -> void:
 	_hoard = _find(model, "Hoard")
 	# The heroes' warm brown ink line suits wood and stone better than
 	# the imps' purple one.
-	Stylize.apply(_rig, "hero")
+	Stylize.apply(_rig, "golem")
 
 	_eye_material = StandardMaterial3D.new()
 	_eye_material.albedo_color = Color(1.0, 0.42, 0.08)

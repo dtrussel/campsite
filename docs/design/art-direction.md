@@ -122,6 +122,10 @@ grown-up match.
   big tin mug, and the tall red-laced boots.
 - **Hero gear is camping gear** made heroic, never armour.
 - **Broad flat planes with rounded edges**, a little softer on cloth.
+- **They keep their own colours.** The camp's light is golden, but the
+  kids and Mum answer to a more neutral version of it
+  (`painted_hero_light.gdshaderinc`), so skin, blond hair and cloth stay
+  as on their sheets. Judge their paint in the game, not in Blender.
 - **Light is painted in**: warm and bright on the head and shoulders,
   cooler and darker towards the feet, with crisp light edges.
 
