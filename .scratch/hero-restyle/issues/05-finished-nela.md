@@ -1,6 +1,6 @@
 # 05: The finished Nela
 
-Status: ready-for-human
+Status: done
 
 Blocked by: 04
 
@@ -23,3 +23,5 @@ Nela rebuilt from her concept sheet and playable: model, paint, blinks and expre
 - New clips: the slingshot shot, and a look-around that squints through the fork. Her stretch, hair tuck and cheer were re-aimed, and she squats fully to pick things up.
 - Her scarf and the nape locks are gone, so she has six spring chains instead of eight.
 - As with Leo, the world's warm light yellows skin and hair; that is the later light-matching step.
+
+**2026-12-28: approved by the user.** Next: Mum (ticket 06).
