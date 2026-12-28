@@ -30,4 +30,4 @@ Leo, Nela and Mum look like League of Legends **in-game champions, child-sized**
 3. Leo, finished, for the user's approval. Nothing else is built before it.
 4. Nela, then Mum, each from a concept sheet like Leo's (Nela: tickets 04 and 05; Mum: tickets 06 and 07).
 5. Small shader and colour changes so the world matches (ticket 08). Mobs and props only if they look out of place.
-6. Visible tool tiers: each tier of the stick and the sling looks different. The tools are designed with room for it from step 3.
+6. Visible tool tiers: each tier of the stick and the sling looks different. The tools are designed with room for it from step 3 (ticket 09: the rough looks).

@@ -1,6 +1,6 @@
 # 08: The heroes keep their colours in the camp's light
 
-Status: ready-for-human
+Status: done
 
 Blocked by: 07
 
@@ -21,3 +21,5 @@ The camp's warm light turned skin, blond hair and Mum's lime jacket the same yel
 - The Moon-Eater and the little golem used the heroes' look and turned pinkish grey, so they have their own Stylize profile, `golem`, with the old light.
 - Mum was baked again: jacket back to the sheet's lime (hue 49 in the game, 50 on the sheet), cooler trousers, no flat lace at the toe.
 - The HUD portraits are rendered without the correction, because that stage has no warm grade.
+
+**2026-12-28: approved by the user.**
