@@ -1,6 +1,6 @@
 # 01: Three rough Leos
 
-Status: ready-for-human
+Status: done
 
 Type: prototype
 
@@ -23,3 +23,5 @@ What we learned:
 - **The game's light washes out a bright palette.** Paint deeper and with more contrast than looks right in Blender, and judge colour only in the game.
 - **Planar lofts with bevelled edges** (`planar`, `shard`) give the crisp look, and modelling in the final, stretched space keeps limb thickness apart from limb length.
 - **Known rough edges:** 60k triangles (the budget is 40k), hands, grey specks from the bake, a jagged cap opening, no face atlas (so no blinking) and simple spring weights.
+
+**2026-12-28: the user picked A**, with the flipped grip and the direction kept. See the spec.

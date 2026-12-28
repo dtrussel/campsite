@@ -10,7 +10,9 @@ Leo, Nela and Mum look like League of Legends **in-game champions, child-sized**
 
 ## Decisions
 
-- **Proportions:** about 3.5-4 heads tall. The final numbers come from ticket 01.
+- **Proportions:** Leo is rough version A (ticket 01, picked 2026-12-28): 3.5 heads tall, a medium pack with the bedroll across the top, and a staff with a knotted root head. Nela and Mum follow from him.
+- **Leo's swing:** the big end of the staff does the hitting: a new grip and a two-handed overhead swing, with the same contact time, so no rules change.
+- **Finish:** the prototype's direction stays, with slightly softer planes on the shirt and shorts, and a stronger grin and brows that show in the game.
 - **Concept sheets:** `04` and `05` still say who the kids are, no longer how they are drawn. About five bold features each, no small clutter.
   - Leo: backwards navy cap, blond tufts, blue shirt, pack with bedroll, stick.
   - Nela: messy bun, white shirt, purple patterned trousers, bunny, lantern.
