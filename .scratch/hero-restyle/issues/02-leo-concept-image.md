@@ -1,6 +1,6 @@
 # 02: Leo's concept image
 
-Status: ready-for-human
+Status: done
 
 Blocked by: 01
 
@@ -25,3 +25,6 @@ One concept image of the picked Leo, to guide the final painting. The user makes
 - The staff's head is big and simple. The big end will do the hitting.
 
 ## Comments
+
+**2026-12-28: done.** The user's sheet is `art/reference/concept-2026-10/20_leo_champion_sheet.webp`. All three checks pass. Measured: 3.3 heads tall; as fractions of the height, chin 0.70, shoulders 0.66, shirt hem 0.37, crotch 0.31, boot tops 0.15.
+

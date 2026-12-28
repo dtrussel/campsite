@@ -42,7 +42,7 @@ Reference `13_style_target_village.webp` sets the finish on top of the pillars:
   - Colour balance about R:G:B = 1 : 0.77 : 0.30.
   - `screenshots.tscn` day shots are measured against these numbers.
 - **Painted detail.** Smooth surfaces carry fine texel and blotch noise (`painted_common.gdshaderinc`, ground `texel_*`). They never read as plastic.
-- **Ink line.** Props get a thin warm-brown inverted-hull outline; heroes a darker one; imps a heavy purple one.
+- **Ink line.** Props get a thin warm-brown inverted-hull outline; heroes a thin one tinted by their own colours (dark gold around the hair, dark blue around the shirt); imps a heavy purple one.
 - **Tilt-shift.** A crisp middle band with a light sharpen; the foreground blurs more than the background, into soft bokeh.
 - **Grade on luminance.** Contrast and the S-curve act on brightness only, so the hues survive. The grade fades to neutral at night, where the blue world and warm pools come from the lighting.
 
@@ -103,6 +103,23 @@ head, in the same painted, ink-lined look. The palette is a lime jacket
 boots with red laces, an olive pack and a blue bedroll. Her storybook
 portraits are cut from the sheet's expressions. The beagle isn't adopted.
 
+## Heroes: champions made from camping gear
+
+The heroes are styled like a MOBA's in-game champions, child-sized
+(the hero restyle, `.scratch/hero-restyle/spec.md`). Leo is the first;
+Nela and Mum follow.
+
+- **About 3.5 heads tall**, with oversized hands and boots, and clearly
+  still children: hurt, dazed and cheering faces stay soft.
+- **About five bold features each, no clutter.** Leo's are the hair
+  bursting out of a backwards cap, the brass compass, the pack with a
+  bedroll wider than his shoulders, the knotted root staff and the
+  boots.
+- **Hero gear is camping gear** made heroic, never armour.
+- **Broad flat planes with rounded edges**, a little softer on cloth.
+- **Light is painted in**: warm and bright on the head and shoulders,
+  cooler and darker towards the feet, with crisp light edges.
+
 ## Hero motion
 
 The kids move like kids, not the rig's stock adult adventurers. Their
@@ -112,9 +129,10 @@ contact frame, follow-through and overlap, and chibi-sized
 exaggeration.
 
 - **Leo** is bouncy and eager: a little more hop, bigger arm swings, a
-  slight forward lean. His attack is an overhead bonk with his walking
-  stick: cocked up over his right shoulder, down in front of him, then
-  low across his body while his head and arm lag.
+  slight forward lean. His attack is a two-handed overhead swing
+  with his staff: up over his right shoulder, the big knotted end down
+  in front of him, then low while his head lags. The left hand lets go
+  on the way back.
 - **Nela** is lighter and more careful: less bounce, smaller swings, a
   more upright stance, with her lantern held steady as she runs.
 
@@ -123,7 +141,7 @@ Standing still, each kid has their own idle and now and then a fidget
 
 - **Leo** bobs on his knees and rocks foot to foot, impatient to go.
   He shades his eyes and scans the camp, scratches his head, or lifts
-  his stick to look it over and plants it back with a tap.
+  his staff to look it over and plants it back with a tap.
 - **Nela** breathes slowly with a gentle sway and a listening tilt of
   the head. She lifts her lantern to peer left and right, stretches her
   free arm up, or tucks her hair behind her ear.
@@ -139,12 +157,12 @@ each kid and scaled by their bounce. A hit is a flinch: knocked back
 a little, hands up in front of the face, the knees giving, then a
 wobble back to standing. Going down is a kid's flop: knocked back, a
 plop onto the bottom, then flat on the back with the arms flung out
-and the head rolled aside, the stick or lantern lying beside them.
+and the head rolled aside, the staff or lantern lying beside them.
 Getting up starts from exactly that pose: a dazed shake of the head,
 up to sitting on the hands, another shake, a push up through a crouch,
 and a quick dust-off of the front. Each kid cheers in their own way:
 
-- **Leo** crouches and leaps with his stick thrust high and his other
+- **Leo** crouches and leaps with his staff thrust high and his other
   fist up, then hops into two fist pumps.
 - **Nela** clasps her hands under her chin, makes a light little hop
   with both arms up in a V (the lantern lifted high), and waves her
@@ -152,7 +170,7 @@ and a quick dust-off of the front. Each kid cheers in their own way:
 
 The camp work is shared and takes as long as the stock clips did.
 Chopping is a twist back and a forehand whack across into the trunk at
-waist height, a jolt off it and a shake of the stung hand (Leo's stick
+waist height, a jolt off it and a shake of the stung hand (Leo's staff
 lands flat on the trunk; Nela's lantern just hangs). Picking up is a
 squat with the free left hand to the ground, a look at the find and a
 pat into the pocket. Gathering is a lean in with both hands, two tugs
@@ -171,7 +189,7 @@ with: the mob they fight, the tree or building they work on, a mob
 nearby at night, or now and then the other kid.
 
 What hangs off a kid swings and settles on short spring chains: Leo's
-fringe, nape and side tufts and his camo pack; Nela's fringe, locks and
+fringe, nape and side tufts and his pack; Nela's fringe, locks and
 top bun, her pack with the bunny riding on it, her scarf tails and her
 lantern; Mum's long hair and her pack. Leo's springs are a little
 stiffer, so his tufts flick; Nela's hair and lantern are softer and

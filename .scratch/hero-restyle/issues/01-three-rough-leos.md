@@ -8,7 +8,7 @@ Build three rough Leos with different proportions and gear sizes, seen close up 
 
 ## Comments
 
-**2026-12-27: built, waiting for the user's pick.** Pictures: `../images/leo_in_game.webp` (beside today's Leo), `leo_close_up.webp`, `leo_moving.webp` (run and attack, for A, B and C). Script: `art/prototypes/leo_league.py` (throwaway; textures deepened by `grade_textures.py`). They were captured in scratch copies of the game; `game/` is unchanged.
+**2026-12-27: built, waiting for the user's pick.** Pictures: `../images/leo_in_game.webp` (beside today's Leo), `leo_close_up.webp`, `leo_moving.webp` (run and attack, for A, B and C). Script: `art/prototypes/leo_league.py` (throwaway, removed once ticket 03 took it over). They were captured in scratch copies of the game; `game/` is unchanged.
 
 | | A: all-rounder | B: scout | C: little tank |
 |---|---|---|---|

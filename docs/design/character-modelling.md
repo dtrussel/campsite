@@ -153,3 +153,27 @@ legs. Read landmarks by hand instead:
   - drape bangs over the head surface (`HEAD.point`) instead of
     offsetting them in space;
   - keep stray locks few and close, or they read as spikes.
+
+## The champion kit (Leo, 2026-12)
+
+New heroes use `art/characters/planar.py`; `leo.py` is the example.
+
+- **Loop:** `DRAFT=1 CLIPS=Leo_Idle` renders the painted colours without
+  the bake in about 40 seconds. Compare those renders with the sheet
+  side by side, then judge the full bake in the game: Blender's preview
+  looks darker than the game does.
+- **Sheet landmarks** (share of the height, Leo): chin 0.70, shoulders
+  0.66, shirt hem 0.37, crotch 0.31, boot tops 0.15.
+- **Bake every part from a dense twin of the same surface** with very
+  short rays and local occlusion. Baking between two different surfaces
+  leaves grey specks where parts meet.
+- **Light the edges by painting them.** The bake's bevel highlight also
+  draws a grey line wherever two parts cross; `finish` tags the rounded
+  edges and `Kit.add(edges=)` lightens only the sharp ones.
+- **Skin on the body is painted deeper than on the face**, or hands and
+  legs wash out to yellow in the camp's light.
+- **Fists are big and simple**: four thick fingers and a thumb. The
+  gripping one is modelled in the hand slot's own axes, around the
+  staff.
+- **Hair is a few large locks** through a mound that pushes out of the
+  cap, not a cut opening.
