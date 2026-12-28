@@ -107,7 +107,7 @@ tagline = "Brave stick-fighter. Up close and tough."
 portrait = ExtResource("2_portrait")
 ui_color = Color(1, 0.93, 0.7, 1)
 model_scene = ExtResource("3_model")
-model_scale = 0.7
+model_scale = 0.75
 clips = {
 &"attack": "Leo_Attack",
 &"cheer": "Leo_Cheer",
@@ -130,8 +130,8 @@ fidgets = Array[StringName]([&"fidget_look", &"fidget_scratch", &"fidget_stick"]
 spring_chains = Array[ExtResource("6_spring")]([SubResource("spring_hair_front"), SubResource("spring_hair_back"), SubResource("spring_hair_l"), SubResource("spring_hair_r"), SubResource("spring_pack")])
 face_atlas = ExtResource("7_face")
 attack_contact_time = 0.125
-reference_speed = 4.004
-walk_reference_speed = 1.155
+reference_speed = 3.75
+walk_reference_speed = 1.054
 step_distance = 1.0
 capsule_height = 1.2
 outfit_mesh = "Leo"

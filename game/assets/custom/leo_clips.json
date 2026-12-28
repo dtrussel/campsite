@@ -23,14 +23,14 @@
   },
   "Hero_Run": {
    "seconds": 0.5,
-   "stride": 2.86
+   "stride": 2.5
   },
   "Hero_Tinker": {
    "seconds": 1.5833
   },
   "Hero_Walk": {
-   "seconds": 0.6667,
-   "stride": 1.1
+   "seconds": 0.5833,
+   "stride": 0.82
   },
   "Leo_Attack": {
    "contact": 0.125,

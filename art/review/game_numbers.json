@@ -23,7 +23,7 @@
         "tinker": "Hero_Tinker",
         "walk": "Hero_Walk"
       },
-      "model_scale": 0.7,
+      "model_scale": 0.75,
       "move_speed": 4,
       "play_speeds": {
         "attack": 1.5,
@@ -40,11 +40,11 @@
         "pick": 1.5,
         "tinker": 1.6
       },
-      "reference_speed": 4.004,
+      "reference_speed": 3.75,
       "tool_hidden_parts": [
         "Leo_Stick"
       ],
-      "walk_reference_speed": 1.155
+      "walk_reference_speed": 1.054
     },
     "nela": {
       "clips": {

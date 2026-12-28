@@ -130,7 +130,7 @@ static func _find_tint(node: Node) -> Color:
 ## Painted (baked) assets: soft wrap lighting keeps the painted shading
 ## readable at night, plus the shared painted finish
 ## (painted_common.gdshaderinc). Everything gets a thin ink line: warm
-## brown on props, darker on heroes, heavy purple on imps.
+## brown on props, tinted by their own paint on heroes, heavy purple on imps.
 static func _make_painted(base: StandardMaterial3D, profile: String, tint: Color = Color.WHITE) -> Material:
 	if base.emission_enabled:
 		# Glowing bits (imp eyes, wand star, lantern glass): keep them bright at night.
@@ -155,9 +155,12 @@ static func _make_painted(base: StandardMaterial3D, profile: String, tint: Color
 			outline.set_shader_parameter("outline_color", Color(0.16, 0.03, 0.22))
 			outline.set_shader_parameter("thickness", 0.022)
 		"hero":
-			# A thin warm dark-brown ink line (reads hand-drawn, not black-marker).
-			outline.set_shader_parameter("outline_color", Color(0.16, 0.08, 0.05))
-			outline.set_shader_parameter("thickness", 0.013)
+			# A thin line in the colour of the paint beside it, darkened: it
+			# lifts the heroes off the ground without boxing in their planes.
+			outline.set_shader_parameter("outline_color", Color(0.58, 0.5, 0.54))
+			outline.set_shader_parameter("thickness", 0.007)
+			outline.set_shader_parameter("tint_texture", base.albedo_texture)
+			outline.set_shader_parameter("tinted", 1.0)
 		_:
 			outline.set_shader_parameter("outline_color", PROP_OUTLINE_COLOR)
 			outline.set_shader_parameter("thickness", PROP_OUTLINE_THICKNESS)

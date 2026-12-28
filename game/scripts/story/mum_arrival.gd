@@ -17,7 +17,7 @@ signal finished
 const MODEL_PATH: String = "res://assets/custom/mum.glb"
 ## Her face atlas: she blinks (FaceAtlas; open and closed only).
 const FACE_PATH: String = "res://assets/custom/mum_face.tres"
-## A grown-up next to the kids (Leo 0.7, Nela 0.65 on the same rig).
+## A grown-up next to the kids (Leo 0.75, Nela 0.65 on the same rig).
 const MODEL_SCALE: float = 0.72
 const CLIPS: Dictionary = {
 	&"idle": "Idle", &"walk": "Walking_A", &"move": "Walking_A", &"wave": "Wave", &"cheer": "Cheer",

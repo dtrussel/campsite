@@ -49,7 +49,7 @@ func _ready() -> void:
 			child.queue_free()
 
 	if seat_heroes:
-		_character("custom/leo.glb", 0.7, "hero", Vector3(1.5, 0, 1.0), [], "Sit_Floor_Idle")
+		_character("custom/leo.glb", 0.75, "hero", Vector3(1.5, 0, 1.0), [], "Sit_Floor_Idle")
 		_character("custom/nela.glb", 0.65, "hero", Vector3(-1.4, 0, 1.2), [], "Sit_Floor_Idle")
 		if mum_is_home():
 			var mum: CharacterVisual = MumArrival.make_visual("Sit_Floor_Idle")
