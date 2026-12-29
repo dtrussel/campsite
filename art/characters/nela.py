@@ -362,6 +362,12 @@ def buckles(kit):
         add(slab((0.052, 0.012, 0.048), at + Vector((0, -0.015, 0)), bevel=0.005, name="hole"), LEATHER_DARK, "chest", edges=0)
 
 
+def grown_head():
+    head = champion.skull("nela", HEAD, FACE, LOFT, dict(yaw=1.5, pitch=-0.22, size=1.6, tilt=0.5), ((0, -0.236, -0.098), (0.03, 0.026, 0.021)))
+    head.data.transform(GROW)
+    return head
+
+
 def build():
     rig = chibi.load_rig()
     PROP.stretch_rig(rig)
@@ -376,8 +382,7 @@ def build():
     hair(top)
     top.transform(GROW)
     slingshot(weapon, rig)
-    head = champion.skull("nela", HEAD, FACE, LOFT, dict(yaw=1.5, pitch=-0.22, size=1.6, tilt=0.5), ((0, -0.236, -0.098), (0.03, 0.026, 0.021)))
-    head.data.transform(GROW)
+    head = grown_head()
     chains = {chain: (parent, [(GROW @ Vector(j)) if chain.startswith("hair") else Vector(j) for j in joints])
               for chain, (parent, joints) in CHAINS.items()}
     champion.build("nela", rig, [outfit, top, weapon], head, FACE, chains, glow=(glass, GLOW))

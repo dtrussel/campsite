@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="FaceAtlas" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/characters/face_atlas.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://tools/story_faces/leo_story.webp" id="2_atlas"]
+
+[resource]
+script = ExtResource("1_script")
+texture = ExtResource("2_atlas")
+mesh = "Leo_Head"
+material = "Leo_Face_painted"
+states = PackedStringArray("smile", "laugh", "curious", "surprised", "worried", "proud")
+window = Rect2(0.203333, 0.315000, 0.593333, 0.535000)
+cell_size = Vector2(0.491914, 0.328000)
+cell_origins = PackedVector2Array(0.005391, 0.004000, 0.502695, 0.004000, 0.005391, 0.336000, 0.502695, 0.336000, 0.005391, 0.668000, 0.502695, 0.668000)

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="FaceAtlas" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/characters/face_atlas.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://tools/story_faces/nela_story.webp" id="2_atlas"]
+
+[resource]
+script = ExtResource("1_script")
+texture = ExtResource("2_atlas")
+mesh = "Nela_Head"
+material = "Nela_Face_painted"
+states = PackedStringArray("smile", "laugh", "curious", "surprised", "worried", "proud")
+window = Rect2(0.195000, 0.300000, 0.610000, 0.546667)
+cell_size = Vector2(0.492105, 0.328125)
+cell_origins = PackedVector2Array(0.005263, 0.003906, 0.502632, 0.003906, 0.005263, 0.335938, 0.502632, 0.335938, 0.005263, 0.667969, 0.502632, 0.667969)

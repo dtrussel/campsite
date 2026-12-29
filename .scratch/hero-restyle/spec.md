@@ -21,7 +21,7 @@ Leo, Nela and Mum look like League of Legends **in-game champions, child-sized**
 - **Ink line:** thin, tinted from the colour beside it, in place of the thick dark one. Check it at night and in crowds.
 - **Modelling:** Blender scripts and the current skeleton stay; bodies, heads and hair are built new from planar shapes. The Blender Studio base meshes (CC0) are used only if they beat ours. Fallback if this fails: image-to-3D, by hand on Meshy's free tier.
 - **Free** means no payment, and licences that let us publish the game and its assets openly. That rules out Hunyuan3D (reportedly not licensed in the EU, UK or South Korea) and paid tiers. TRELLIS.2 needs a 24 GB GPU and a dependency (nvdiffrast) with a non-commercial licence.
-- **Existing 2D art:** the key art and story paintings stay. The HUD portraits are rendered again from the new models. The expression portraits follow only if they clash.
+- **Existing 2D art:** the key art and story paintings stay. The HUD portraits are rendered again from the new models. The expression portraits follow only if they clash. (They did: ticket 12.)
 
 ## Order
 

@@ -287,12 +287,11 @@ barks only for the first beast of a run).
   showed Mum's lantern lit, so the script retouches it cold
   (`cold_lantern`; the original is kept as `c2_1_lit.webp`). The camping
   and Moon Lantern paintings double as loading screens.
-- **The kids' faces (047):** six each, like Mum's, cut into round
-  portraits (`assets/ui/story/<hero>_<face>.png`) and picked with `face` on
-  their lines. Nela's surprised, worried and laugh were painted as heads;
-  the rest are cut from the kids' faces in the storybook paintings
-  (`story_art.py` `KID_FACES`), so they stay in the same style. A painted
-  head can replace any of them later.
+- **The kids' faces:** six each, like Mum's (`assets/ui/story/<hero>_<face>.png`),
+  picked with `face` on their lines. They show the finished 3D heroes
+  with a painted story face, so they match the kids in the game. (Until
+  the hero restyle they were cut from the storybook paintings; Nela's
+  three painted heads are still in `art/ui/source/`.)
 - **Mum's notebook (047):** a blank journal page and a sketch for each of
   her seven notes, shown beside the note on the dawn card (`sketch` on the
   line). The sketches are the team's painted pages, ink and watercolour

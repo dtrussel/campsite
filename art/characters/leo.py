@@ -384,6 +384,12 @@ def knot(at, r):
 # ---------------------------------------------------------------- build
 
 
+def grown_head():
+    head = champion.skull("leo", HEAD, FACE, LOFT, dict(yaw=1.5, pitch=-0.22, size=1.75, tilt=0.6), ((0, -0.238, -0.099), (0.034, 0.03, 0.0235)))
+    head.data.transform(GROW)
+    return head
+
+
 def build():
     rig = chibi.load_rig()
     PROP.stretch_rig(rig)
@@ -395,8 +401,7 @@ def build():
     hair_and_cap(top)
     top.transform(GROW)
     staff(weapon, rig)
-    head = champion.skull("leo", HEAD, FACE, LOFT, dict(yaw=1.5, pitch=-0.22, size=1.75, tilt=0.6), ((0, -0.238, -0.099), (0.034, 0.03, 0.0235)))
-    head.data.transform(GROW)
+    head = grown_head()
     chains = {chain: (parent, [(GROW @ Vector(j)) if chain.startswith("hair") else Vector(j) for j in joints])
               for chain, (parent, joints) in CHAINS.items()}
     champion.build("leo", rig, [outfit, top, weapon], head, FACE, chains)

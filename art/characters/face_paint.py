@@ -85,6 +85,8 @@ class FaceLayout:
 # The face atlas's states: the neutral open face, a blink, and the three
 # expressions the game shows (a cheer, a hit, being down).
 STATES = ("open", "closed", "happy", "hurt", "dazed")
+# The six expressions of the kids' story portraits (story_faces.py).
+STORY_STATES = ("smile", "laugh", "curious", "surprised", "worried", "proud")
 
 
 def expression(layout, state):
@@ -111,6 +113,22 @@ def expression(layout, state):
     if state == "dazed":
         return replace(L, eyes="dazed", brows=((dzl + 0.012, tl - 0.1, thl, al + 0.004), (dzr - 0.004, tr + 0.1, thr, ar)),
                        smile=0.5, smirk=0.0, open_mouth=0.0, mouth_wave=0.0035, mouth_w=L.mouth_w * 0.8)
+    if state == "smile":
+        return replace(L, lid=L.lid * 0.7, brows=((dzl + 0.004, 0.16, thl, al + 0.003), (dzl + 0.004, 0.16, thr, al + 0.003)))
+    if state == "laugh":
+        return expression(L, "happy")
+    if state == "curious":
+        return replace(L, lid=0.04, look=(0.003, 0.009), brows=((dzl + 0.014, 0.05, thl, al + 0.004), (dzr - 0.002, 0.2, thr, ar)),
+                       smile=2.5, smirk=0.12, open_mouth=0.011, mouth_w=L.mouth_w * 0.6, tongue=None)
+    if state == "surprised":
+        return replace(L, lid=0.0, eye_h=L.eye_h * 1.12, iris_r=L.iris_r * 0.84, brows=((dzl + 0.016, 0.0, thl, al + 0.005),) * 2,
+                       smile=-4.0, smirk=0.0, mouth_w=L.mouth_w * 0.42, open_mouth=0.042, teeth=0.0)
+    if state == "worried":
+        return replace(L, lid=0.08, look=(0.0, 0.004), brows=((dzl + 0.004, -0.4, thl * 0.9, al * 0.5),) * 2,
+                       smile=-7.0, smirk=0.0, mouth_w=L.mouth_w * 0.62, open_mouth=0.0, lip_upper=0.004)
+    if state == "proud":
+        return replace(L, lid=0.34, brows=((dzl + 0.012, 0.12, thl, al + 0.004), (dzl + 0.004, 0.3, thr, al)),
+                       smile=7.0, smirk=0.16, open_mouth=0.0, mouth_w=L.mouth_w * 0.9, lip_upper=0.004)
     raise ValueError("no expression " + state)
 
 

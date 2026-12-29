@@ -293,6 +293,23 @@ def bun(kit, root, axis, size=1.0, band=None):
 # ---------------------------------------------------------------- build
 
 
+# The deepening of a baked head (planar.grade).
+SKIN_GRADE = (1.05, 1.15, 0.92)
+
+
+def paint_params(crown):
+    """paint_bake's settings for a champion whose head tops out at `crown`."""
+    return dict(size=1024, ao_distance=0.2, ao_strength=0.62, noise_scale=5.0, stroke_strength=0.1,
+                light=(1.16, 1.07, 0.94), shadow=(0.42, 0.34, 0.62), foot_darken=0.45, foot_height=crown * 0.55, key_light=(-0.45, -0.6, 0.8),
+                key_strength=0.55, cavity=0.3, curvature_tint=((0.72, 0.52, 0.55), (1.12, 1.1, 1.1), 0.7))
+
+
+def skin_params(name, crown):
+    """The head's settings: warm shadows, soft occlusion, the painted face."""
+    return dict(paint_params(crown), ao_strength=0.4, ao_distance=0.06, overlay=(face_png(name), "FaceUV"), cavity=0.3, shadow=(0.86, 0.56, 0.5),
+                key_strength=0.3, edge_strength=0.15, curvature_tint=((0.9, 0.7, 0.64), (1.05, 1.03, 1.02), 0.45), foot_darken=0.0)
+
+
 def build(name, rig, kits, head, face, chains, glow=None, animate=None, states=face_paint.STATES):
     """From the parts to the game model. `kits`: the outfit first; `head`:
     from `skull`, already grown; `chains`: name -> (parent bone, joints on
@@ -328,20 +345,16 @@ def build(name, rig, kits, head, face, chains, glow=None, animate=None, states=f
         chibi.quick_material(head, overlay=(face_png(name), "FaceUV"))
         previews(rig, title, 480)
         return
-    params = dict(size=1024, ao_distance=0.2, ao_strength=0.62, noise_scale=5.0, stroke_strength=0.1,
-                  light=(1.16, 1.07, 0.94), shadow=(0.42, 0.34, 0.62), foot_darken=0.45, foot_height=crown * 0.55, key_light=(-0.45, -0.6, 0.8),
-                  key_strength=0.55, cavity=0.3, curvature_tint=((0.72, 0.52, 0.55), (1.12, 1.1, 1.1), 0.7))
+    params = paint_params(crown)
     for kit in kits:
         kit.paint(**dict(params, foot_darken=0.28 if kit is kits[0] else 0.0))
     # The head: warm shadows, soft occlusion, and every state of the face.
-    skin = dict(params, ao_strength=0.4, ao_distance=0.06, overlay=(face_png(name), "FaceUV"), cavity=0.3, shadow=(0.86, 0.56, 0.5), key_strength=0.3,
-                edge_strength=0.15, curvature_tint=((0.9, 0.7, 0.64), (1.05, 1.03, 1.02), 0.45), foot_darken=0.0)
-    deep = (1.05, 1.15, 0.92)
+    skin = skin_params(name, crown)
     cells = face_atlas.bake_cells(head, dense_head, face, skin, states, name=name)
     face_uvs = face_atlas.save_face_uv(head)
     paint_bake.paint(head, source="attribute", high=dense_head, **skin)
-    planar.grade_material(head, *deep)
-    face_atlas.finish(head, face_uvs, face, {state: planar.grade(cell, *deep) for state, cell in cells.items()}, name)
+    planar.grade_material(head, *SKIN_GRADE)
+    face_atlas.finish(head, face_uvs, face, {state: planar.grade(cell, *SKIN_GRADE) for state, cell in cells.items()}, name)
 
     rig.data.pose_position = "POSE"
     common.export_glb(os.path.join(common.OUT_DIR, name + ".glb"), [rig] + meshes, animations=True, image_format="WEBP")

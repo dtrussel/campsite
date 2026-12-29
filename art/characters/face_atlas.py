@@ -179,7 +179,7 @@ def finish(obj, saved_uv, L, cells, kid):
             poly.material_index = 1
             faces += 1
     print("%s: %d faces take the face atlas" % (obj.name, faces))
-    return _write_atlas(L, cells, kid, obj.name, face.name)
+    return write_atlas(L, cells, kid, obj.name, face.name)
 
 
 def _fill(rgb, passes=64):
@@ -220,7 +220,10 @@ def _cell(L, plane, rect):
     return Image.fromarray(rgba, "RGBA")
 
 
-def _write_atlas(L, cells, kid, mesh_name, material_name):
+def write_atlas(L, cells, kid, mesh_name, material_name, folder="assets/custom", suffix="_face"):
+    """Writes `kid`'s cells to the game's `folder` as <kid><suffix>.webp
+    and its FaceAtlas .tres."""
+    out = os.path.join(common.ROOT, "game", *folder.split("/"))
     states = list(cells)
     rect = window(L)
     tiles = [_cell(L, cells[state], rect) for state in states]
@@ -235,18 +238,18 @@ def _write_atlas(L, cells, kid, mesh_name, material_name):
         x, y = PAD + (i % columns) * (cw + PAD), PAD + (i // columns) * (ch + PAD)
         atlas.paste(tile, (x, y))
         origins.append((x / width, y / height))
-    path = os.path.join(common.OUT_DIR, kid + "_face.webp")
+    path = os.path.join(out, kid + suffix + ".webp")
     if os.environ.get("BAKE_SIZE") and not os.environ.get("DRAFT_EXPORT"):
         print("draft bake (BAKE_SIZE): not writing", os.path.relpath(path, common.ROOT))
         return path
     atlas.save(path, "WEBP", quality=92, method=6)
     s = L.size
     plane = ((rect[0] + s) / (2 * s), (s - rect[3]) / (2 * s), (rect[2] - rect[0]) / (2 * s), (rect[3] - rect[1]) / (2 * s))
-    tres = os.path.join(common.OUT_DIR, kid + "_face.tres")
+    tres = os.path.join(out, kid + suffix + ".tres")
     with open(tres, "w") as f:
         f.write('[gd_resource type="Resource" script_class="FaceAtlas" load_steps=3 format=3]\n\n')
         f.write('[ext_resource type="Script" path="res://scripts/characters/face_atlas.gd" id="1_script"]\n')
-        f.write('[ext_resource type="Texture2D" path="res://assets/custom/%s_face.webp" id="2_atlas"]\n\n' % kid)
+        f.write('[ext_resource type="Texture2D" path="res://%s/%s%s.webp" id="2_atlas"]\n\n' % (folder, kid, suffix))
         f.write("[resource]\n")
         f.write('script = ExtResource("1_script")\n')
         f.write('texture = ExtResource("2_atlas")\n')
