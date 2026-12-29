@@ -64,6 +64,12 @@ func _ready() -> void:
 	for job in jobs:
 		if only.is_empty() or only.has(job[0]):
 			await _render(job[0], (job[1] as Callable).call(), job[2], job[3], job[4], job[5])
+	# The tool tiers: the head of each hero's tool, as it looks in the game.
+	for hero: HeroDefinition in HeroRoster.all():
+		for n in range(1, hero.tier_count() + 1):
+			var icon: String = hero.tier(n).icon
+			if only.is_empty() or only.has(icon):
+				await _tool_tier(icon, hero, n)
 	# Portraits: head-and-shoulders of each character.
 	var portraits: Array = [
 		["portrait_leo", "custom/leo.glb", "hero", ["Leo_Stick"], 0.17, 2.7],
@@ -140,6 +146,45 @@ func _render(name: String, subject: Node3D, _distance: float, height: float, _lo
 	print("render_icons: ", name)
 
 
+## How the tools' icons are framed: the tool's tilt, then for each tier how
+## far up the tool (metres from the grip) it looks and how much it shows.
+const TOOL_FRAMES: Dictionary = {
+	&"leo": [-0.3, Vector2(0.86, 0.95), Vector2(0.93, 1.05), Vector2(1.05, 1.34)],
+	&"nela": [-0.2, Vector2(0.42, 1.0), Vector2(0.42, 1.0), Vector2(0.42, 1.0)],
+}
+
+
+## The hero's own tool with tier `n`'s look on it, without the hero.
+func _tool_tier(name: String, hero: HeroDefinition, n: int) -> void:
+	for child in _stage.get_children():
+		child.queue_free()
+	var tilt: float = TOOL_FRAMES[hero.id][0]
+	var frame: Vector2 = TOOL_FRAMES[hero.id][n]
+	var holder: Node3D = Node3D.new()
+	var model: Node3D = hero.model_scene.instantiate() as Node3D
+	holder.add_child(model)
+	_stage.add_child(holder)
+	var skeleton: Skeleton3D = model.find_child("Skeleton3D", true, false) as Skeleton3D
+	skeleton.reset_bone_poses()
+	for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		mesh.visible = hero.tool_hidden_parts.has(String(mesh.name))
+		Stylize.apply_mesh(mesh, "hero")
+	ToolLook.attach(skeleton, CharacterVisual.TOOL_BONE, hero.tier_looks, "hero").show_tier(n)
+	_light_plainly(holder)
+	# The hand's axes: X down the tool, Y forward (to the camera here).
+	var hand: Transform3D = skeleton.get_bone_global_rest(skeleton.find_bone(CharacterVisual.TOOL_BONE))
+	var upright: Basis = Basis(Vector3.DOWN, Vector3.BACK, Vector3.LEFT)
+	holder.basis = Basis(Vector3.BACK, tilt) * Basis(Vector3.RIGHT, 0.2) * Basis(Vector3.UP, 0.35) * upright
+	model.transform = hand.affine_inverse()
+	var middle: Vector3 = holder.basis * Vector3(-frame.x, 0, 0)
+	_camera.position = middle + Vector3(0, 0, frame.y * 0.5 / tan(deg_to_rad(_camera.fov * 0.5)))
+	_camera.look_at(middle)
+	for i in range(6):
+		await RenderingServer.frame_post_draw
+	_viewport.get_texture().get_image().save_png(ProjectSettings.globalize_path(OUT_DIR + name + ".png"))
+	print("render_icons: ", name)
+
+
 func _bounds(root: Node) -> AABB:
 	var result: AABB = AABB()
 	var first: bool = true
@@ -180,8 +225,8 @@ func _portrait(name: String, path: String, style: String, hidden: Array, raise: 
 
 ## The heroes' light (painted_hero_light.gdshaderinc) makes up for the
 ## camp's warm sun and grade. This stage has neither, so it is taken out.
-func _light_plainly(visual: Node3D) -> void:
-	for mesh: MeshInstance3D in visual.find_children("*", "MeshInstance3D", true, false):
+func _light_plainly(root: Node3D) -> void:
+	for mesh: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
 		for surface in mesh.get_surface_override_material_count():
 			var material: ShaderMaterial = mesh.get_surface_override_material(surface) as ShaderMaterial
 			if material != null:

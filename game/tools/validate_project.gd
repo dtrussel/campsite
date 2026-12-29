@@ -349,6 +349,8 @@ func _validate_heroes(recipe_ids: Dictionary) -> void:
 				_fail("%s: tool tier %d has unknown recipe '%s'" % [hero.resource_path, n, tier.recipe])
 			elif recipe.effect != CraftingRecipe.EFFECT_TOOL_TIER:
 				_fail("%s: tool tier %d's recipe '%s' needs the tool_tier effect" % [hero.resource_path, n, tier.recipe])
+			elif tier.icon != recipe.icon_name:
+				_fail("%s: tool tier %d's icon '%s' is not its recipe's '%s'" % [hero.resource_path, n, tier.icon, recipe.icon_name])
 			if tier_recipes.has(tier.recipe):
 				_fail("%s: recipe '%s' is already a tool tier of %s" % [hero.resource_path, tier.recipe, tier_recipes[tier.recipe]])
 			tier_recipes[tier.recipe] = hero.id

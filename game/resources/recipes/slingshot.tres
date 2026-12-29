@@ -13,6 +13,6 @@ inputs = {
 }
 effect = &"tool_tier"
 station = &"table"
-icon_name = "slingshot"
+icon_name = "sturdy_sling"
 xp_reward = 8
 sort_order = 120

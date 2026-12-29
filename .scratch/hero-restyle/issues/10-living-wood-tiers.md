@@ -1,6 +1,6 @@
 # 10: The living wood tool tiers
 
-Status: ready-for-human
+Status: done
 
 Blocked by: 09
 
@@ -21,3 +21,5 @@ Each tier of Leo's stick and Nela's sling looks different in the game: the wood 
 - `ToolLook` hangs them on the right hand; `HeroDefinition.tier_looks` names them. The embers, the flame and the crystals share `tool_glow.gdshader`.
 - The `tool_tiers` smoke scenario checks the look after each craft, with the hammer out, and after Continue.
 - Not changed: the crafting icons, one stick and one slingshot for all three tiers.
+
+**2026-12-29: approved by the user**, who also asked for matching icons (ticket 11).
