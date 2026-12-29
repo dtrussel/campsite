@@ -36,8 +36,8 @@ func _run_tool_tiers_scenario() -> void:
 		_check(CraftingManager.craft(sturdy, null) and leo.tool_tier == 1 and leo.get_attack_damage() == damage + 2,
 			"Leo as %s: the Sturdy Stick is tier 1 (+2 damage)" % role)
 		_check(_look_of(leo) == ["Tier1"], "Leo as %s: his stick looks like the Sturdy Stick %s" % [role, _look_of(leo)])
-		_check(CraftingManager.is_offered(ember) and CraftingManager.can_craft(ember) and not CraftingManager.can_craft(sturdy),
-			"Leo as %s: now the Ember Stick is offered, and the Sturdy Stick is done" % role)
+		_check(CraftingManager.is_offered(ember) and CraftingManager.can_craft(ember) and not CraftingManager.can_craft(sturdy)
+			and not CraftingManager.is_offered(sturdy), "Leo as %s: now the Ember Stick is offered, and the Sturdy Stick is off the list" % role)
 		var shards: int = ResourceManager.get_count(&"glow_shards")
 		_check(CraftingManager.craft(ember, null) and leo.tool_tier == 2 and ResourceManager.get_count(&"glow_shards") == shards - 2
 			and leo.get_attack_damage() == damage + 2 and not CraftingManager.can_craft(ember),
@@ -199,8 +199,8 @@ func _run_double_sling_scenario() -> void:
 		ResourceManager.add(&"glow_shards", 4)
 		shards = ResourceManager.get_count(&"glow_shards")
 		_check(glow != null and CraftingManager.is_offered(glow) and CraftingManager.craft(glow, null) and nela.tool_tier == 3
-			and ResourceManager.get_count(&"glow_shards") == shards - 4 and not CraftingManager.can_craft(glow),
-			"Nela as %s: the Glow Sling is tier 3 and spends 4 Glow Shards" % role)
+			and ResourceManager.get_count(&"glow_shards") == shards - 4 and not CraftingManager.can_craft(glow)
+			and not CraftingManager.is_offered(glow), "Nela as %s: the Glow Sling is tier 3, spends 4 Glow Shards and leaves the list" % role)
 		var front: Mob = _spawn_mob(beast_def, spot + Vector3(1.5, 0, 0))
 		var behind: Mob = _spawn_mob(beast_def, spot + Vector3(3.0, 0, 0))
 		var aside: Mob = _spawn_mob(beast_def, spot + Vector3(3.0, 0, 2.5))

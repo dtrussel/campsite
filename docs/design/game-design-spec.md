@@ -498,7 +498,8 @@ These numbers live in the `CraftingRecipe` resources
 
 Each hero has a signature tool that upgrades in three tiers, crafted at
 the Crafting Table one tier at a time. A tier is listed once the hero
-owns the tier before it (tier 1 always is), and it works for the hero as
+owns the tier before it, and leaves the list once it is crafted, so the
+panel shows at most one tool per hero. It works for the hero as
 the played hero and as the companion. Tiers are per run, like every
 craft, and owned tiers add up: tier 3 keeps tier 2's effect.
 

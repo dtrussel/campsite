@@ -6,7 +6,7 @@
 script = ExtResource("1_def")
 id = &"blaze_stick"
 display_name = "Blaze Stick"
-description = "Leo's stick, packed with clay and blazing shards: his burn splashes onto the mobs right next to the one he hits, and its light reaches a little further. Needs the Ember Stick."
+description = "A tall flame burns on Leo's stick: his burn splashes onto the mobs right next to the one he hits, and its light reaches a little further. Needs the Ember Stick."
 inputs = {
 &"scrap": 3,
 &"clay": 3,

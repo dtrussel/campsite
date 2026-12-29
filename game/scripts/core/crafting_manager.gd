@@ -52,15 +52,15 @@ func get_recipes() -> Array[CraftingRecipe]:
 
 
 ## Whether the crafting panel lists `recipe` now. A tool tier is listed
-## once its hero is in the camp and owns the tier before it (tier 1
-## always); every other recipe always is.
+## while it is the next one for a hero in the camp, so an owned tier is
+## off the list; every other recipe always is on it.
 func is_offered(recipe: CraftingRecipe) -> bool:
 	if recipe == null:
 		return false
 	if recipe.effect != CraftingRecipe.EFFECT_TOOL_TIER:
 		return true
 	var holder: Hero = _tier_owner(recipe.id)
-	return holder != null and holder.tool_tier >= holder.tier_of_recipe(recipe.id) - 1
+	return holder != null and holder.tool_tier == holder.tier_of_recipe(recipe.id) - 1
 
 
 func can_craft(recipe: CraftingRecipe) -> bool:
