@@ -1,6 +1,6 @@
 # Hero restyle: champions made from camping gear
 
-Status: in-progress
+Status: done
 
 Agreed with the user in a grilling session on 2026-12-27.
 
