@@ -182,6 +182,12 @@ them in `test-plan.md` files, archived in `docs/history/features/`.)
   `-- --write-clip-review` writes it again.
 - `game/tests/sim/screenshots.tscn` captures the key screens under
   Xvfb for visual review.
+- **World views** (review, not pass/fail): `tools/world_views.sh <out folder>
+  [low|medium|high] [view ...]` takes the camp by day, at sunset, at night
+  and in a staged night fight, always from the same spots, in about 25 s.
+  Two runs of the same build give the same pictures, so what differs
+  between two builds is the change. It also prints the day's brightness
+  beside the style target's. The options are in its header.
 - Exported builds support `-- --selftest` to prove the PCK loads its
   data.
 - CI (`.github/workflows/build.yml`) runs `tools/check.sh` and

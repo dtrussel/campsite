@@ -13,7 +13,7 @@ The heroes are crisp and hand-painted since the hero restyle, but the world arou
 - **The camp is sparse:** props stand apart on bare dirt, with little framing the edges.
 - **Night fights are hard to read:** health bars, ground rings, speech bubbles, damage numbers and banners cover each other and the fighters.
 
-Before pictures are in `baseline/`. They are software-rendered at the default quality; the day one has blur set to Soft. Measured on the day frame, with the HUD strips cropped off the game's:
+Before pictures are in `baseline/`, software-rendered on Medium by `tools/world_views.sh` (ticket 01). Measured on an earlier day frame with blur set to Soft, with the HUD strips cropped off the game's:
 
 | Brightness (0-255) | Style target | Game |
 |---|---|---|
