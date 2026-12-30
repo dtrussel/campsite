@@ -154,7 +154,7 @@ func _land(center: Vector3) -> void:
 	var damage: int = roundi(_hero.get_attack_damage() * move.damage_factor)
 	var hit: Array[Mob] = mobs_in_area(center)
 	for mob in hit:
-		HeroHits.strike(_hero, mob, damage)
+		HeroHits.strike(_hero, mob, damage, true)
 		mob.knock_back(center, move.knockback)
 		if move.slow_seconds > 0.0:
 			mob.slow(move.slow_factor, move.slow_seconds)

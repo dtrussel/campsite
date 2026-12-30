@@ -256,7 +256,10 @@ cold overlay.
   the imp tag and the event ribbon. Ember orange for fire and highlights,
   moon-blue for night.
 - **Bars.** Rounded, in a warm dark trough with a brass rim: HP leaf-green
-  (`#6cc04a`), campfire ember, XP lavender. World health bars match.
+  (`#6cc04a`), campfire ember, XP lavender. World health bars match,
+  and show only over the hurt; the campfire's is in the top strip alone.
+- **Numbers.** An ordinary hit puts up a small number; a signature move or
+  the hit that finishes someone a big one.
 - **Type.** Cinzel for titles, Nunito Sans for body. Text is cream with a dark
   brown (`#28180e`) outline, never pure black or grey-white.
 - **Footprint.** The HUD stays in the corners and edges, out of the play band.

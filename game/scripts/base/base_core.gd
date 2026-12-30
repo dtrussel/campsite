@@ -6,7 +6,8 @@ extends StaticBody3D
 ## Heart of the camp. Mobs prefer this as their final target. When HP
 ## reaches zero, the campsite is considered lost. Phase 0 left the
 ## campfire as a visual-only object; this script wires up health and
-## the matching signals.
+## the matching signals. No bar floats over it: the HUD's top strip shows
+## its health.
 ##
 ## A saving system: its HP and hearth go in the save
 ## file under "campfire".
@@ -27,15 +28,12 @@ var has_hearth: bool = false
 
 var current_hp: int = 0
 var is_destroyed: bool = false
-var _hp_bar: HealthBar3D = null
 var _last_logged_quarter: int = 4
 
 
 func _ready() -> void:
 	add_to_group(Repair.GROUP)
 	current_hp = max_hp
-	_hp_bar = HealthBar3D.attach(self, 2.3, "structure", 1.8)
-	_refresh_hp_label.call_deferred()
 
 
 func take_damage(amount: int, _source: Node = null) -> void:
@@ -45,21 +43,10 @@ func take_damage(amount: int, _source: Node = null) -> void:
 	damaged.emit(current_hp)
 	Fx.flash(self)
 	AudioManager.play_sfx(&"camp_hit", global_position)
-	_refresh_hp_label()
 	_log_quarters()
 	if current_hp == 0:
 		is_destroyed = true
 		destroyed.emit()
-
-
-func _refresh_hp_label() -> void:
-	if _hp_bar != null:
-		_hp_bar.set_value(current_hp, max_hp)
-
-
-## The HP bar over the campfire.
-func health_bar() -> HealthBar3D:
-	return _hp_bar
 
 
 ## {"campfire": {"hp", "hearth"}} for the save file.
@@ -67,8 +54,8 @@ func save_state() -> Dictionary:
 	return {"campfire": {"hp": current_hp, "hearth": has_hearth}}
 
 
-## Lays the saved hearth and sets the saved HP (at least 1), its bar
-## showing it at once. A save without a campfire leaves it as it is.
+## Lays the saved hearth and sets the saved HP (at least 1), told to the
+## top strip at once. A save without a campfire leaves it as it is.
 func load_state(data: Dictionary) -> void:
 	var saved: Variant = data.get("campfire")
 	if not saved is Dictionary:
@@ -76,7 +63,7 @@ func load_state(data: Dictionary) -> void:
 	if bool((saved as Dictionary).get("hearth", false)):
 		build_hearth()
 	current_hp = clampi(int((saved as Dictionary).get("hp", max_hp)), 1, max_hp)
-	_refresh_hp_label()
+	repaired.emit(current_hp)
 
 
 ## A fresh campfire: no hearth, full HP, lit.
@@ -90,7 +77,7 @@ func reset() -> void:
 	current_hp = max_hp
 	is_destroyed = false
 	_last_logged_quarter = 4
-	_refresh_hp_label()
+	repaired.emit(current_hp)
 
 
 func _log_quarters() -> void:
@@ -113,7 +100,6 @@ func repair(amount: int) -> void:
 		return
 	current_hp = min(max_hp, current_hp + amount)
 	repaired.emit(current_hp)
-	_refresh_hp_label()
 
 
 ## Lays the clay-brick ring: +hearth_bonus_hp max HP and a full heal.
@@ -133,5 +119,4 @@ func build_hearth() -> void:
 	Fx.burst(&"level_up", global_position)
 	Fx.float_text(self, "STONE HEARTH!", Color(1.0, 0.8, 0.45), 2.6)
 	repaired.emit(current_hp)
-	_refresh_hp_label()
 	PlaytestLog.write("stone_hearth_built day=%d" % TimeManager.day_number)

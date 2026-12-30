@@ -4,7 +4,7 @@ extends Node3D
 ## SpeechBubble
 ##
 ## A sibling's bark over their head. The node itself is an
-## anchor above the hero's health bar; the bubble is drawn on screen
+## anchor over the hero's head, above their health bar while it shows; the bubble is drawn on screen
 ## (a parchment card with an ink rim and a tail), following the anchor
 ## every frame, so it stays crisp and readable through the tilt-shift
 ## and at any zoom. It pops in, holds, then fades and frees itself.
@@ -16,7 +16,11 @@ const MAX_TEXT_WIDTH: float = 230.0
 const TAIL: Vector2 = Vector2(18, 12)
 ## Gap between the health bar and the tail tip, in metres.
 const ABOVE_BAR: float = 0.15
+## The tail tip against the health bar's place while no bar shows.
+const WITHOUT_BAR: float = -0.25
 const FALLBACK_HEIGHT: float = 2.6
+## How fast it makes room for a bar that appears, in metres a second.
+const MAKE_ROOM_SPEED: float = 1.5
 const FADE_SECONDS: float = 0.25
 ## Under the HUD and menus, over the world's post effects.
 const LAYER: int = 0
@@ -56,7 +60,7 @@ static func on(speaker: Node) -> SpeechBubble:
 static func _height_over(speaker: Node3D) -> float:
 	for child in speaker.get_children():
 		if child is HealthBar3D:
-			return (child as HealthBar3D).position.y + ABOVE_BAR
+			return (child as HealthBar3D).position.y + (ABOVE_BAR if (child as HealthBar3D).visible else WITHOUT_BAR)
 	return FALLBACK_HEIGHT
 
 
@@ -108,7 +112,8 @@ func _exit_tree() -> void:
 	_showing.erase(self)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	position.y = move_toward(position.y, _height_over(get_parent() as Node3D), MAKE_ROOM_SPEED * delta)
 	_follow()
 
 

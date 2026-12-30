@@ -44,9 +44,6 @@ func _ready() -> void:
 	var fire: Node3D = CAMPFIRE_SCENE.instantiate()
 	fire.remove_from_group("base_core")
 	add_child(fire)
-	for child in fire.get_children():
-		if child is HealthBar3D:
-			child.queue_free()
 
 	if seat_heroes:
 		_character("custom/leo.glb", 0.75, "hero", Vector3(1.5, 0, 1.0), [], "Sit_Floor_Idle")

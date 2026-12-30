@@ -93,8 +93,8 @@ func _ready() -> void:
 	add_to_group(GROUP)
 	_look = get_node_or_null("Visual") as MoonEaterVisual
 	# The HUD's boss bar shows its health instead of an overhead bar.
-	if _hp_bar != null:
-		_hp_bar.visible = false
+	_hp_bar.queue_free()
+	_hp_bar = null
 	_spawn_remaining = _look.play_action(&"rise") if _look != null else 2.0
 	TimeManager.hold_night = true
 	_held_night = true
@@ -142,12 +142,12 @@ func slow(_factor: float, _seconds: float) -> void:
 	pass
 
 
-func take_damage(amount: int, source: Node = null) -> void:
+func take_damage(amount: int, source: Node = null, is_strong: bool = false) -> void:
 	if state == State.DYING or phase == Phase.CALMED:
 		return
 	if _draining and source != null:
 		amount = maxi(1, int(round(amount * reach_damage_factor)))
-	super.take_damage(amount, source)
+	super.take_damage(amount, source, is_strong)
 	health_changed.emit(current_hp, max_hp())
 	if current_hp > 0:
 		_check_phase()

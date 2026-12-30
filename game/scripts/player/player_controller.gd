@@ -225,7 +225,7 @@ func get_facing() -> Vector3:
 
 func _show_hurt(amount: int) -> void:
 	Fx.flash(self)
-	Fx.float_text(self, "-%d" % amount, Color(1, 0.45, 0.4))
+	Fx.damage_number(self, amount, Color(1, 0.45, 0.4), current_hp == 0)
 	Fx.shake(0.18)
 	AudioManager.play_sfx(hero.hurt_sfx if hero != null else &"player_hurt", global_position)
 

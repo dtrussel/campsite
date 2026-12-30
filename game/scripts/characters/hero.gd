@@ -260,11 +260,12 @@ func _tick_health(delta: float) -> void:
 
 
 ## The role calls this once in `_ready`: a hero health bar at `height`,
-## kept in step with `health_changed`.
+## seen while they are hurt and kept in step with `health_changed`.
 func _attach_health_bar(height: float, width: float) -> void:
 	_hp_bar = HealthBar3D.attach(self, height, "hero", width)
+	_hp_bar.hide_when_full = true
 	health_changed.connect(func(hp: int, max_value: int) -> void: _hp_bar.set_value(hp, max_value))
-	_hp_bar.set_value.call_deferred(current_hp, max_hp)
+	_hp_bar.set_value(current_hp, max_hp)
 
 
 func _set_down(value: bool) -> void:
