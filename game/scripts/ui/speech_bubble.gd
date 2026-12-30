@@ -4,7 +4,8 @@ extends Node3D
 ## SpeechBubble
 ##
 ## A sibling's bark over their head. The node itself is an
-## anchor above the hero's health bar; the bubble is drawn on screen
+## anchor over the hero's head, above their health bar while it shows; the
+## bubble is drawn on screen
 ## (a parchment card with an ink rim and a tail), following the anchor
 ## every frame, so it stays crisp and readable through the tilt-shift
 ## and at any zoom. It pops in, holds, then fades and frees itself.
@@ -18,7 +19,11 @@ const MAX_TEXT_WIDTH: float = 230.0
 const TAIL: Vector2 = Vector2(18, 12)
 ## Gap between the health bar and the tail tip, in metres.
 const ABOVE_BAR: float = 0.15
+## The tail tip against the health bar's place while no bar shows.
+const WITHOUT_BAR: float = -0.25
 const FALLBACK_HEIGHT: float = 2.6
+## How fast it makes room for a bar that appears, in metres a second.
+const MAKE_ROOM_SPEED: float = 1.5
 const FADE_SECONDS: float = 0.25
 ## Under the HUD and menus, over the world's post effects.
 const LAYER: int = 0
@@ -73,7 +78,7 @@ static func on(speaker: Node) -> SpeechBubble:
 static func _height_over(speaker: Node3D) -> float:
 	for child in speaker.get_children():
 		if child is HealthBar3D:
-			return (child as HealthBar3D).position.y + ABOVE_BAR
+			return (child as HealthBar3D).position.y + (ABOVE_BAR if (child as HealthBar3D).visible else WITHOUT_BAR)
 	return FALLBACK_HEIGHT
 
 
@@ -113,7 +118,7 @@ func _ready() -> void:
 	_card.size = _panel.size
 	# After the camera and the HUD have moved for this frame.
 	process_priority = 100
-	_place_all()
+	_place_all(0.0)
 
 
 func _enter_tree() -> void:
@@ -124,14 +129,14 @@ func _exit_tree() -> void:
 	_showing.erase(self)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if _placed_frame != Engine.get_process_frames():
-		_place_all()
+		_place_all(delta)
 
 
 ## Places every bubble, the oldest first, so that whichever moves this
 ## frame the rest know of it.
-static func _place_all() -> void:
+static func _place_all(delta: float) -> void:
 	_placed_frame = Engine.get_process_frames()
 	var blocked: Array[Rect2] = []
 	for bubble in _showing:
@@ -139,6 +144,7 @@ static func _place_all() -> void:
 			continue
 		if blocked.is_empty():
 			blocked = ScreenRoom.plates(bubble.get_tree())
+		bubble.position.y = move_toward(bubble.position.y, _height_over(bubble.get_parent() as Node3D), MAKE_ROOM_SPEED * delta)
 		bubble._place(blocked)
 		if bubble._card.visible:
 			blocked.append(Rect2(bubble._card.position, bubble._card.size))
@@ -163,6 +169,8 @@ func _place(blocked: Array[Rect2]) -> void:
 	var kept_off: Array[Rect2] = []
 	for rect in blocked:
 		kept_off.append(rect.grow(margin))
+	# Never over the speaker, nor their health bar.
+	kept_off.append(ScreenRoom.body_rect(camera, get_parent() as Node3D, position.y))
 	if _offset == _UNPLACED or _blocked_area(Rect2(tip + _offset, _card.size), room, kept_off) > 0.0:
 		_offset = _find_room(tip + over_head, room, kept_off) - tip
 	_card.position = (tip + _offset).round()

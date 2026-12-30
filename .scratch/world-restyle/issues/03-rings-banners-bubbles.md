@@ -1,6 +1,6 @@
 # 03: Fainter rings; banners and bubbles keep apart
 
-Status: ready-for-human
+Status: done
 Blocked by: 01
 
 **What to build:** The player can read every message in a night fight and still see the fighters.
@@ -11,7 +11,7 @@ Blocked by: 01
 - [x] The Announcements module still decides when a message shows; only its place on the display changes.
 - [x] Also holds with the boss bar up, and at the closest zoom.
 - [x] Smoke scenario: a banner and a bubble raised together do not overlap.
-- [ ] Before and after pictures of the night fight, with ticket 02's changes, for the user.
+- [x] Before and after pictures of the night fight, with ticket 02's changes, for the user.
 
 ## Comments
 
@@ -22,4 +22,6 @@ Blocked by: 01
 - **Bubbles:** clear of the banner, each other and every HUD plate (boss bar, tray, toasts, story card) wherever they are, by the nearest free place to the speaker. They start off the fighters where that is not far, and the tail points at the speaker from any side.
 - `Announcements` is unchanged. Placement is in `ui/screen_room.gd`, `hud.gd` and `speech_bubble.gd`.
 - Fighters who walk under a banner or a bubble already up do not move it.
-- **Still open:** the before/after picture for the user, which needs ticket 02 merged.
+- In a fight the banner also leaves the room over the heroes' heads to their bubbles, so it goes low more readily. A bubble never covers its speaker or their health bar.
+- "LEVEL UP!" over a hero starts lower, so its rise ends below the banner.
+- Before (top) and after (bottom), with ticket 02: `../captures/night-fight-before-after.jpg`. The user has not judged it yet.

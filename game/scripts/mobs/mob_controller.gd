@@ -74,7 +74,8 @@ func _ready() -> void:
 		current_hp = 1
 	_refresh_base()
 	_hp_bar = HealthBar3D.attach(self, hp_bar_height, "enemy", 0.9)
-	_hp_bar.set_value.call_deferred(current_hp, current_hp)
+	_hp_bar.hide_when_full = true
+	_hp_bar.set_value(current_hp, current_hp)
 	if _visual != null:
 		if _base != null:
 			_visual.face_instantly(_base.global_position - global_position)
@@ -99,7 +100,9 @@ func is_alive() -> bool:
 	return current_hp > 0
 
 
-func take_damage(amount: int, source: Node = null) -> void:
+## `is_strong` is a signature move's hit: like the one that finishes the
+## mob, it puts up a big number.
+func take_damage(amount: int, source: Node = null, is_strong: bool = false) -> void:
 	if amount <= 0 or state == State.DYING:
 		return
 	if source != null:
@@ -108,7 +111,7 @@ func take_damage(amount: int, source: Node = null) -> void:
 	if _hp_bar != null and definition != null:
 		_hp_bar.set_value(current_hp, max_hp())
 	Fx.flash(self, Color(1, 1, 1, 0.8))
-	Fx.float_text(self, "-%d" % amount, Color(1, 0.95, 0.6), 1.2)
+	Fx.damage_number(self, amount, Color(1, 0.95, 0.6), is_strong or current_hp == 0, 1.2)
 	if _visual != null and current_hp > 0 and _spawn_remaining <= 0.0 and not _visual.is_in_action():
 		_visual.play_action(&"hit", 1.5)
 	var source_3d: Node3D = source as Node3D

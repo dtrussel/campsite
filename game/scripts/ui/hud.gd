@@ -536,10 +536,12 @@ func _on_boss_phase(phase: int, boss: BossController) -> void:
 
 
 ## Chooses the banner's place as it comes up: under the top strip, or low
-## when it would hide the fighters there and hides fewer of them below. It
-## then stays, so it can be read, unless something opens over it.
+## when it would hide the fighters there and hides fewer of them below. In
+## a fight it leaves the heroes room to shout, too. It then stays, so it can be read, unless something opens over it.
 func _choose_banner_place() -> void:
 	var fighters: Array[Rect2] = ScreenRoom.fighters(get_viewport())
+	if not get_tree().get_nodes_in_group("mobs").is_empty():
+		fighters.append_array(ScreenRoom.talking_room(get_viewport()))
 	var high: float = ScreenRoom.covered(_banner_rect(false), fighters)
 	_banner_low = high > _BANNER_COVER_ALLOWED and ScreenRoom.covered(_banner_rect(true), fighters) < high * 0.5
 	_place_banner()

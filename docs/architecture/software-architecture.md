@@ -215,7 +215,8 @@ open; the bark director asks it, and checks the story book itself.
 The HUD (`game/scripts/ui/hud.gd`) only draws. As the display it lays
 out and animates what `Announcements` hands it: the banner on its
 ribbon (dropped below the boss bar while that is up, moved low above the
-hero bar when it would hide fighters under the clock, and hidden under
+hero bar when it would hide fighters under the clock or, in a fight,
+take the room over the heroes' heads, and hidden under
 an open perk picker), the story card down the left edge (replacing one
 still fading out, reporting the dismissal, and closing it when the run
 ends), the toasts down the right edge, the boss bar following the

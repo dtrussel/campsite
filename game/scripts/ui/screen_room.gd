@@ -12,12 +12,15 @@ extends RefCounted
 ##   ScreenRoom.covered(rect, ScreenRoom.fighters(get_viewport()))
 
 const PLATES: StringName = &"screen_plates"
-## A fighter's height where its health bar does not tell, in metres.
-const _FIGHTER_HEIGHT: float = 2.2
-## The room above the health bar's middle that belongs to the bar, in metres.
-const _BAR_ROOM: float = 0.1
+## The top of a fighter against the place of its health bar, in metres:
+## over the bar while it shows, the head while it does not.
+const _WITH_BAR: float = 0.1
+const _WITHOUT_BAR: float = -0.3
+const _FALLBACK_HEIGHT: float = 2.2
 ## A fighter's width as a share of its height.
 const _FIGHTER_WIDTH: float = 0.6
+## A speech bubble of two lines with its tail, in pixels.
+const _BUBBLE: Vector2 = Vector2(230.0, 80.0)
 
 
 ## Speech bubbles stay off `plate` while it is visible.
@@ -36,7 +39,7 @@ static func plates(tree: SceneTree) -> Array[Rect2]:
 
 
 ## The places of the heroes and mobs in view, each from its feet to its
-## health bar.
+## health bar, or to its head while no bar shows.
 static func fighters(viewport: Viewport) -> Array[Rect2]:
 	var out: Array[Rect2] = []
 	var camera: Camera3D = viewport.get_camera_3d()
@@ -49,12 +52,28 @@ static func fighters(viewport: Viewport) -> Array[Rect2]:
 		var body: Node3D = node as Node3D
 		if body == null or camera.is_position_behind(body.global_position):
 			continue
-		var feet: Vector2 = camera.unproject_position(body.global_position)
-		var top: Vector2 = camera.unproject_position(body.global_position + Vector3.UP * _height_of(body))
-		var half: float = absf(feet.y - top.y) * _FIGHTER_WIDTH * 0.5
-		var rect: Rect2 = Rect2(top.x - half, top.y, half * 2.0, feet.y - top.y).abs()
+		var rect: Rect2 = body_rect(camera, body, _height_of(body))
 		if rect.intersects(screen):
 			out.append(rect)
+	return out
+
+
+## The place `camera` shows `body` in, from its feet to `height` metres up.
+static func body_rect(camera: Camera3D, body: Node3D, height: float) -> Rect2:
+	var feet: Vector2 = camera.unproject_position(body.global_position)
+	var top: Vector2 = camera.unproject_position(body.global_position + Vector3.UP * height)
+	var half: float = absf(feet.y - top.y) * _FIGHTER_WIDTH * 0.5
+	return Rect2(top.x - half, top.y, half * 2.0, feet.y - top.y).abs()
+
+
+## The room over each hero's head that a speech bubble would like.
+static func talking_room(viewport: Viewport) -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	var camera: Camera3D = viewport.get_camera_3d()
+	for hero in Party.heroes():
+		if camera != null and not camera.is_position_behind(hero.global_position):
+			var place: Rect2 = body_rect(camera, hero, _height_of(hero))
+			out.append(Rect2(place.get_center().x - _BUBBLE.x * 0.5, place.position.y - _BUBBLE.y, _BUBBLE.x, _BUBBLE.y))
 	return out
 
 
@@ -69,5 +88,6 @@ static func covered(rect: Rect2, others: Array[Rect2]) -> float:
 static func _height_of(body: Node3D) -> float:
 	for child in body.get_children():
 		if child is HealthBar3D:
-			return (child as HealthBar3D).position.y + _BAR_ROOM
-	return _FIGHTER_HEIGHT
+			return (child as HealthBar3D).position.y + (_WITH_BAR if (child as HealthBar3D).visible else _WITHOUT_BAR)
+	# The Moon-Eater has no bar of its own.
+	return (body as Mob).hp_bar_height + _WITHOUT_BAR if body is Mob else _FALLBACK_HEIGHT
