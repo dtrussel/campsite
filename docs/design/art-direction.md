@@ -42,7 +42,7 @@ Reference `13_style_target_village.webp` sets the finish on top of the pillars:
   - Colour balance about R:G:B = 1 : 0.77 : 0.30.
   - `screenshots.tscn` day shots are measured against these numbers.
 - **Painted detail.** Smooth surfaces carry fine texel and blotch noise (`painted_common.gdshaderinc`, ground `texel_*`). They never read as plastic.
-- **Ink line.** Props get a thin warm-brown inverted-hull outline; heroes a darker one; imps a heavy purple one.
+- **Ink line.** Props get a thin warm-brown inverted-hull outline; heroes a thin one tinted by their own colours (dark gold around the hair, dark blue around the shirt); imps a heavy purple one.
 - **Tilt-shift.** A crisp middle band with a light sharpen; the foreground blurs more than the background, into soft bokeh.
 - **Grade on luminance.** Contrast and the S-curve act on brightness only, so the hues survive. The grade fades to neutral at night, where the blue world and warm pools come from the lighting.
 
@@ -95,13 +95,43 @@ An unfinished building must never read as a finished one.
 
 ## Mum (feature 043)
 
-Mum follows the team's character sheet
-(`art/reference/concept-2026-10/14_mum_character_sheet.webp`): a grown-up
-on the kids' rig, much longer in the legs, body and arms with a smaller
-head, in the same painted, ink-lined look. The palette is a lime jacket
-`#bdcc3d`, a black top, a tan scarf `#a88c6b`, charcoal trousers, brown
-boots with red laces, an olive pack and a blue bedroll. Her storybook
-portraits are cut from the sheet's expressions. The beagle isn't adopted.
+Mum follows her champion sheet
+(`art/reference/concept-2026-10/22_mum_champion_sheet.webp`), drawn from
+the team's first sheet (`14_mum_character_sheet.webp`): a grown-up on the
+kids' rig, five heads tall and much longer in the legs, with empty hands
+(her lantern stays in the camp). The palette is a lime jacket, a black
+top, a tan scarf, charcoal trousers, brown boots with red laces, an olive
+pack, a blue bedroll and a tin mug. Her storybook portraits are cut from
+the first sheet's expressions. The beagle isn't adopted.
+
+## Heroes: champions made from camping gear
+
+The heroes are styled like a MOBA's in-game champions, child-sized
+(the hero restyle, `.scratch/hero-restyle/spec.md`); Mum is their
+grown-up match.
+
+- **About 3.5 heads tall** (Mum 5), with oversized hands and boots, and clearly
+  still children: hurt, dazed and cheering faces stay soft.
+- **About five bold features each, no clutter.** Leo's are the hair
+  bursting out of a backwards cap, the brass compass, the pack with a
+  bedroll wider than his shoulders, the knotted root staff and the
+  boots. Nela's are the big bouncy bun, the brass lantern always lit on
+  a shepherd's crook, the great root-wood slingshot, the puffy trousers
+  with one diamond a leg, and the bunny on her pack. Mum's are the long
+  wavy locks, the lime jacket, the thick scarf, the blue bedroll with the
+  big tin mug, and the tall red-laced boots.
+- **Hero gear is camping gear** made heroic, never armour.
+- **Broad flat planes with rounded edges**, a little softer on cloth.
+- **They keep their own colours.** The camp's light is golden, but the
+  kids and Mum answer to a more neutral version of it
+  (`painted_hero_light.gdshaderinc`), so skin, blond hair and cloth stay
+  as on their sheets. Judge their paint in the game, not in Blender.
+- **Their tools are living wood** and grow with every tier: Leo's root
+  sprouts horns, then holds an ember, then burns with a tall flame;
+  Nela's prongs curl like ferns, then grow a second fork, then glow
+  shard crystals. Fire is Leo's, shard green is Nela's.
+- **Light is painted in**: warm and bright on the head and shoulders,
+  cooler and darker towards the feet, with crisp light edges.
 
 ## Hero motion
 
@@ -112,21 +142,24 @@ contact frame, follow-through and overlap, and chibi-sized
 exaggeration.
 
 - **Leo** is bouncy and eager: a little more hop, bigger arm swings, a
-  slight forward lean. His attack is an overhead bonk with his walking
-  stick: cocked up over his right shoulder, down in front of him, then
-  low across his body while his head and arm lag.
+  slight forward lean. His attack is a two-handed overhead swing
+  with his staff: up over his right shoulder, the big knotted end down
+  in front of him, then low while his head lags. The left hand lets go
+  on the way back.
 - **Nela** is lighter and more careful: less bounce, smaller swings, a
-  more upright stance, with her lantern held steady as she runs.
+  more upright stance, with her slingshot held steady as she runs. Her
+  attack is an aimed shot: the fork straight out in her right fist, the
+  pouch drawn to her chin, then her empty hand flicks open.
 
 Standing still, each kid has their own idle and now and then a fidget
 (every 6-12 s, never the same one twice running):
 
 - **Leo** bobs on his knees and rocks foot to foot, impatient to go.
   He shades his eyes and scans the camp, scratches his head, or lifts
-  his stick to look it over and plants it back with a tap.
+  his staff to look it over and plants it back with a tap.
 - **Nela** breathes slowly with a gentle sway and a listening tilt of
-  the head. She lifts her lantern to peer left and right, stretches her
-  free arm up, or tucks her hair behind her ear.
+  the head. She squints through her slingshot's fork left and right,
+  stretches her free arm up, or tucks her hair behind her ear.
 
 Both kids share one walk and one run, varied by those knobs. The feet
 stay planted: each cycle is authored for a known stride (Leo's longer
@@ -139,21 +172,21 @@ each kid and scaled by their bounce. A hit is a flinch: knocked back
 a little, hands up in front of the face, the knees giving, then a
 wobble back to standing. Going down is a kid's flop: knocked back, a
 plop onto the bottom, then flat on the back with the arms flung out
-and the head rolled aside, the stick or lantern lying beside them.
+and the head rolled aside, the staff or slingshot lying beside them.
 Getting up starts from exactly that pose: a dazed shake of the head,
 up to sitting on the hands, another shake, a push up through a crouch,
 and a quick dust-off of the front. Each kid cheers in their own way:
 
-- **Leo** crouches and leaps with his stick thrust high and his other
+- **Leo** crouches and leaps with his staff thrust high and his other
   fist up, then hops into two fist pumps.
-- **Nela** clasps her hands under her chin, makes a light little hop
-  with both arms up in a V (the lantern lifted high), and waves her
+- **Nela** hugs the slingshot to her chest, makes a light little hop
+  with both arms up in a V (the slingshot held high), and waves her
   free hand over her head while she sways.
 
 The camp work is shared and takes as long as the stock clips did.
 Chopping is a twist back and a forehand whack across into the trunk at
-waist height, a jolt off it and a shake of the stung hand (Leo's stick
-lands flat on the trunk; Nela's lantern just hangs). Picking up is a
+waist height, a jolt off it and a shake of the stung hand (Leo's staff
+lands flat on the trunk; Nela's slingshot stays upright). Picking up is a
 squat with the free left hand to the ground, a look at the find and a
 pat into the pocket. Gathering is a lean in with both hands, two tugs
 and a hug of the haul. Building swings the barrel mallet in one hand,
@@ -171,9 +204,9 @@ with: the mob they fight, the tree or building they work on, a mob
 nearby at night, or now and then the other kid.
 
 What hangs off a kid swings and settles on short spring chains: Leo's
-fringe, nape and side tufts and his camo pack; Nela's fringe, locks and
-top bun, her pack with the bunny riding on it, her scarf tails and her
-lantern; Mum's long hair and her pack. Leo's springs are a little
+fringe, nape and side tufts and his pack; Nela's fringe, locks and
+top bun, her pack with the bunny riding on it, and the lantern on its
+crook; Mum's long locks and bun, her pack and her tin mug. Leo's springs are a little
 stiffer, so his tufts flick; Nela's hair and lantern are softer and
 sway longer. They keep swinging through a hit-stop while the rest of
 the pose holds, so a freeze still reads as alive.

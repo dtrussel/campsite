@@ -6,13 +6,13 @@
 script = ExtResource("1_def")
 id = &"sturdy_stick"
 display_name = "Sturdy Stick"
-description = "An iron-bound stick for Leo: +2 attack for the rest of the run. Tier 1 of his tool, once per run."
+description = "Leo's stick sprouts three strong horns, bound with rope: +2 attack for the rest of the run. Tier 1 of his tool, once per run."
 inputs = {
 &"wood": 4,
 &"scrap": 2
 }
 effect = &"tool_tier"
 station = &"table"
-icon_name = "stick"
+icon_name = "sturdy_stick"
 xp_reward = 8
 sort_order = 110

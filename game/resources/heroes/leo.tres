@@ -9,6 +9,7 @@
 [ext_resource type="Script" path="res://scripts/characters/spring_chain.gd" id="6_spring"]
 [ext_resource type="Resource" path="res://assets/custom/leo_face.tres" id="7_face"]
 [ext_resource type="Script" path="res://scripts/characters/signature_move.gd" id="8_move"]
+[ext_resource type="PackedScene" path="res://assets/custom/leo_tiers.glb" id="9_tiers"]
 
 [sub_resource type="Resource" id="big_whirl"]
 script = ExtResource("8_move")
@@ -27,7 +28,7 @@ spin_turns = 2
 script = ExtResource("5_tier")
 recipe = &"sturdy_stick"
 label = "Sturdy Stick"
-icon = "stick"
+icon = "sturdy_stick"
 damage_bonus = 2
 range_factor = 1.0
 companion_range_factor = 1.0
@@ -37,7 +38,7 @@ effects = Array[StringName]([])
 script = ExtResource("5_tier")
 recipe = &"ember_stick"
 label = "Ember Stick"
-icon = "stick"
+icon = "ember_stick"
 damage_bonus = 0
 range_factor = 1.0
 companion_range_factor = 1.0
@@ -51,7 +52,7 @@ light_range = 3.0
 script = ExtResource("5_tier")
 recipe = &"blaze_stick"
 label = "Blaze Stick"
-icon = "stick"
+icon = "blaze_stick"
 damage_bonus = 0
 range_factor = 1.0
 companion_range_factor = 1.0
@@ -107,7 +108,7 @@ tagline = "Brave stick-fighter. Up close and tough."
 portrait = ExtResource("2_portrait")
 ui_color = Color(1, 0.93, 0.7, 1)
 model_scene = ExtResource("3_model")
-model_scale = 0.7
+model_scale = 0.75
 clips = {
 &"attack": "Leo_Attack",
 &"cheer": "Leo_Cheer",
@@ -130,8 +131,8 @@ fidgets = Array[StringName]([&"fidget_look", &"fidget_scratch", &"fidget_stick"]
 spring_chains = Array[ExtResource("6_spring")]([SubResource("spring_hair_front"), SubResource("spring_hair_back"), SubResource("spring_hair_l"), SubResource("spring_hair_r"), SubResource("spring_pack")])
 face_atlas = ExtResource("7_face")
 attack_contact_time = 0.125
-reference_speed = 4.004
-walk_reference_speed = 1.155
+reference_speed = 3.75
+walk_reference_speed = 1.054
 step_distance = 1.0
 capsule_height = 1.2
 outfit_mesh = "Leo"
@@ -146,6 +147,7 @@ attack_cooldown = 0.65
 companion_attack_cooldown = 0.75
 ranged = false
 signature_tiers = Array[ExtResource("5_tier")]([SubResource("tier_1"), SubResource("tier_2"), SubResource("tier_3")])
+tier_looks = ExtResource("9_tiers")
 signature_move = SubResource("big_whirl")
 rating_health = 3
 rating_power = 3

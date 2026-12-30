@@ -10,6 +10,10 @@ render_mode unshaded, cull_front, depth_draw_never, shadows_disabled, skip_verte
 
 uniform vec4 outline_color : source_color = vec4(0.07, 0.04, 0.09, 1.0);
 uniform float thickness = 0.018;
+// 1: the line takes the paint beside it, darkened by outline_color (the
+// heroes: a thin tinted line keeps their planes readable); 0: plain ink.
+uniform float tinted = 0.0;
+uniform sampler2D tint_texture : source_color, hint_default_white;
 
 void vertex() {
 	vec4 view_pos = MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
@@ -20,5 +24,5 @@ void vertex() {
 }
 
 void fragment() {
-	ALBEDO = outline_color.rgb;
+	ALBEDO = outline_color.rgb * mix(vec3(1.0), texture(tint_texture, UV).rgb, tinted);
 }

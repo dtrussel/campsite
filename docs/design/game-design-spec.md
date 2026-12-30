@@ -391,7 +391,7 @@ These are stored as `ResourceDefinition` `.tres` files; see the architecture doc
 - An idle hero walks to the oldest blueprint and hammers it up. Each
   building has its own `build_seconds` (2–4 s). Right-clicking a
   blueprint sends the hero to it.
-- Builders take out a wooden mallet (Leo's stick and Nela's lantern are
+- Builders take out a wooden mallet (Leo's stick and Nela's slingshot are
   put away) and work in a beat of two overhead blows, then fetching a
   plank or fiddling a peg in (feature 045). Each blow throws wood chips,
   squashes the building a little and flashes the ghost. Repairs use the
@@ -498,7 +498,8 @@ These numbers live in the `CraftingRecipe` resources
 
 Each hero has a signature tool that upgrades in three tiers, crafted at
 the Crafting Table one tier at a time. A tier is listed once the hero
-owns the tier before it (tier 1 always is), and it works for the hero as
+owns the tier before it, and leaves the list once it is crafted, so the
+panel shows at most one tool per hero. It works for the hero as
 the played hero and as the companion. Tiers are per run, like every
 craft, and owned tiers add up: tier 3 keeps tier 2's effect.
 
@@ -517,6 +518,9 @@ These numbers are each tier's `ToolTier` fields in `leo.tres` and
 - **The shard trade-off.** Tiers 2 and 3 cost 6 Glow Shards between
   them, per hero, and every shard spent there is one the Moon Lantern
   doesn't get (it needs 11 in Chapter 1).
+- **The tool in the hand** grows with its tier (living wood: horns, an
+  ember, a flame; fern curls, a second fork, crystals), so it shows who
+  has what (`HeroDefinition.tier_looks`, `ToolLook`).
 - **The HUD** draws one small ember pip per owned tier under the attack
   slot:
 

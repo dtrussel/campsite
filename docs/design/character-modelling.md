@@ -101,16 +101,15 @@ legs. Read landmarks by hand instead:
   - `silhouette()` renders an orthographic flat-white front or side
     view. It uses Cycles, because Workbench needs EGL, which headless
     containers lack.
-- **`MEASURE=1` on `art/characters/mum.py`** poses her arms-down like
+- **`MEASURE=1` on `art/characters/little_golem.py`** poses it like
   the sheet, prints a model-vs-sheet table and writes
-  `mum_sil_front.png` and `mum_sil_side.png`. Copy the pattern for a new
+  front and side silhouettes. Copy the pattern for a new
   character.
 - **Fast loops, slowest last:**
-  - `HEAD_ONLY=1`: face and hair only, about 20 s;
-  - `MEASURE=1`: about 1 min;
-  - `QUICK=1`: whole body, vertex colours, about 1 min;
-  - `SCULPT=1`: clay views;
-  - the full bake: about 2 min for Mum, up to 10 min for the kids.
+  - `DRAFT=1` (Leo, Nela, Mum): painted colours in four views and the
+    face, about 1 min;
+  - `QUICK=1` (creatures): whole body, vertex colours, about 1 min;
+  - the full bake: about 7 min for a hero.
 - **`game/tools/model_gallery.tscn`** shows the model in the game's own
   look. Always check the game view. Paint, grading and the camera
   change how proportions read.
@@ -153,3 +152,28 @@ legs. Read landmarks by hand instead:
   - drape bangs over the head surface (`HEAD.point`) instead of
     offsetting them in space;
   - keep stray locks few and close, or they read as spikes.
+
+## The champion kit (Leo, 2026-12)
+
+New heroes use `art/characters/planar.py`; the shared body, bake and
+export are `champion.py`'s; `leo.py`, `nela.py` and `mum.py` are the examples.
+
+- **Loop:** `DRAFT=1 CLIPS=Leo_Idle` renders the painted colours without
+  the bake in about 40 seconds. Compare those renders with the sheet
+  side by side, then judge the full bake in the game: Blender's preview
+  looks darker than the game does.
+- **Sheet landmarks** (share of the height, Leo): chin 0.70, shoulders
+  0.66, shirt hem 0.37, crotch 0.31, boot tops 0.15.
+- **Bake every part from a dense twin of the same surface** with very
+  short rays and local occlusion. Baking between two different surfaces
+  leaves grey specks where parts meet.
+- **Light the edges by painting them.** The bake's bevel highlight also
+  draws a grey line wherever two parts cross; `finish` tags the rounded
+  edges and `Kit.add(edges=)` lightens only the sharp ones.
+- **Skin on the body is painted deeper than on the face**, or hands and
+  legs wash out to yellow in the camp's light.
+- **Fists are big and simple**: four thick fingers and a thumb. The
+  gripping one is modelled in the hand slot's own axes, around the
+  staff.
+- **Hair is a few large locks** through a mound that pushes out of the
+  cap, not a cut opening.

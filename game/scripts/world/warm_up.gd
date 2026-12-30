@@ -105,6 +105,7 @@ func _effects() -> Node3D:
 	var materials: Array[Material] = [
 		Fx.particle_material(true), Fx.particle_material(false),
 		PointerCommands.marker_material(Color.WHITE), BuildManager.make_ghost_material(Color.WHITE),
+		ToolLook.glow_material(),
 	]
 	var all: Node3D = Node3D.new()
 	all.add_child(Fx.ground_ring(1.0, 0.1, Color.WHITE))

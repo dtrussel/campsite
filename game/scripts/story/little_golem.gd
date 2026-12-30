@@ -36,7 +36,7 @@ func _ready() -> void:
 	_head = model.find_child("Head", true, false) as Node3D
 	_arm_l = model.find_child("ArmL", true, false) as Node3D
 	_arm_r = model.find_child("ArmR", true, false) as Node3D
-	Stylize.apply(model, "hero")
+	Stylize.apply(model, "golem")
 	_glow(model, "Head_Eyes", EYE_COLOR, 2.4)
 	_glow(model, "Body_Window", WINDOW_COLOR, 1.4)
 	_glow(model, "Body_Moon", MOON_COLOR, 2.6)

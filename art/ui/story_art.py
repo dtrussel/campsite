@@ -6,9 +6,8 @@ expression portraits, and the storybook paintings.
 - game/assets/ui/story/mum.png: the default portrait (smiling).
 - game/assets/ui/story/mum_<face>.png: one per expression on the sheet,
   picked per story line with the line's "face" key.
-- game/assets/ui/story/<hero>_<face>.png: the kids' six expressions each
-  (047): Nela's painted heads (art/ui/source/nela_<face>.webp) and faces
-  cut from the storybook paintings (`KID_FACES`).
+- game/assets/ui/story/<hero>_<face>.png: the kids' six expressions
+  each, rendered from the finished heroes (`KID_BACKDROP`).
 - game/assets/ui/story/story_<page>.webp: the team's storybook paintings
   (art/ui/source/story/<page>.webp, 2560x1440), 1600x900 for the intro
   and ending pages. The Chapter 2 intro's lantern is retouched cold
@@ -41,24 +40,12 @@ FACES = {
     "proud": (1442, 318, 150),
 }
 DEFAULT = "smile"
-## The kids' expressions (047): file -> (source, centre x, centre y,
-## square side). Nela's surprised, worried and laugh were painted as heads
-## (art/ui/source/<file>.webp, 1024 px); the rest are cut from the kids'
-## faces in the storybook paintings (art/ui/source/story/, 2560x1440).
-KID_FACES = {
-    "nela_surprised": ("nela_surprised", 540, 530, 820),
-    "nela_worried": ("nela_worried", 540, 530, 820),
-    "nela_laugh": ("nela_laugh", 540, 530, 820),
-    "nela_smile": ("story/c1_1", 1421, 717, 320),
-    "nela_curious": ("story/c2_1_lit", 1450, 1060, 600),
-    "nela_proud": ("story/c2_2", 2180, 880, 580),
-    "leo_smile": ("story/c1_1", 730, 505, 380),
-    "leo_curious": ("story/c2_1_lit", 980, 600, 660),
-    "leo_laugh": ("story/c2_2", 960, 380, 650),
-    "leo_surprised": ("story/c1_2", 810, 630, 660),
-    "leo_worried": ("story/c1_4", 1190, 710, 480),
-    "leo_proud": ("story/win_c2_2", 1800, 560, 580),
-}
+## The kids' expressions: the finished heroes with a story face on
+## (art/ui/source/story_faces/<hero>_<face>.webp, transparent, from
+## render_icons.gd), before a blurred evening from a storybook painting:
+## (source, centre x, centre y, square side).
+KIDS = ("leo", "nela")
+KID_BACKDROP = ("story/c1_1", 2050, 900, 900)
 ## Storybook pages (047): source name -> lift (shift, shrink), (0, 0) =
 ## as painted. Lifted where the text band would cover a face or the
 ## page's key prop.
@@ -99,14 +86,21 @@ def bust(sheet, cx, cy, side):
 
 
 def kid_faces():
-    """The kids' expressions, cut like Mum's."""
+    """The kids' expressions, rounded off like Mum's."""
+    source, cx, cy, side = KID_BACKDROP
+    half = side // 2
+    back = Image.open(os.path.join(ROOT, "art", "ui", "source", source + ".webp")).convert("RGB")
+    back = back.crop((cx - half, cy - half, cx + half, cy + half)).filter(ImageFilter.GaussianBlur(side / 22))
+    back = Image.blend(back, Image.new("RGB", back.size, (38, 26, 30)), 0.3)
     count = 0
-    for name, (source, cx, cy, side) in KID_FACES.items():
-        path = os.path.join(ROOT, "art", "ui", "source", source + ".webp")
-        if not os.path.exists(path):
-            continue
-        bust(Image.open(path).convert("RGB"), cx, cy, side).save(os.path.join(OUT, name + ".png"))
-        count += 1
+    for kid in KIDS:
+        for name in FACES:
+            path = os.path.join(ROOT, "art", "ui", "source", "story_faces", "%s_%s.webp" % (kid, name))
+            hero = Image.open(path).convert("RGBA")
+            image = back.resize(hero.size, Image.LANCZOS)
+            image.paste(hero, (0, 0), hero)
+            bust(image, hero.width // 2, hero.height // 2, hero.width).save(os.path.join(OUT, "%s_%s.png" % (kid, name)))
+            count += 1
     return count
 
 

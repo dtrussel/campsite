@@ -6,7 +6,7 @@
 script = ExtResource("1_def")
 id = &"ember_stick"
 display_name = "Ember Stick"
-description = "Leo's stick, tipped with glowing shards: his hits leave a burn (1 damage a second for 3 s), and it lights his way at night. Needs the Sturdy Stick."
+description = "A glowing ember sits between the horns of Leo's stick: his hits leave a burn (1 damage a second for 3 s), and it lights his way at night. Needs the Sturdy Stick."
 inputs = {
 &"wood": 3,
 &"scrap": 2,
@@ -14,6 +14,6 @@ inputs = {
 }
 effect = &"tool_tier"
 station = &"table"
-icon_name = "stick"
+icon_name = "ember_stick"
 xp_reward = 12
 sort_order = 111

@@ -56,7 +56,7 @@ from dataclasses import dataclass
 import bpy  # noqa: F401
 from mathutils import Matrix, Quaternion, Vector
 
-from characters.rig_anims import BONES, MOVABLE, P, Pose, action, arms, legs, torso
+from characters.rig_anims import BONES, MOVABLE, P, Pose, action, torso
 from lib import common
 
 AUTHORED_FPS = 24.0
@@ -92,14 +92,14 @@ class Style:
     run: Stride = None
 
 
-# Leo bouncy and eager; Nela lighter and more careful (the spec). Her
-# legs are a third shorter than his, so her steps are quicker. Both
+# Leo bouncy and eager; Nela lighter and more careful (the spec). She is
+# smaller in the game than he is, so her steps are quicker. Both
 # runs are authored for 4 m/s in the game (their move speed), the walks
 # for about 1.2 and 1.0 m/s (played faster at the 1.6 m/s walk speed).
 STYLES = {
     "leo": Style(bounce=1.25, arm_swing=1.15, posture=3.0, hand_hold=0.5,
-                 walk=Stride(16, 1.10), run=Stride(12, 2.86)),
-    "nela": Style(bounce=0.8, arm_swing=0.85, posture=-1.0, hand_hold=1.0,
+                 walk=Stride(14, 0.82), run=Stride(12, 2.5)),
+    "nela": Style(bounce=0.8, arm_swing=0.85, posture=-1.0, hand_hold=0.6,
                   walk=Stride(12, 0.80), run=Stride(10, 2.56)),
 }
 
@@ -153,7 +153,7 @@ def hips(style, z=0.0, y=0.0):
 
 
 def stick_arm(raise_, swing, across, elbow, wrist_x=0.0, wrist_y=0.0, wrist_z=0.0):
-    """Leo's right (stick) arm: the upper arm raised by `raise_` (+ up
+    """Leo's right (staff) arm: the upper arm raised by `raise_` (+ up
     from the T-pose, - down), swung by `swing` (- forward when it hangs,
     back when it is raised) and `across` (+ toward his left), the elbow
     bent forward by `elbow`, then the wrist."""
@@ -161,134 +161,86 @@ def stick_arm(raise_, swing, across, elbow, wrist_x=0.0, wrist_y=0.0, wrist_z=0.
              wrist_r=[("X", wrist_x), ("Y", wrist_y), ("Z", wrist_z)])
 
 
-# Leo's stick arm on each key of his swing, solved offline for where
-# the hand and the stick's tip go (hand height, reach, tip direction:
-# see the docstring of leo_attack).
-LEO_STICK = {
-    "windup": stick_arm(-47.0, -81.8, 15.1, 109.5, -5.2, 35.0, 2.0),
-    "contact": stick_arm(-13.1, -39.6, 5.8, 65.6, -23.6, -60.8, -5.5),
-    "follow": stick_arm(-65.9, 1.7, -1.0, 81.1, -21.0, -16.4, 1.6),
-    "overlap": stick_arm(-66.7, -4.5, 12.3, 45.8, -8.8, -9.6, 1.5),
-    "settle": stick_arm(-45.1, 16.2, -0.0, 59.2, -8.0, -23.1, -8.0),
-}
-
-
-def leo_attack_body(style):
-    """Everything but the stick arm, per key of leo_attack."""
-    swing = style.arm_swing
-    return {
-        "windup": (torso(spine=-6.0, chest=-2.0, head=-6.0, twist=-28.0, roll=-4.0) + lean(style)
-                   + P(head=[("Z", 18.0)])
-                   + P(upperarm_l=[("Y", 50.0), ("X", -40.0 * swing)], lowerarm_l=[("Z", -35.0)])
-                   + legs(swing_l=12.0, swing_r=-14.0, knee_l=10.0, knee_r=18.0, wide=7.0, foot_l=4.0, foot_r=-6.0)
-                   + hips(style, z=-0.02, y=0.02)),
-        "contact": (torso(spine=18.0, chest=8.0, head=-14.0, twist=20.0, roll=3.0) + lean(style)
-                    + P(head=[("Z", -10.0)])
-                    + P(upperarm_l=[("Y", 62.0), ("X", 28.0 * swing)], lowerarm_l=[("Z", -30.0)])
-                    + legs(swing_l=26.0, swing_r=-18.0, knee_l=34.0, knee_r=22.0, wide=8.0, foot_l=14.0,
-                           foot_r=-10.0)
-                    + hips(style, z=-0.07, y=-0.03)),
-        "follow": (torso(spine=24.0, chest=10.0, head=-18.0, twist=32.0, roll=4.0) + lean(style)
-                   + P(head=[("Z", -16.0)])
-                   + P(upperarm_l=[("Y", 66.0), ("X", 34.0 * swing)], lowerarm_l=[("Z", -26.0)])
-                   + legs(swing_l=28.0, swing_r=-18.0, knee_l=38.0, knee_r=24.0, wide=8.0, foot_l=16.0, foot_r=-10.0)
-                   + hips(style, z=-0.08, y=-0.04)),
-        "overlap": (torso(spine=10.0, chest=4.0, head=-16.0, twist=20.0, roll=2.0) + lean(style)
-                    + P(head=[("Z", -12.0)])
-                    + P(upperarm_l=[("Y", 68.0), ("X", 16.0 * swing)], lowerarm_l=[("Z", -22.0)])
-                    + legs(swing_l=16.0, swing_r=-10.0, knee_l=14.0, knee_r=10.0, wide=7.0, foot_l=8.0, foot_r=-6.0)
-                    + hips(style, z=0.02, y=-0.02)),
-        "settle": (torso(spine=6.0, chest=3.0, head=-8.0, twist=8.0) + lean(style)
-                   + P(upperarm_l=[("Y", 70.0), ("X", 6.0 * swing)], lowerarm_l=[("Z", -18.0)])
-                   + legs(swing_l=8.0, swing_r=-5.0, knee_l=8.0, knee_r=6.0, wide=6.0, foot_l=4.0, foot_r=-3.0)
-                   + hips(style, z=-0.015, y=-0.01)),
-    }
-
-
-LEO_ATTACK_FRAMES = (("windup", 0), ("contact", 3), ("follow", 6), ("overlap", 10), ("settle", 16))
+# Leo swings his staff head first, like a hammer: its knotted root is the
+# end up the hand slot's -X. His left hand holds it this far (arm
+# lengths) below the right.
+LEO_LEFT_GRIP = 0.4
 
 
 def leo_attack(rig, style):
-    """Leo's stick swing: an overhead bonk with his right hand. 25
-    frames at 24 fps (the stock chop's 1.04 s, which gameplay plays at
-    1.5x for 0.69 s).
+    """Leo's staff swing: a two-handed overhead smash with the big knotted
+    head. 25 frames at 24 fps (the stock chop's 1.04 s, which gameplay
+    plays at 1.5x for 0.69 s).
 
-    0   wind-up (anticipation): the stick cocked up and back over his
-        right shoulder, chest turned away, weight back, left arm out
-        front for balance;
-    3   contact: the stick strikes down in front at a small mob's
-        height, chest turned in, knees dipped (the squash);
-    6   follow-through: the stick carries on low and across his body;
-    10  overlap: the body comes back up while the head and the stick
-        arm lag, with a little hop (Leo's bounce);
-    16  settling, the stick swinging back to his side;
+    0   wind-up (anticipation): the staff cocked up and back beside his
+        head in both hands, chest turned away, weight back;
+    3   contact: the head comes down in front at a small mob's height,
+        chest turned in, knees dipped (the squash);
+    6   follow-through: it thumps the ground and he folds over it;
+    10  overlap: he comes back up with a little hop (Leo's bounce),
+        hauling the heavy end up after him;
+    14  his left hand lets go; the staff swings upright at his side;
     25  the stock Idle, so the game's fade back to locomotion is clean.
     """
-    body = leo_attack_body(style)
-    keys = [(frame, body[name] + LEO_STICK[name]) for name, frame in LEO_ATTACK_FRAMES]
-    return keys + [(25, stock_pose(rig, "Idle", 0))]
+    stand, idle = _stand(rig, style)
+    unit = _units(rig)
+
+    def body(spine, chest, head, twist, dip, y=0.0, turn=0.0):
+        return (torso(spine=spine, chest=chest, head=head, twist=twist) + P(head=[("Z", turn)], spine=[("Z", twist * 0.4)])
+                + hips(style, z=dip * unit, y=y * unit))
+
+    step = {"l": Foot(planted=(0.0, -0.35, 0.0)), "r": Foot(planted=(0.0, 0.2, 0.0), tilt=12.0)}
+    half = {"l": Foot(planted=(0.0, -0.18, 0.0)), "r": Foot(planted=(0.0, 0.1, 0.0), tilt=5.0)}
+    left = {"l": (0.35, -0.3, -0.75)}
+    keys = [
+        Key(0, body(-10.0, -4.0, -2.0, -30.0, -0.03, 0.06, 30.0), {"r": (-0.52, -0.22, 0.6), **left}, step, prop=(0.2, -0.5, -0.84)),
+        Key(3, body(20.0, 10.0, -20.0, 16.0, -0.16, -0.1, -10.0), {"r": (0.1, -0.86, -0.22), **left}, step, prop=(0.05, 0.86, 0.5)),
+        Key(6, body(30.0, 14.0, -28.0, 22.0, -0.22, -0.12, -14.0), {"r": (0.12, -0.72, -0.5), **left}, step, prop=(0.08, 0.8, 0.6)),
+        Key(10, body(8.0, 4.0, -12.0, 6.0, 0.03, -0.04, -4.0), {"r": (-0.05, -0.72, -0.42), **left}, half, prop=(0.12, 0.62, -0.3)),
+        Key(14, body(2.0, 2.0, -6.0, -4.0, -0.02), {"r": (-0.35, -0.5, -0.6), **left}, prop=(0.05, 0.1, -1.0)),
+        Key(25, None),
+    ]
+    frames = _posed(rig, style, keys)
+    # The left hand rides the staff until he lets go, frame by frame.
+    # Then it sinks back to his side.
+    hold, free = 10, 15
+    guess = (-40.0, -60.0, 20.0, 60.0)
+    out = []
+    for frame, pose in frames:
+        if frame < free:
+            down = _slot_x(rig, pose)
+            grip = _head(rig, pose, "handslot.r") + down * LEO_LEFT_GRIP * _arm_length(rig)
+            guess = _reach(rig, pose, "l", grip, guess, slot=True)
+            held = Pose(pose.rot, pose.loc)
+            for part in ("upperarm.l", "lowerarm.l", "wrist.l"):
+                held.rot.pop(part, None)
+            held = _aim_fist(rig, held + _arm("l", *guess), -down)
+            t = _smoother(max(0.0, min(1.0, (frame - hold) / (free - hold))))
+            for part in ("upperarm.l", "lowerarm.l", "wrist.l"):
+                a, b = _turn(held.rot.get(part, [])), _turn(pose.rot.get(part, []))
+                pose.rot[part] = [a.slerp(b, t)]
+        out.append((frame, pose))
+    return out
 
 
 # ------------------------------------------------------------- Nela
 
 
-def sling_arms(fork, draw):
-    """Nela's two arms on her slingshot: `fork` is her right arm (the
-    fork, with her lantern hanging from the same fist) and `draw` her
-    left arm (the pouch), both as stick_arm's angles; the left one is
-    mirrored, so the same angles make the mirror pose."""
-    return stick_arm(*fork) + stick_arm(*draw).mirrored()
-
-
-# Her arms on each key of her shot, solved offline for where each hand
-# goes and for the lantern hanging down from the fork hand (see the
-# docstring of nela_attack).
-NELA_SLING = {
-    "draw": sling_arms((61.5, 60.2, 24.2, 28.2, 23.6, -18.6, 77.2), (-9.2, -17.8, 3.7, 138.5, -4.5, 1.7, 12.8)),
-    "release": sling_arms((72.2, 46.5, 21.9, 35.8, 12.3, -27.0, 61.7), (-50.2, 1.4, -52.9, 133.2, -20.7, 34.2, 52.1)),
-    "follow": sling_arms((70.3, 41.7, 23.0, 46.3, 11.6, -16.5, 82.2), (-42.0, 29.1, -64.7, 118.6, -16.7, 17.2, 45.6)),
-    "watch": sling_arms((66.8, 46.8, 20.0, 64.9, 2.3, -17.4, 53.6), (-40.9, 45.9, -41.1, 108.0, -9.5, 0.3, 27.4)),
-    "reload": sling_arms((44.7, 61.0, 8.9, 83.1, -4.9, -10.1, 21.1), (-42.0, 44.4, -22.4, 108.3, -6.4, -4.3, 19.1)),
-}
-
-
-def nela_attack_body(style):
-    """Everything but the arms, per key of nela_attack. The chest turns
-    to her left (+twist) so the fork shoulder leads."""
-    return {
-        "draw": (torso(spine=-2.0, chest=2.0, head=-12.0, twist=26.0, roll=-3.0) + lean(style)
-                 + P(head=[("Z", -16.0)])
-                 + legs(swing_l=-8.0, swing_r=10.0, knee_l=14.0, knee_r=6.0, wide=7.0, foot_l=-4.0, foot_r=6.0)
-                 + hips(style, z=-0.03, y=0.03)),
-        "release": (torso(spine=3.0, chest=3.0, head=-12.0, twist=22.0, roll=-2.0) + lean(style)
-                    + P(head=[("Z", -14.0)])
-                    + legs(swing_l=-6.0, swing_r=12.0, knee_l=12.0, knee_r=10.0, wide=7.0, foot_l=-3.0,
-                           foot_r=8.0)
-                    + hips(style, z=-0.04, y=0.0)),
-        "follow": (torso(spine=6.0, chest=4.0, head=-12.0, twist=18.0, roll=-1.0) + lean(style)
-                   + P(head=[("Z", -12.0)])
-                   + legs(swing_l=-6.0, swing_r=12.0, knee_l=12.0, knee_r=12.0, wide=7.0, foot_l=-3.0, foot_r=8.0)
-                   + hips(style, z=-0.045, y=-0.01)),
-        "watch": (torso(spine=5.0, chest=3.0, head=-10.0, twist=14.0) + lean(style)
-                  + P(head=[("Z", -10.0)])
-                  + legs(swing_l=-4.0, swing_r=8.0, knee_l=8.0, knee_r=8.0, wide=6.0, foot_l=-2.0, foot_r=5.0)
-                  + hips(style, z=-0.03, y=-0.005)),
-        "reload": (torso(spine=10.0, chest=4.0, head=-6.0, twist=4.0, roll=4.0) + lean(style)
-                   + P(head=[("Z", 6.0)])
-                   + legs(swing_l=-2.0, swing_r=4.0, knee_l=6.0, knee_r=4.0, wide=6.0, foot_l=-1.0, foot_r=2.0)
-                   + hips(style, z=-0.02, y=0.0)),
-    }
-
-
-NELA_ATTACK_FRAMES = (("draw", 0), ("release", 3), ("follow", 6), ("watch", 10), ("reload", 15))
+def _fork(toward=(0.0, -1.0, 0.0), tip=0.0):
+    """A Key's `grip` for her slingshot: the fork upright and square to
+    the shot `toward` (its prongs to either side), tipped `tip` degrees
+    back at the top."""
+    d = Vector(toward).normalized()
+    lean = math.tan(math.radians(tip))
+    return (d.x * lean, d.y * lean, -1.0), tuple(d)
 
 
 def nela_attack(rig, style):
-    """Nela's slingshot shot: the fork in her right fist (with her
-    lantern hanging below it), the pouch drawn with her left hand. 22
-    frames at 24 fps (the stock Spellcast_Shoot's 0.92 s, which gameplay
-    plays at 1.5x for 0.61 s). Careful and precise where Leo's swing is
-    eager: she aims down her arm and holds still through the shot.
+    """Nela's slingshot shot: the great fork in her right fist, the pouch
+    drawn with her left hand. 22 frames at 24 fps (the stock
+    Spellcast_Shoot's 0.92 s, which gameplay plays at 1.5x for 0.61 s).
+    Careful and precise where Leo's swing is eager: she aims down her arm
+    and holds still through the shot.
 
     0   drawn (anticipation): fork arm straight out at the target, the
         pouch pulled back under her chin, chest turned so the fork
@@ -302,9 +254,21 @@ def nela_attack(rig, style):
         arm comes down;
     22  the stock Idle, so the game's fade back to locomotion is clean.
     """
-    body = nela_attack_body(style)
-    keys = [(frame, body[name] + NELA_SLING[name]) for name, frame in NELA_ATTACK_FRAMES]
-    return keys + [(22, stock_pose(rig, "Idle", 0))]
+    unit = _units(rig)
+
+    def body(spine, chest, head, twist, dip, y=0.0, turn=0.0, roll=0.0):
+        return torso(spine=spine, chest=chest, head=head, twist=twist, roll=roll) + P(head=[("Z", turn)]) + hips(style, z=dip * unit, y=y * unit)
+
+    aim = {"r": Foot(planted=(0.0, -0.22, 0.0)), "l": Foot(planted=(0.05, 0.16, 0.0), tilt=6.0)}
+    ease = {"r": Foot(planted=(0.0, -0.1, 0.0)), "l": Foot(planted=(0.02, 0.07, 0.0), tilt=3.0)}
+    return _posed(rig, style, [
+        Key(0, body(-3.0, 0.0, -2.0, 26.0, -0.05, 0.05, -16.0, -3.0), {"r": (0.12, -0.9, 0.16), "l": (-0.24, -0.4, 0.2)}, aim, grip=_fork(tip=-4.0)),
+        Key(3, body(3.0, 2.0, -4.0, 22.0, -0.07, 0.0, -14.0, -2.0), {"r": (0.12, -0.92, 0.2), "l": (0.4, -0.2, 0.3)}, aim, grip=_fork(tip=14.0)),
+        Key(6, body(5.0, 3.0, -5.0, 18.0, -0.07, -0.01, -12.0, -1.0), {"r": (0.1, -0.9, 0.12), "l": (0.68, -0.05, 0.05)}, aim, grip=_fork(tip=2.0)),
+        Key(10, body(4.0, 2.0, -6.0, 12.0, -0.04, 0.0, -8.0), {"r": (0.02, -0.82, -0.05), "l": (0.6, -0.12, -0.45)}, aim, grip=_fork()),
+        Key(15, body(8.0, 4.0, 4.0, 2.0, -0.03, 0.0, 6.0, 3.0), {"r": (-0.12, -0.62, -0.45), "l": (0.3, 0.0, -0.82)}, ease, grip=_fork(tip=-8.0)),
+        Key(22),
+    ])
 
 
 # ------------------------------------------------------- walk and run
@@ -530,8 +494,8 @@ def cycle(rig, style, stride, gait):
             pose.rot["lowerarm." + side] = list(idle.rot["lowerarm." + side]) + [("Z", sign * bend)]
             for part in ("wrist.", "hand.", "handslot."):
                 pose.rot[part + side] = list(idle.rot.get(part + side, []))
-        # The right hand (Leo's stick, Nela's lantern) keeps some of its
-        # Idle angle, so the prop hangs instead of swinging stiffly.
+        # The right hand (Leo's staff, Nela's slingshot) keeps some of its
+        # Idle angle, so the prop stays upright instead of swinging stiffly.
         swung = _world(rig, pose, "wrist.r")
         held = swung.slerp(idle_wrist, style.hand_hold)
         pose.rot["wrist.r"] = [_world(rig, pose, "lowerarm.r").inverted() @ held]
@@ -549,7 +513,7 @@ def walk(rig, style):
 def run(rig, style):
     """The shared run: a forward lean, knees driving up, a short flight
     between steps and elbows pumping. Leo leans in and bounces; Nela runs
-    lighter and more upright, her lantern held steady."""
+    lighter and more upright, her slingshot held steady."""
     return cycle(rig, style, style.run, RUN)
 
 
@@ -610,17 +574,19 @@ def _arm(side, raise_, swing, across, elbow, wrist_x=0.0, wrist_y=0.0, wrist_z=0
     return pose.mirrored() if side == "l" else pose
 
 
-def _reach(rig, body, side, target, guess=(-60.0, -20.0, 0.0, 60.0)):
+def _reach(rig, body, side, target, guess=(-60.0, -20.0, 0.0, 60.0), slot=False):
     """stick_arm angles (raise, swing, across, elbow) that put `side`'s
-    hand at `target` (armature space) on `body`: damped least squares
-    from `guess`, so the arm stays close to it."""
+    hand (or, with `slot`, the middle of its closed fist) at `target`
+    (armature space) on `body`: damped least squares from `guess`, so the
+    arm stays close to it."""
     base = Pose(body.rot, body.loc)
     for part in ("upperarm.", "lowerarm.", "wrist."):
         base.rot.pop(part + side, None)
     x = list(guess)
 
     def hand(v):
-        return _head(rig, base + _arm(side, *v), "hand." + side)
+        pose = base + _arm(side, *v)
+        return _head(rig, pose, "handslot." + side) if slot else _head(rig, pose, "hand." + side)
 
     for _ in range(80):
         at = hand(x)
@@ -647,13 +613,13 @@ def _reach(rig, body, side, target, guess=(-60.0, -20.0, 0.0, 60.0)):
 
 def _hold_wrist(rig, pose, stand, side="r"):
     """Keys the wrist so the hand keeps `stand`'s angle in the world
-    (Nela's lantern keeps hanging however her arm moves)."""
+    (what she holds stays upright however her arm moves)."""
     pose.rot["wrist." + side] = [_world(rig, pose, "lowerarm." + side).inverted() @ _world(rig, stand, "wrist." + side)]
     return pose
 
 
 def _aim_slot(rig, pose, direction, roll=0.0, side="r"):
-    """Turns the wrist so the hand slot's +X (Leo's stick, down its
+    """Turns the wrist so the hand slot's +X (Leo's staff, down its
     bottom end) points along `direction`, rolled `roll` degrees about it."""
     rest_x = rig.data.bones["handslot." + side].matrix_local.to_3x3().col[0]
     now = _world(rig, pose, "handslot." + side) @ rest_x
@@ -739,7 +705,7 @@ def leo_idle_motion(style):
 
 def nela_idle_motion(style):
     """Nela waits quietly: a slow breath, a gentle sway, her head tilted
-    as if listening, the lantern hanging still."""
+    as if listening, the slingshot held still."""
     def motion(p):
         breath, sway = _breath(p), _wave(p)
         return (P(hips=[("Y", -1.0 * sway)], loc={"hips": (0.008 * sway, 0.0, -0.006 * style.bounce * breath)})
@@ -763,7 +729,7 @@ def nela_idle(rig, style):
 def _fidget(rig, style, motion, keys, hold=False):
     """A fidget from `keys` [(frame, Pose to add to the stand, {side:
     hand target} or None, extra)], `extra(rig, pose)` finishing a key
-    (a stick aim); it starts and ends on the idle's first frame."""
+    (a staff aim); it starts and ends on the idle's first frame."""
     stand, idle = _stand(rig, style)
     start = stand + motion(0.0)
     out = [(0, start)]
@@ -785,20 +751,20 @@ def _fidget(rig, style, motion, keys, hold=False):
 def leo_look(rig, style):
     """Leo shades his eyes with his left hand and scans left, then
     right, up on his toes with it: 60 frames (2.5 s)."""
-    brow = (0.17, -0.34, 1.98)
+    brow = (0.36, -0.34, 1.78)
 
     def scan(turn, dip=0.0):
         return (P(spine=[("Z", 0.12 * turn), ("X", 2.0)], chest=[("Z", 0.18 * turn)],
                   head=[("Z", 0.7 * turn), ("X", -4.0)]) + hips(style, z=dip))
 
     return _fidget(rig, style, leo_idle_motion(style), [
-        (6, scan(0.0, -0.015), {"l": (0.42, -0.2, 1.4)}, None),
+        (6, scan(0.0, -0.015), {"l": (0.46, -0.24, 1.2)}, None),
         (12, scan(10.0, 0.005), {"l": brow}, None),
         (22, scan(55.0), {"l": brow}, None),
         (28, scan(58.0), {"l": brow}, None),
         (38, scan(-55.0), {"l": brow}, None),
         (44, scan(-58.0), {"l": brow}, None),
-        (52, scan(0.0, -0.01), {"l": (0.45, -0.18, 1.35)}, None),
+        (52, scan(0.0, -0.01), {"l": (0.5, -0.22, 1.12)}, None),
     ])
 
 
@@ -806,54 +772,57 @@ def leo_scratch(rig, style):
     """Leo is stumped: his head tips over and he scratches it with his
     left hand: 48 frames (2 s)."""
     puzzled = P(head=[("Y", -9.0), ("X", 4.0), ("Z", -6.0)], spine=[("Y", -2.0)], chest=[("Z", -4.0)])
-    keys = [(5, puzzled + hips(style, z=-0.01), {"l": (0.46, -0.1, 1.5)}, None),
-            (9, puzzled, {"l": (0.4, -0.04, 1.95)}, None)]
+    keys = [(5, puzzled + hips(style, z=-0.01), {"l": (0.56, -0.12, 1.28)}, None),
+            (9, puzzled, {"l": (0.5, -0.08, 1.72)}, None)]
     for i, frame in enumerate(range(12, 34, 3)):
         side = 0.035 if i % 2 else -0.035
-        keys.append((frame, puzzled, {"l": (0.25, 0.02 + side, 2.08 + abs(side) * 0.5)}, None))
-    keys.append((37, P(head=[("Y", -5.0)]), {"l": (0.46, -0.06, 1.72)}, None))
-    keys.append((42, P(head=[("Y", -2.0)]), {"l": (0.5, -0.04, 1.3)}, None))
+        keys.append((frame, puzzled, {"l": (0.4, -0.02 + side, 1.8 + abs(side) * 0.5)}, None))
+    keys.append((37, P(head=[("Y", -5.0)]), {"l": (0.56, -0.1, 1.5)}, None))
+    keys.append((42, P(head=[("Y", -2.0)]), {"l": (0.58, -0.06, 1.1)}, None))
     return _fidget(rig, style, leo_idle_motion(style), keys)
 
 
 def leo_stick(rig, style):
-    """Leo checks his stick: he lifts it up in front, turns it over to
+    """Leo checks his staff: he lifts it up in front, turns it over to
     look along it, then plants it back with a tap: 56 frames (2.3 s)."""
     look = P(head=[("X", 14.0), ("Z", -12.0)], chest=[("Z", -8.0), ("X", 3.0)])
-    hand = (-0.3, -0.38, 1.28)
+    hand = (-0.36, -0.42, 1.08)
     tilt = Vector((0.15, -0.45, -0.88))
 
     def aim(roll):
         return lambda rig, pose: _aim_slot(rig, pose, tilt, roll)
 
     return _fidget(rig, style, leo_idle_motion(style), [
-        (8, look + hips(style, z=-0.012), {"r": (-0.42, -0.25, 1.12)}, aim(0.0)),
+        (8, look + hips(style, z=-0.012), {"r": (-0.5, -0.28, 0.95)}, aim(0.0)),
         (14, look, {"r": hand}, aim(0.0)),
         (22, look + P(head=[("Y", -6.0)]), {"r": hand}, aim(70.0)),
         (30, look + P(head=[("Y", 5.0)]), {"r": hand}, aim(-60.0)),
         (36, look, {"r": hand}, aim(0.0)),
-        (42, hips(style, z=-0.01), {"r": (-0.56, -0.14, 1.14)}, None),
-        (45, hips(style, z=-0.016), {"r": (-0.56, -0.13, 1.05)}, None),
+        (42, hips(style, z=-0.01), {"r": (-0.6, -0.16, 0.96)}, None),
+        (45, hips(style, z=-0.016), {"r": (-0.6, -0.15, 0.88)}, None),
     ])
 
 
 def nela_look(rig, style):
-    """Nela lifts her lantern and peers into the dark, left then right:
-    64 frames (2.7 s)."""
-    lamp = (-0.3, -0.36, 1.02)
+    """Nela keeps watch: up comes the slingshot, pouch drawn, and she
+    squints through the fork to her left, then to her right: 64 frames
+    (2.7 s)."""
+    def aim(turn):
+        """The key's body, hands and fork, aimed `turn` degrees left."""
+        about = Quaternion((0, 0, 1), math.radians(turn))
+        body = P(spine=[("X", 3.0), ("Z", 0.3 * turn)], chest=[("Z", 0.3 * turn)], head=[("Z", 0.4 * turn), ("X", 4.0), ("Y", -6.0)]) + hips(style, z=-0.02)
+        hands = {"r": about @ Vector((-0.1, -0.46, 1.36)), "l": about @ Vector((0.1, -0.24, 1.42))}
+        x, y = _fork(about @ Vector((0, -1, 0)))
+        return body, hands, lambda rig, pose: _grip_slot(rig, pose, x, y)
 
-    def peer(turn):
-        return P(spine=[("X", 6.0), ("Z", 0.3 * turn)], chest=[("Z", 0.3 * turn)], head=[("Z", 0.5 * turn), ("X", 3.0)])
-
-    near = {"r": lamp, "l": (0.3, -0.3, 0.98)}
     return _fidget(rig, style, nela_idle_motion(style), [
-        (10, peer(0.0), near, None),
-        (20, peer(50.0), near, None),
-        (30, peer(52.0), near, None),
-        (42, peer(-50.0), near, None),
-        (50, peer(-52.0), near, None),
-        (58, peer(0.0), {"r": (-0.48, -0.25, 0.9)}, None),
-    ], hold=True)
+        (10, *aim(0.0)),
+        (20, *aim(48.0)),
+        (30, *aim(50.0)),
+        (42, *aim(-46.0)),
+        (50, *aim(-48.0)),
+        (58, P(spine=[("X", 2.0)]), {"r": (-0.5, -0.28, 1.0), "l": (0.5, -0.12, 0.9)}, lambda rig, pose: _grip_slot(rig, pose, *_fork())),
+    ])
 
 
 def nela_stretch(rig, style):
@@ -861,26 +830,26 @@ def nela_stretch(rig, style):
     back, then she settles with a little shake: 56 frames (2.3 s)."""
     up = P(spine=[("X", -8.0)], chest=[("X", -5.0)], head=[("X", -14.0), ("Y", 4.0)])
     return _fidget(rig, style, nela_idle_motion(style), [
-        (8, P(spine=[("X", 5.0)], head=[("X", 4.0)]) + hips(style, z=-0.015), {"l": (0.36, -0.2, 1.0)}, None),
-        (20, up + hips(style, z=-0.004), {"l": (0.2, 0.0, 1.78), "r": (-0.5, -0.02, 0.98)}, None),
-        (30, up + P(spine=[("Y", -3.0)]) + hips(style, z=-0.002), {"l": (0.17, 0.03, 1.8), "r": (-0.5, -0.02, 0.98)},
+        (8, P(spine=[("X", 5.0)], head=[("X", 4.0)]) + hips(style, z=-0.015), {"l": (0.42, -0.22, 1.1)}, None),
+        (20, up + hips(style, z=-0.004), {"l": (0.42, 0.02, 1.86), "r": (-0.55, -0.1, 0.98)}, None),
+        (30, up + P(spine=[("Y", -3.0)]) + hips(style, z=-0.002), {"l": (0.4, 0.04, 1.88), "r": (-0.55, -0.1, 0.98)},
          None),
-        (40, P(spine=[("X", 4.0)], head=[("X", 3.0)]) + hips(style, z=-0.012), {"l": (0.5, -0.05, 1.0)}, None),
+        (40, P(spine=[("X", 4.0)], head=[("X", 3.0)]) + hips(style, z=-0.012), {"l": (0.56, -0.05, 1.08)}, None),
         (45, P(spine=[("Y", 2.0)], head=[("Y", -4.0)]), None, None),
         (49, P(spine=[("Y", -2.0)], head=[("Y", 4.0)]), None, None),
     ], hold=True)
 
 
 def nela_hair(rig, style):
-    """Nela tucks her hair behind her left ear, head tipped to it: 48
-    frames (2 s)."""
+    """Nela tucks her loose lock behind her left ear, head tipped to it:
+    48 frames (2 s)."""
     tip = P(head=[("Y", 8.0), ("Z", 5.0)], spine=[("Y", 1.5)])
     return _fidget(rig, style, nela_idle_motion(style), [
-        (8, tip, {"l": (0.36, -0.22, 1.25)}, None),
-        (14, tip, {"l": (0.3, -0.16, 1.5)}, None),
-        (24, tip + P(head=[("Y", 2.0)]), {"l": (0.31, 0.06, 1.56)}, None),
-        (30, tip, {"l": (0.33, 0.04, 1.5)}, None),
-        (38, P(head=[("Y", 2.0)]), {"l": (0.5, -0.06, 1.0)}, None),
+        (8, tip, {"l": (0.5, -0.28, 1.32)}, None),
+        (14, tip, {"l": (0.42, -0.26, 1.6)}, None),
+        (24, tip + P(head=[("Y", 2.0)]), {"l": (0.46, -0.02, 1.68)}, None),
+        (30, tip, {"l": (0.48, -0.03, 1.6)}, None),
+        (38, P(head=[("Y", 2.0)]), {"l": (0.56, -0.08, 1.1)}, None),
     ], hold=True)
 
 
@@ -901,8 +870,8 @@ class Key:
     lengths from that side's shoulder in this key's pose (+x the kid's
     left, -y forward, +z up); `feet` {side: Foot} (both feet planted
     where the stand has them when None); `extra(rig, pose)` finishes
-    the key (a stick aim); `prop` points what the right hand holds
-    (Leo's stick, Nela's lantern: the hand slot's +X) along a direction
+    the key (a staff aim); `prop` points what the right hand holds
+    (Leo's staff, Nela's slingshot: the hand slot's +X) along a direction
     in armature space, so it lies on the ground beside a kid who is
     down instead of poking through it. `grip` (x, y) sets the hand
     slot's whole turn instead: its +X along x and its +Y along y (the
@@ -942,6 +911,17 @@ def feet(aim=None, reach=0.0, tilt=0.0, planted=(0.0, 0.0, 0.0), spread=0.0):
         a = (sign * aim[0], aim[1], aim[2]) if aim else None
         out[side] = Foot(planted=p, aim=a, reach=reach, tilt=tilt)
     return out
+
+
+def _aim_fist(rig, pose, direction, side="l"):
+    """Turns the wrist so what a closed fist holds (a rod across the palm,
+    front to back in the T-pose) runs along `direction`, either way round,
+    whichever turns the wrist less."""
+    now = _world(rig, pose, "wrist." + side) @ Vector((0, 1, 0))
+    direction = direction.normalized() * (1.0 if now.dot(direction) >= 0 else -1.0)
+    turn = now.rotation_difference(direction)
+    pose.rot["wrist." + side] = [_world(rig, pose, "lowerarm." + side).inverted() @ turn @ _world(rig, pose, "wrist." + side)]
+    return pose
 
 
 def _units(rig):
@@ -1004,7 +984,7 @@ def _posed(rig, style, keys, hold=False, start=None):
     frame, the legs re-solved every frame to the feet eased from key to
     key and the right hand's prop turned from its angle on one key to
     the next. With `hold`, the right hand keeps its Idle angle
-    (Nela's lantern hangs). `start`, a Pose, replaces the first key
+    (what they hold stays upright). `start`, a Pose, replaces the first key
     exactly (a clip that begins where another ends: the arm solver
     could find another way to the same hands)."""
     stand, idle = _stand(rig, style)
@@ -1158,12 +1138,12 @@ def hero_getup(rig, style):
 
 
 def _stick_up(rig, pose):
-    """Leo's stick held up high, its end skyward."""
-    return _aim_slot(rig, pose, Vector((-0.1, -0.2, 1.0)), 0.0)
+    """Leo's staff held up high, its big head skyward."""
+    return _aim_slot(rig, pose, Vector((0.2, 0.1, -1.0)), 0.0)
 
 
 def leo_cheer(rig, style):
-    """Leo's cheer: a crouch, a big jump with the stick thrust high and
+    """Leo's cheer: a crouch, a big jump with the staff thrust high and
     his left fist up, then a hop and two fist pumps, all bounce. 40
     frames (1.67 s; played at 1.2x, 1.39 s, as the stock Cheer)."""
     unit, amp = _units(rig), style.bounce
@@ -1190,35 +1170,36 @@ def leo_cheer(rig, style):
 
 
 def nela_cheer(rig, style):
-    """Nela's cheer: hands clasped under her chin, a light little hop
-    with both arms up in a V (the lantern lifted high), a happy wave of
-    her free hand over her head while she sways, then hands clasped
-    again. Lighter and smaller than Leo's. 40 frames (1.67 s; played at
-    1.2x, 1.39 s)."""
+    """Nela's cheer: the slingshot hugged to her chest, a light little
+    hop with both arms up in a V (the slingshot held high), a happy wave
+    of her free hand over her head while she sways, then a hug again.
+    Lighter and smaller than Leo's. 40 frames (1.67 s; played at 1.2x,
+    1.39 s)."""
     unit, amp = _units(rig), style.bounce
-    clasp = {"l": (-0.25, -0.55, -0.3), "r": (0.25, -0.55, -0.3)}
-    vee = {"l": (0.45, -0.15, 0.8), "r": (-0.45, -0.2, 0.7)}
+    clasp = {"l": (-0.2, -0.6, -0.3), "r": (0.05, -0.65, -0.4)}
+    vee = {"l": (0.6, -0.2, 0.75), "r": (-0.55, -0.2, 0.75)}
+    high, near = _fork(tip=-6.0), _fork(tip=6.0)
 
     def wave(x, sway):
         return (_sway(style, 0.0, -0.02 * unit, spine=-3.0, head=-8.0, tip=8.0 * sway)
                 + P(hips=[("Y", -3.0 * sway)], loc={"hips": (0.02 * unit * sway, 0.0, 0.0)}),
-                {"l": (x, -0.1, 0.9), "r": (-0.45, -0.35, 0.25)})
+                {"l": (x, -0.15, 0.85), "r": (-0.45, -0.55, 0.1)})
 
     keys = [
         Key(0),
-        Key(4, _sway(style, 0.0, -0.07 * unit * amp, spine=6.0, head=6.0, tip=-6.0), clasp),
+        Key(4, _sway(style, 0.0, -0.07 * unit * amp, spine=6.0, head=6.0, tip=-6.0), clasp, grip=near),
         Key(9, _sway(style, 0.0, 0.1 * unit * amp, spine=-6.0, head=-12.0), vee,
-            feet(planted=(0.0, 0.0, 0.1 * amp), tilt=8.0)),
-        Key(13, _sway(style, 0.0, -0.05 * unit * amp, spine=2.0, head=-8.0), vee),
+            feet(planted=(0.0, 0.0, 0.1 * amp), tilt=8.0), grip=high),
+        Key(13, _sway(style, 0.0, -0.05 * unit * amp, spine=2.0, head=-8.0), vee, grip=high),
     ]
-    for frame, x, sway in ((17, 0.6, 1.0), (21, 0.15, -1.0), (25, 0.6, 1.0), (29, 0.15, -1.0)):
+    for frame, x, sway in ((17, 0.7, 1.0), (21, 0.35, -1.0), (25, 0.7, 1.0), (29, 0.35, -1.0)):
         add, hands = wave(x, sway)
-        keys.append(Key(frame, add, hands))
+        keys.append(Key(frame, add, hands, grip=near))
     keys += [
-        Key(34, _sway(style, 0.0, -0.03 * unit * amp, spine=4.0, head=4.0, tip=-8.0), clasp),
+        Key(34, _sway(style, 0.0, -0.03 * unit * amp, spine=4.0, head=4.0, tip=-8.0), clasp, grip=near),
         Key(40),
     ]
-    return _posed(rig, style, keys, hold=True)
+    return _posed(rig, style, keys)
 
 
 # --------------------------------------------------------- camp work
@@ -1227,8 +1208,8 @@ def nela_cheer(rig, style):
 # companion gathering anything), and the build beat's mallet blow and
 # fiddle. Each keeps the stock clip's length at its play speed, so
 # gathering and building take as long as before (the validator checks).
-# The right hand holds the kid's prop while gathering (Leo's stick,
-# Nela's lantern, which hangs), and the build mallet while building
+# The right hand holds the kid's prop while gathering (Leo's staff,
+# Nela's slingshot), and the build mallet while building
 # (the game hides the prop then), so the build clips grip the slot
 # whole: the mallet's handle runs along the slot's +Y and its barrel's
 # faces along its +X.
@@ -1254,8 +1235,8 @@ def hero_chop(rig, style):
     right hand: a twist back with the hand out to the side, a forehand
     swing across into the trunk at waist height, a jolt back off it and a
     shake of the stung hand. 25 frames (1.04 s; played at 1.5x, 0.69 s,
-    as the stock chop). Leo's stick lands flat on the trunk; Nela's
-    lantern hangs."""
+    as the stock chop). Leo's staff lands flat on the trunk; Nela's
+    slingshot does too."""
     unit, amp, arm = _units(rig), style.bounce, style.arm_swing
     hold = style.hand_hold >= 1.0
 
@@ -1288,7 +1269,8 @@ def hero_pick(rig, style):
     for the build beat's plank fetch)."""
     unit, amp = _units(rig), style.bounce
     hold = style.hand_hold >= 1.0
-    low = _sway(style, 0.14 * unit, -0.32 * unit * amp, bend=36.0, spine=18.0, head=10.0)
+    # The ground is as far for a light mover: she squats the whole way.
+    low = _sway(style, 0.14 * unit, -0.32 * unit * max(amp, 1.0), bend=36.0, spine=18.0, head=10.0)
     knee = (-0.3, -0.55, -0.75)
     clear = (-0.8, 0.55, -0.12)
     return _posed(rig, style, [

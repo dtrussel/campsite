@@ -28,6 +28,9 @@ The work that applies them is
 | `17_mum_lantern_sheet.webp` | Mum's brass ranger lantern, lit and cold, with details and a size line-up | Reference for a later prop (feature 047) |
 | `18_little_golem_sheet.webp` | The little golem from the true ending: turnaround, waving and curled-up poses, details, palette and a size line-up | **Canonical for the little golem** (`art/characters/little_golem.py`) |
 | `19_story_props_sheet.webp` | The three sheets above on one page | Overview only |
+| `20_leo_champion_sheet.webp` | Leo as a champion (supplied 2026-12-28, the hero restyle): front, side and back, and the face | **Canonical for Leo's look** (`art/characters/leo.py`): proportions, outfit, gear, face. Sheets 04 and 05 still say who the kids are |
+| `21_nela_champion_sheet.webp` | Nela as a champion (supplied 2026-12-28, the hero restyle): front, side and back, and the face | **Canonical for Nela's look** (`art/characters/nela.py`). The lantern hangs on her left, as in the front and side views (the back view shows it on the other side) |
+| `22_mum_champion_sheet.webp` | Mum as a champion (supplied 2026-12-28, the hero restyle): front, side and back, and the face | **Canonical for Mum's look** (`art/characters/mum.py`); her storybook portraits stay from `14` |
 | `13_style_target_village.webp` | A village square in an HD-2D style (supplied 2026-10-16) | **Style target only** (milestone 4): contrast, warm grade, strong tilt-shift, ink line, painted detail. Its props are not adopted |
 
 Sheets 04–12 are crops from a contact sheet, so they are small and soft.

@@ -64,15 +64,27 @@ func _ready() -> void:
 	for job in jobs:
 		if only.is_empty() or only.has(job[0]):
 			await _render(job[0], (job[1] as Callable).call(), job[2], job[3], job[4], job[5])
+	# The tool tiers: the head of each hero's tool, as it looks in the game.
+	for hero: HeroDefinition in HeroRoster.all():
+		for n in range(1, hero.tier_count() + 1):
+			var icon: String = hero.tier(n).icon
+			if only.is_empty() or only.has(icon):
+				await _tool_tier(icon, hero, n)
 	# Portraits: head-and-shoulders of each character.
 	var portraits: Array = [
-		["portrait_leo", "custom/leo.glb", "hero", ["Leo_Stick"], 0.43, 2.4],
-		["portrait_nela", "custom/nela.glb", "hero", ["Nela_Lantern", "Nela_LanternGlow"], 0.11, 2.7],
+		["portrait_leo", "custom/leo.glb", "hero", ["Leo_Stick"], 0.17, 2.7],
+		["portrait_nela", "custom/nela.glb", "hero", ["Nela_Sling"], 0.17, 2.7],
 		["portrait_imp", "custom/shadow_imp.glb", "shadow", [], -0.12, 3.1, {&"idle": "Imp_Idle", &"move": "Imp_Run"}],
 	]
 	for p in portraits:
 		if only.is_empty() or only.has(p[0]):
 			await _portrait(p[0], p[1], p[2], p[3], p[4], p[5], p[6] if p.size() > 6 else {})
+	# The kids' story portraits: art/ui/story_art.py rounds them off.
+	for hero: HeroDefinition in HeroRoster.all():
+		var faces: FaceAtlas = load(STORY_FACES % hero.id) as FaceAtlas
+		for face in faces.states:
+			if only.is_empty() or only.has("story") or only.has("%s_%s" % [hero.id, face]):
+				await _story_portrait(hero, faces, face)
 	# The omens: whole creatures, and pictures composed of the icons above.
 	var omens: Dictionary = {
 		"omen_thieves": _omen_thieves, "omen_stomping": _omen_stomping, "omen_swarm": _omen_swarm, "omen_dark": _omen_dark,
@@ -140,6 +152,45 @@ func _render(name: String, subject: Node3D, _distance: float, height: float, _lo
 	print("render_icons: ", name)
 
 
+## How the tools' icons are framed: the tool's tilt, then for each tier how
+## far up the tool (metres from the grip) it looks and how much it shows.
+const TOOL_FRAMES: Dictionary = {
+	&"leo": [-0.3, Vector2(0.86, 0.95), Vector2(0.93, 1.05), Vector2(1.05, 1.34)],
+	&"nela": [-0.2, Vector2(0.42, 1.0), Vector2(0.42, 1.0), Vector2(0.42, 1.0)],
+}
+
+
+## The hero's own tool with tier `n`'s look on it, without the hero.
+func _tool_tier(name: String, hero: HeroDefinition, n: int) -> void:
+	for child in _stage.get_children():
+		child.queue_free()
+	var tilt: float = TOOL_FRAMES[hero.id][0]
+	var frame: Vector2 = TOOL_FRAMES[hero.id][n]
+	var holder: Node3D = Node3D.new()
+	var model: Node3D = hero.model_scene.instantiate() as Node3D
+	holder.add_child(model)
+	_stage.add_child(holder)
+	var skeleton: Skeleton3D = model.find_child("Skeleton3D", true, false) as Skeleton3D
+	skeleton.reset_bone_poses()
+	for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		mesh.visible = hero.tool_hidden_parts.has(String(mesh.name))
+		Stylize.apply_mesh(mesh, "hero")
+	ToolLook.attach(skeleton, CharacterVisual.TOOL_BONE, hero.tier_looks, "hero").show_tier(n)
+	_light_plainly(holder)
+	# The hand's axes: X down the tool, Y forward (to the camera here).
+	var hand: Transform3D = skeleton.get_bone_global_rest(skeleton.find_bone(CharacterVisual.TOOL_BONE))
+	var upright: Basis = Basis(Vector3.DOWN, Vector3.BACK, Vector3.LEFT)
+	holder.basis = Basis(Vector3.BACK, tilt) * Basis(Vector3.RIGHT, 0.2) * Basis(Vector3.UP, 0.35) * upright
+	model.transform = hand.affine_inverse()
+	var middle: Vector3 = holder.basis * Vector3(-frame.x, 0, 0)
+	_camera.position = middle + Vector3(0, 0, frame.y * 0.5 / tan(deg_to_rad(_camera.fov * 0.5)))
+	_camera.look_at(middle)
+	for i in range(6):
+		await RenderingServer.frame_post_draw
+	_viewport.get_texture().get_image().save_png(ProjectSettings.globalize_path(OUT_DIR + name + ".png"))
+	print("render_icons: ", name)
+
+
 func _bounds(root: Node) -> AABB:
 	var result: AABB = AABB()
 	var first: bool = true
@@ -168,6 +219,7 @@ func _portrait(name: String, path: String, style: String, hidden: Array, raise: 
 	for child in _stage.get_children():
 		child.queue_free()
 	_stage.add_child(visual)
+	_light_plainly(visual)
 	_camera.position = Vector3(0.0, 1.95 + raise, distance)
 	_camera.look_at(Vector3(0, 1.62 + raise, 0))
 	for i in range(6):
@@ -175,6 +227,64 @@ func _portrait(name: String, path: String, style: String, hidden: Array, raise: 
 	var image: Image = _viewport.get_texture().get_image()
 	image.save_png(ProjectSettings.globalize_path(OUT_DIR + name + ".png"))
 	print("render_icons: ", name)
+
+
+## The heroes' faces for these (art/characters/story_faces.py), where the
+## pictures go, their size, and each face's turn: yaw, nod and head tilt.
+const STORY_FACES: String = "res://tools/story_faces/%s_story.tres"
+const STORY_OUT: String = "res://../art/ui/source/story_faces/%s_%s.webp"
+const STORY_SIZE: int = 576
+const STORY_POSES: Dictionary = {
+	"smile": Vector3(0.14, 0.0, 0.0), "laugh": Vector3(0.06, -0.1, 0.08), "curious": Vector3(0.2, 0.0, -0.13),
+	"surprised": Vector3(0.0, -0.04, 0.0), "worried": Vector3(0.14, 0.06, 0.05), "proud": Vector3(0.24, -0.08, -0.04),
+}
+
+
+## A hero's head and shoulders with a story face on, on nothing.
+func _story_portrait(hero: HeroDefinition, faces: FaceAtlas, face: String) -> void:
+	for child in _stage.get_children():
+		child.queue_free()
+	var visual: CharacterVisual = CharacterVisual.new()
+	visual.model_scene = hero.model_scene
+	visual.clips = hero.clips.duplicate()
+	visual.hidden_parts = hero.tool_hidden_parts
+	visual.style = "hero"
+	visual.face_atlas = faces
+	_stage.add_child(visual)
+	_light_plainly(visual, 0.86, 0.86)
+	var pose: Vector3 = STORY_POSES[face]
+	visual.rotation = Vector3(pose.y, pose.x, pose.z)
+	var head: MeshInstance3D = visual.find_child(faces.mesh, true, false) as MeshInstance3D
+	await RenderingServer.frame_post_draw
+	visual.set_process(false)
+	visual.set_physics_process(false)
+	for surface in head.get_surface_override_material_count():
+		var material: ShaderMaterial = head.get_surface_override_material(surface) as ShaderMaterial
+		if material != null and material.shader == CharacterFace.SHADER:
+			material.set_shader_parameter("cell_origin", faces.cell_origin(face))
+	var middle: Vector3 = head.global_transform * head.get_aabb().get_center()
+	_viewport.size = Vector2i(STORY_SIZE, STORY_SIZE)
+	_camera.position = middle + Vector3(0.0, 0.1, 2.08)
+	_camera.look_at(middle + Vector3(0.0, 0.05, 0.0))
+	for i in range(4):
+		await RenderingServer.frame_post_draw
+	var path: String = ProjectSettings.globalize_path(STORY_OUT % [hero.id, face])
+	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+	_viewport.get_texture().get_image().save_webp(path, true, 0.92)
+	_viewport.size = Vector2i(SIZE, SIZE)
+	print("render_icons: %s_%s" % [hero.id, face])
+
+
+## The heroes' light (painted_hero_light.gdshaderinc) makes up for the
+## camp's warm sun and grade. This stage has neither, so it is taken out.
+func _light_plainly(root: Node3D, gain: float = 1.15, saturation: float = 0.95) -> void:
+	for mesh: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+		for surface in mesh.get_surface_override_material_count():
+			var material: ShaderMaterial = mesh.get_surface_override_material(surface) as ShaderMaterial
+			if material != null:
+				material.set_shader_parameter("neutral_tint", Vector3.ONE)
+				material.set_shader_parameter("light_gain", gain)
+				material.set_shader_parameter("paint_saturation", saturation)
 
 
 ## Thieves' Night: the gremlin and the wood it is after.

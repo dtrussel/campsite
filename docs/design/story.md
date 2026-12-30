@@ -30,7 +30,8 @@ runs. It is not a cozy story where nothing is ever wrong.
 
 Leo and Nela are camping at the edge of the **Hollow Wood** with
 their **mum**, a forest ranger. Her look is the team's character sheet
-(`art/reference/concept-2026-10/14_mum_character_sheet.webp`): long wavy
+(`art/reference/concept-2026-10/14_mum_character_sheet.webp`; the model follows
+`22_mum_champion_sheet.webp`): long wavy
 blond hair in a loose low bun, a lime ranger jacket over a black top, a tan
 scarf, cargo trousers, red-laced boots and an olive pack. The beagle on the
 sheet is concept flavour only, not part of the story.
@@ -286,12 +287,11 @@ barks only for the first beast of a run).
   showed Mum's lantern lit, so the script retouches it cold
   (`cold_lantern`; the original is kept as `c2_1_lit.webp`). The camping
   and Moon Lantern paintings double as loading screens.
-- **The kids' faces (047):** six each, like Mum's, cut into round
-  portraits (`assets/ui/story/<hero>_<face>.png`) and picked with `face` on
-  their lines. Nela's surprised, worried and laugh were painted as heads;
-  the rest are cut from the kids' faces in the storybook paintings
-  (`story_art.py` `KID_FACES`), so they stay in the same style. A painted
-  head can replace any of them later.
+- **The kids' faces:** six each, like Mum's (`assets/ui/story/<hero>_<face>.png`),
+  picked with `face` on their lines. They show the finished 3D heroes
+  with a painted story face, so they match the kids in the game. (Until
+  the hero restyle they were cut from the storybook paintings; Nela's
+  three painted heads are still in `art/ui/source/`.)
 - **Mum's notebook (047):** a blank journal page and a sketch for each of
   her seven notes, shown beside the note on the dawn card (`sketch` on the
   line). The sketches are the team's painted pages, ink and watercolour

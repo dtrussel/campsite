@@ -23,6 +23,7 @@ DEFAULTS = {
     "shadow": (0.36, 0.34, 0.55),    # multiplier on down-facing surfaces (cool violet)
     "ao_distance": 0.35,
     "ao_strength": 0.7,
+    "ao_local": False,   # occlusion from the mesh itself only (a low mesh lying exactly on it must not shade it)
     "edge_strength": 0.5,
     "edge_radius": 0.03,
     "noise_scale": 5.0,
@@ -184,6 +185,7 @@ def _build_bake_material(obj, source, p):
     # Ambient occlusion darkens crevices.
     ao = _node(tree, "ShaderNodeAmbientOcclusion", (-500, -450))
     ao.samples = 16
+    ao.only_local = p["ao_local"]
     ao.inputs["Distance"].default_value = p["ao_distance"]
     ao_mix = _node(tree, "ShaderNodeMapRange", (-300, -450))
     ao_mix.inputs["From Min"].default_value = 0.0

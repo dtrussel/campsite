@@ -35,12 +35,21 @@ func _run_tool_tiers_scenario() -> void:
 		var damage: int = leo.get_attack_damage()
 		_check(CraftingManager.craft(sturdy, null) and leo.tool_tier == 1 and leo.get_attack_damage() == damage + 2,
 			"Leo as %s: the Sturdy Stick is tier 1 (+2 damage)" % role)
-		_check(CraftingManager.is_offered(ember) and CraftingManager.can_craft(ember) and not CraftingManager.can_craft(sturdy),
-			"Leo as %s: now the Ember Stick is offered, and the Sturdy Stick is done" % role)
+		_check(_look_of(leo) == ["Tier1"], "Leo as %s: his stick looks like the Sturdy Stick %s" % [role, _look_of(leo)])
+		_check(CraftingManager.is_offered(ember) and CraftingManager.can_craft(ember) and not CraftingManager.can_craft(sturdy)
+			and not CraftingManager.is_offered(sturdy), "Leo as %s: now the Ember Stick is offered, and the Sturdy Stick is off the list" % role)
 		var shards: int = ResourceManager.get_count(&"glow_shards")
 		_check(CraftingManager.craft(ember, null) and leo.tool_tier == 2 and ResourceManager.get_count(&"glow_shards") == shards - 2
 			and leo.get_attack_damage() == damage + 2 and not CraftingManager.can_craft(ember),
 			"Leo as %s: the Ember Stick is tier 2 and spends 2 Glow Shards (%d left)" % [role, ResourceManager.get_count(&"glow_shards")])
+		_check(_look_of(leo) == ["Tier2", "Tier2_Glow"], "Leo as %s: only the Ember Stick's look shows %s" % [role, _look_of(leo)])
+		# The hammer takes its place in the hand while he builds.
+		var visual: CharacterVisual = leo.get_node("Visual") as CharacterVisual
+		visual.show_tool(&"hammer")
+		var with_hammer: Array = _look_of(leo)
+		visual.hide_tool()
+		_check(with_hammer.is_empty() and _look_of(leo) == ["Tier2", "Tier2_Glow"],
+			"Leo as %s: the look is away with the hammer out, and back after" % role)
 		if party_hero == &"leo":
 			await get_tree().process_frame
 			var slot: HudWidgets.AbilitySlot = _slot_for_key("Click")
@@ -114,6 +123,7 @@ func _run_tool_tiers_scenario() -> void:
 		leo = HeroRoster.node_for(get_tree(), &"leo") as Hero
 		_check(leo.tool_tier == 3 and leo.get_attack_damage() == damage + 2 and leo.has_tool_effect(&"burn_splash"),
 			"Leo as %s: Continue brings back the Blaze Stick" % role)
+		_check(_look_of(leo) == ["Tier3", "Tier3_Glow"], "Leo as %s: and it looks like one %s" % [role, _look_of(leo)])
 		# An old save: `signature: true` and no tier is tier 1.
 		(data[key] as Dictionary).erase("tier")
 		(data[key] as Dictionary)["signature"] = true
@@ -121,6 +131,16 @@ func _run_tool_tiers_scenario() -> void:
 		leo = HeroRoster.node_for(get_tree(), &"leo") as Hero
 		_check(leo.tool_tier == 1 and leo.get_attack_damage() == damage + 2 and not leo.has_tool_effect(&"burn"),
 			"Leo as %s: an old save with signature: true loads as tier 1" % role)
+
+
+## The tool tier meshes in sight in the hero's hand.
+func _look_of(hero: Hero) -> Array:
+	var seen: Array = []
+	for mesh: MeshInstance3D in hero.find_children("Tier*", "MeshInstance3D", true, false):
+		if mesh.is_visible_in_tree():
+			seen.append(String(mesh.name))
+	seen.sort()
+	return seen
 
 
 ## Nela's Double Sling, as the player's hero and as the
@@ -179,8 +199,8 @@ func _run_double_sling_scenario() -> void:
 		ResourceManager.add(&"glow_shards", 4)
 		shards = ResourceManager.get_count(&"glow_shards")
 		_check(glow != null and CraftingManager.is_offered(glow) and CraftingManager.craft(glow, null) and nela.tool_tier == 3
-			and ResourceManager.get_count(&"glow_shards") == shards - 4 and not CraftingManager.can_craft(glow),
-			"Nela as %s: the Glow Sling is tier 3 and spends 4 Glow Shards" % role)
+			and ResourceManager.get_count(&"glow_shards") == shards - 4 and not CraftingManager.can_craft(glow)
+			and not CraftingManager.is_offered(glow), "Nela as %s: the Glow Sling is tier 3, spends 4 Glow Shards and leaves the list" % role)
 		var front: Mob = _spawn_mob(beast_def, spot + Vector3(1.5, 0, 0))
 		var behind: Mob = _spawn_mob(beast_def, spot + Vector3(3.0, 0, 0))
 		var aside: Mob = _spawn_mob(beast_def, spot + Vector3(3.0, 0, 2.5))

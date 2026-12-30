@@ -17,7 +17,7 @@ signal finished
 const MODEL_PATH: String = "res://assets/custom/mum.glb"
 ## Her face atlas: she blinks (FaceAtlas; open and closed only).
 const FACE_PATH: String = "res://assets/custom/mum_face.tres"
-## A grown-up next to the kids (Leo 0.7, Nela 0.65 on the same rig).
+## A grown-up next to the kids (Leo 0.75, Nela 0.65 on the same rig).
 const MODEL_SCALE: float = 0.72
 const CLIPS: Dictionary = {
 	&"idle": "Idle", &"walk": "Walking_A", &"move": "Walking_A", &"wave": "Wave", &"cheer": "Cheer",
@@ -32,12 +32,13 @@ const WAVE_SECONDS: float = 2.6
 ## Her spring chains (the bones art/characters/mum.py adds): bones from
 ## the root to the tip, stiffness, damping, reach limit in degrees. A
 ## grown-up's long hair swings slower and wider than the kids' locks;
-## the pack is heavier.
+## the pack is heavier, and the tin mug dangles from its clip.
 const SPRINGS: Array = [
 	[["hair.l.1", "hair.l.2", "hair.l.end"], 150.0, 7.0, 30.0],
 	[["hair.r.1", "hair.r.2", "hair.r.end"], 150.0, 7.0, 30.0],
-	[["hair.back.1", "hair.back.2", "hair.back.end"], 130.0, 7.0, 25.0],
+	[["hair.bun.1", "hair.bun.end"], 220.0, 9.0, 9.0],
 	[["pack.1", "pack.2", "pack.end"], 100.0, 7.0, 12.0],
+	[["mug.1", "mug.end"], 90.0, 4.0, 35.0],
 ]
 
 var visual: CharacterVisual = null
