@@ -37,6 +37,7 @@ The words this project uses for its own concepts. Use them in code, tickets and 
 - **Announcement:** a message shown to the player about the run: a banner, a story card, a toast, the boss bar or a push's warning. The Announcements module decides when and whether one shows (first sightings, queueing story cards, holding back during a restore or under a perk pick) and hands it to the display; the HUD is that display and only draws it. *Not* the perk pick, which is a request that answers with a perk, nor feedback such as the sunset vignette.
 
 - **Graphics quality:** the one device setting (Low, Medium or High) that decides how much of the look is drawn, so weaker machines keep a steady frame rate. It never changes the rules of a run. *Avoid:* "graphics settings" for separate switches.
+- **Dressing:** what stands in the world only for its looks, such as grass, flowers and clutter. New dressing never blocks a hero, a mob or a building spot, and gives nothing when gathered. *Not* a resource (a berry bush, a rock), which heroes gather, nor a building.
 
 ## Across runs
 
