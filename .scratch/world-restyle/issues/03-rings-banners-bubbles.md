@@ -18,7 +18,7 @@ Blocked by: 01
 **Built.** Smoke: `banners_and_bubbles.gd`.
 
 - **Rings:** the lantern's ring, the attack range, the slowed mob's ring, the Star Shot's and the click markers are about half as wide and a good deal fainter. `Telegraph` (stomp, sweep, push marks) is untouched.
-- **Banner:** under the clock as before, or low above the hero bar when it would hide fighters there and hides fewer below. It chooses as it comes up and then stays; it only goes back up if a story card opens over it.
+- **Banner:** under the clock as before, or low above the hero bar when it would hide fighters there and hides fewer below. It chooses as it comes up and then stays; it only goes back up if a story card, the rescue plate or build mode's hints need the low place.
 - **Bubbles:** clear of the banner, each other and every HUD plate (boss bar, tray, toasts, story card) wherever they are, by the nearest free place to the speaker. They start off the fighters where that is not far, and the tail points at the speaker from any side.
 - `Announcements` is unchanged. Placement is in `ui/screen_room.gd`, `hud.gd` and `speech_bubble.gd`.
 - Fighters who walk under a banner or a bubble already up do not move it.

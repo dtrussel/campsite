@@ -11,7 +11,7 @@ const _BANNER_SUB_GAP: float = 62.0
 ## The banner drops below the boss bar while it is up.
 const _BANNER_Y_BOSS: float = 170.0
 ## With fighters behind that place, it goes low instead, this far above
-## the hero bar and any plate on it.
+## the hero bar.
 const _BANNER_LOW_GAP: float = 8.0
 ## Covering this many square pixels of fighters is not worth moving for.
 const _BANNER_COVER_ALLOWED: float = 1500.0
@@ -548,8 +548,7 @@ func _choose_banner_place() -> void:
 
 
 func _place_banner() -> void:
-	if _banner_low and _open_story_card() != null and _open_story_card().get_global_rect().intersects(_banner_rect(true)):
-		_banner_low = false
+	_banner_low = _banner_low and _is_low_place_free()
 	var y: float = _banner_rect(_banner_low).position.y
 	_banner_plate.offset_top = y
 	_banner_plate.offset_bottom = y
@@ -566,12 +565,17 @@ func _banner_rect(low: bool) -> Rect2:
 		size = Vector2(maxf(size.x, sub.x), _BANNER_SUB_GAP + sub.y)
 	var y: float = _BANNER_Y_BOSS if _boss_plate.visible else _BANNER_Y
 	if low:
-		var floor_y: float = _hero_bar.get_global_rect().position.y
-		for plate: Control in [_rescue_plate, _build_plate()]:
-			if plate.visible:
-				floor_y = minf(floor_y, plate.get_global_rect().position.y)
-		y = floor_y - _BANNER_LOW_GAP - size.y
+		y = _hero_bar.get_global_rect().position.y - _BANNER_LOW_GAP - size.y
 	return Rect2((get_viewport().get_visible_rect().size.x - size.x) * 0.5, y, size.x, size.y)
+
+
+## The rescue plate and build mode's hints need the low place themselves,
+## and a long story card reaches it.
+func _is_low_place_free() -> bool:
+	if _rescue_plate.visible or _build_plate().visible:
+		return false
+	var card: StoryCard = _open_story_card()
+	return card == null or not card.get_global_rect().intersects(_banner_rect(true))
 
 
 func _build_plate() -> Control:
