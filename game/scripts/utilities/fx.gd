@@ -328,7 +328,9 @@ static func star_particles(color: Color, amount: int, lifetime: float, radius: f
 
 
 ## A glowing ring flat on the ground, drawn over grass and mobs' smoke;
-## the caller places it. Its material is its own, so it can be faded.
+## the caller places it. Its material is its own, so it can be faded. Keep
+## it thin and faint, so it does not hide the fighters: only the rings that
+## warn of a hit (Telegraph) are bold.
 static func ground_ring(radius: float, width: float, color: Color) -> MeshInstance3D:
 	var torus: TorusMesh = TorusMesh.new()
 	torus.inner_radius = radius - width

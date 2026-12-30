@@ -253,14 +253,14 @@ func _make_range_ring() -> MeshInstance3D:
 	var torus: TorusMesh = TorusMesh.new()
 	var reach: float = _player_reach()
 	ring.set_meta(&"reach", reach)
-	torus.inner_radius = reach - 0.05
-	torus.outer_radius = reach + 0.02
+	torus.inner_radius = reach - 0.03
+	torus.outer_radius = reach + 0.01
 	torus.rings = 48
 	ring.mesh = torus
 	var material: StandardMaterial3D = StandardMaterial3D.new()
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.albedo_color = Color(1.0, 0.45, 0.35, 0.55)
+	material.albedo_color = Color(1.0, 0.45, 0.35, 0.45)
 	material.no_depth_test = true
 	ring.material_override = material
 	ring.scale = Vector3(1, 0.05, 1)
@@ -292,11 +292,11 @@ func _spawn_marker(position: Vector3, color: Color) -> void:
 	var scene_root: Node = get_tree().current_scene
 	var marker: MeshInstance3D = MeshInstance3D.new()
 	var torus: TorusMesh = TorusMesh.new()
-	torus.inner_radius = 0.42
+	torus.inner_radius = 0.48
 	torus.outer_radius = 0.55
 	torus.rings = 32
 	marker.mesh = torus
-	var material: StandardMaterial3D = marker_material(color)
+	var material: StandardMaterial3D = marker_material(Color(color, color.a * 0.6))
 	marker.material_override = material
 	marker.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	marker.set_meta(&"stylized", "skip")

@@ -43,7 +43,7 @@ static func _on(mob: Mob) -> Slow:
 
 
 func _ready() -> void:
-	var ring: MeshInstance3D = Fx.ground_ring(0.6, 0.1, Color(COLOR, 0.8))
+	var ring: MeshInstance3D = Fx.ground_ring(0.6, 0.05, Color(COLOR, 0.5))
 	ring.position.y = 0.06
 	add_child(ring)
 	var stars: CPUParticles3D = Fx.star_particles(COLOR, 12, 0.9, 0.5)

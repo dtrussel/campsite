@@ -214,7 +214,8 @@ open; the bark director asks it, and checks the story book itself.
 
 The HUD (`game/scripts/ui/hud.gd`) only draws. As the display it lays
 out and animates what `Announcements` hands it: the banner on its
-ribbon (dropped below the boss bar while that is up, and hidden under
+ribbon (dropped below the boss bar while that is up, moved low above the
+hero bar when it would hide fighters under the clock, and hidden under
 an open perk picker), the story card down the left edge (replacing one
 still fading out, reporting the dismissal, and closing it when the run
 ends), the toasts down the right edge, the boss bar following the
@@ -223,6 +224,15 @@ at the screen's edge toward each side and a `PushMark` there in the
 world, with the `push_warning` sound), and the `PerkPicker`. It holds no rule
 about what is worth showing, and no module looks it up to announce:
 they go through `Announcements`.
+
+Messages keep out of each other's way through `ScreenRoom`
+(`game/scripts/ui/screen_room.gd`), which knows where the HUD's plates
+and the fighters are on the screen. The HUD marks each plate with
+`ScreenRoom.keep_clear()`, the banner among them. A speech bubble never
+lies over a marked plate or an older bubble: it takes the free place
+nearest its speaker, off the fighters where that is not far, and stays
+there until something is in the way. So the banner never asks about
+bubbles, and a new plate only has to be marked.
 
 The rest of the HUD reads the camp for display: it finds both heroes
 through `Party` (portraits, health, XP), reads the companion's task

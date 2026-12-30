@@ -261,7 +261,11 @@ cold overlay.
   brown (`#28180e`) outline, never pure black or grey-white.
 - **Footprint.** The HUD stays in the corners and edges, out of the play band.
   The top centre is one slim strip (moons, day dial, campfire; the lantern dial on its left and the omen's icon on its right), and banners
-  appear on a ribbon just below it.
+  appear on a ribbon just below it, or low above the hero bar when fighters
+  stand there. Speech bubbles make way for all of it.
+- **Rings on the ground.** Thin and faint, so the fighters stand out. Only
+  the rings that warn of a coming hit (`Telegraph`: the stomp, the push
+  marks) are bold.
 - **Artwork.** `art/ui/hud_kit.py` generates the 9-slice pieces into
   `game/assets/ui/hud/`; `UiKit` and `HudWidgets` use them.
 
