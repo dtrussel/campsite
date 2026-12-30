@@ -13,13 +13,15 @@ The heroes are crisp and hand-painted since the hero restyle, but the world arou
 - **The camp is sparse:** props stand apart on bare dirt, with little framing the edges.
 - **Night fights are hard to read:** health bars, ground rings, speech bubbles, damage numbers and banners cover each other and the fighters.
 
-Before pictures are in `baseline/`, software-rendered on Medium by `tools/world_views.sh` (ticket 01). Measured on an earlier day frame with blur set to Soft, with the HUD strips cropped off the game's:
+Before pictures are in `baseline/`, software-rendered on Medium by `tools/world_views.sh` (ticket 01). The day view's brightness, with the HUD strips cropped off the game's:
 
-| Brightness (0-255) | Style target | Game |
+| Brightness (0-255) | Style target | Game, Medium |
 |---|---|---|
-| Darkest 5% | 52 | 72 |
-| Median | 122 | 119 |
-| Brightest 5% | 187 | 173 |
+| Darkest 5% | 52 | 45 |
+| Median | 122 | 118 |
+| Brightest 5% | 187 | 180 |
+
+So the haze is a matter of colour, not of brightness: the hues sit too close together. (The first version of this table said 72 / 119 / 173 and blamed pale shadows. That frame had blur on Soft and a banner in it.)
 
 ## Solution
 
@@ -67,7 +69,7 @@ Before pictures are in `baseline/`, software-rendered on Medium by `tools/world_
 
 - **The heroes are finished** and are the yardstick. The world moves towards them; their models, paint and own light do not change.
 - **Shapes:** fewer, bigger and clearer ones, in the heroes' broad flat planes with rounded edges. No single thin blades, no noise that reads as grain.
-- **Day colour:** the gold comes from the sunlight, not from a wash over the picture. Lit tops are gold, grass is clearly a fresher green, shadows are deeper and plum-brown. The day frame aims at the style target's numbers above. Sunset keeps the heavy amber.
+- **Day colour:** the gold comes from the sunlight, not from a wash over the picture. Lit tops are gold, grass is clearly a fresher green, shadows are a warm plum-brown, no darker than now. The day frame stays near the style target's numbers above. Sunset keeps the heavy amber.
 - **Night** keeps its blue world and warm pools, checked with the new ground and plants.
 - Trees, pines and rocks are changed only where they look out of place beside the new plants.
 
