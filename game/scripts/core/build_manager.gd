@@ -3,12 +3,14 @@ extends Node
 ## BuildManager
 ##
 ## Autoload that owns build-mode state and the active placement ghost.
-## On enter_build_mode it instantiates the building's scene as a ghost,
-## disables its physics, swaps its meshes to a translucent material, and
-## attaches an Area3D footprint that drives overlap-based validity.
-## On confirm_build it spends the resources via ResourceManager and
-## spawns the real building. Stays in build mode after a placement so
-## the player can drop several buildings in a row.
+## On enter_build_mode a BuildGhost of the building follows the cursor
+## and says whether it can go there. A click spends the resources via
+## ResourceManager and spawns the real building. Stays in build mode
+## after a placement so the player can drop several buildings in a row.
+##
+## Fences and walls snap to the ends of others (FenceSnap) and are drawn
+## as a row with a drag (FenceLine): the row is placed when the button is
+## let go, so a plain click places its one piece then.
 ##
 ## A placed building is a *blueprint* (see
 ## Building) that the hero walks over to and hammers up; XP comes when
@@ -27,8 +29,6 @@ signal building_removed(building: Node)
 signal placement_validity_changed(is_valid: bool)
 
 const BUILDINGS_DIR: String = "res://resources/buildings/"
-const GHOST_NODE_NAME: StringName = &"_BuildGhost"
-const FOOTPRINT_NODE_NAME: StringName = &"_GhostFootprint"
 const GROUND_GROUP: StringName = &"ground"
 ## How many buildings have a number key.
 const NUMBER_KEYS: int = 10
@@ -40,11 +40,17 @@ var _definitions: Array[BuildingDefinition] = []
 var _by_id: Dictionary = {}                  # StringName -> BuildingDefinition
 
 var _active_definition: BuildingDefinition = null
-var _ghost: Node3D = null
-var _ghost_meshes: Array[MeshInstance3D] = []
-var _ghost_footprint: Area3D = null
+var _ghost: BuildGhost = null
+## The spot at another piece's end the ghost has snapped to, or null.
+var _snapped: FenceSnap.Spot = null
+## The row being drawn, or null; its ghosts after the first, and which of
+## its pieces would be placed.
+var _line: FenceLine = null
+var _line_ghosts: Array[BuildGhost] = []
+var _line_paid: Array[bool] = []
 var _is_valid: bool = false
 var _has_ground_hit: bool = false
+var _cursor: Vector3 = Vector3.ZERO  # on the ground
 var _ghost_yaw_degrees: float = 0.0  # kept between placements
 ## The party's Builder's Knack discount in Wood, or -1 when it must be
 ## worked out again. The HUD asks cost_of() for every building each
@@ -52,13 +58,8 @@ var _ghost_yaw_degrees: float = 0.0  # kept between placements
 ## perks restored, a reset, a hero leaving) clears it.
 var _wood_off: int = -1
 
-var _valid_material: StandardMaterial3D
-var _invalid_material: StandardMaterial3D
-
 
 func _ready() -> void:
-	_valid_material = make_ghost_material(Color(0.3, 1.0, 0.4, 0.55))
-	_invalid_material = make_ghost_material(Color(1.0, 0.3, 0.3, 0.55))
 	_load_definitions()
 	# PerkManager is the next autoload but one: connect once it is ready.
 	_connect_perks.call_deferred()
@@ -171,15 +172,22 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 
 	if event.is_action_pressed("rotate_building"):
-		_ghost_yaw_degrees = fmod(_ghost_yaw_degrees + 90.0, 360.0)
+		if _line == null:
+			_ghost_yaw_degrees = fmod(_ghost_yaw_degrees + 90.0, 360.0)
 		get_viewport().set_input_as_handled()
 	elif _selected_number(event) > 0:
 		_select_index(_selected_number(event) - 1)
 	elif event.is_action_pressed("confirm_build"):
-		_try_confirm()
+		if _active_definition.draws_lines:
+			_begin_line()
+		else:
+			_try_confirm()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("cancel_build") or event.is_action_pressed("pause"):
-		exit_build_mode()
+		if _line != null:
+			_drop_line()
+		else:
+			exit_build_mode()
 		get_viewport().set_input_as_handled()
 
 
@@ -187,7 +195,14 @@ func _process(_delta: float) -> void:
 	if not is_in_build_mode():
 		return
 	_update_ghost_transform()
-	_update_validity(_compute_validity(), false)
+	if _line == null:
+		_update_validity(_compute_validity(), false)
+		return
+	_lay_line()
+	# Asked for, not waited for as an event: the button may be let go over
+	# the HUD, or while the game is paused.
+	if not Input.is_action_pressed("confirm_build"):
+		_finish_line()
 
 
 ## Which building the number key pressed stands for, counted along the build
@@ -222,6 +237,70 @@ func choose(definition: BuildingDefinition) -> void:
 		choice_refused.emit(definition, BuildOffer.reason_off(definition))
 
 
+func _begin_line() -> void:
+	_update_ghost_transform()
+	if _has_ground_hit:
+		_line = FenceLine.new(_cursor, _ghost.global_transform, _active_definition.footprint_size, _snapped)
+
+
+## Shows the row from where the drag began to the cursor: green what will
+## be placed, red what does not fit or cannot be paid for.
+func _lay_line() -> void:
+	var places: Array[Transform3D] = _line.places(_cursor, FenceSnap.standing(get_tree(), _active_definition.snap_family))
+	while _line_ghosts.size() < places.size() - 1:
+		_line_ghosts.append(_make_ghost(_active_definition))
+	while _line_ghosts.size() > places.size() - 1:
+		_line_ghosts.pop_back().queue_free()
+	var ghosts: Array[BuildGhost] = [_ghost]
+	ghosts.append_array(_line_ghosts)
+	var fits: Array[bool] = []
+	for i in ghosts.size():
+		ghosts[i].visible = true
+		ghosts[i].global_transform = places[i]
+		fits.append(ghosts[i].blockers().is_empty())
+	var cost: Dictionary = cost_of(_active_definition)
+	var stash: Dictionary = {}
+	for id in cost:
+		stash[id] = ResourceManager.get_count(StringName(id))
+	_line_paid = FenceLine.paid(fits, cost, stash)
+	_update_validity(_line_paid.has(true), false)
+	for i in ghosts.size():
+		ghosts[i].show_valid(_line_paid[i])
+
+
+func _finish_line() -> void:
+	var places: Array[Transform3D] = [_ghost.global_transform]
+	for ghost in _line_ghosts:
+		places.append(ghost.global_transform)
+	var is_placed: Array[bool] = _line_paid
+	_drop_line()
+	if places.size() == 1:
+		_try_confirm()  # a click, which may take a blueprint back
+		return
+	for i in places.size():
+		if is_placed[i]:
+			_pay_and_place(places[i])
+	_update_validity(_compute_validity(), true)
+
+
+## Ends the drag and places nothing.
+func _drop_line() -> void:
+	_line = null
+	_line_paid = []
+	for ghost in _line_ghosts:
+		ghost.queue_free()
+	_line_ghosts.clear()
+
+
+func _pay_and_place(where: Transform3D) -> void:
+	var cost: Dictionary = cost_of(_active_definition)
+	if get_tree().current_scene == null or not ResourceManager.spend_costs(cost):
+		return
+	# It refunds what was paid, even if the perks change before it is
+	# taken back (the save keeps it too).
+	place_blueprint(_active_definition, where, cost)
+
+
 func _try_confirm() -> void:
 	var unstarted: Building = _blueprint_under_ghost()
 	if unstarted != null:
@@ -232,12 +311,7 @@ func _try_confirm() -> void:
 		return
 	if _active_definition == null or _active_definition.get_scene() == null:
 		return
-	var cost: Dictionary = cost_of(_active_definition)
-	if get_tree().current_scene == null or not ResourceManager.spend_costs(cost):
-		return
-	# It refunds what was paid, even if the perks change before it is
-	# taken back (the save keeps it too).
-	place_blueprint(_active_definition, _ghost.global_transform if _ghost != null else Transform3D.IDENTITY, cost)
+	_pay_and_place(_ghost.global_transform if _ghost != null else Transform3D.IDENTITY)
 	# Force a validity re-eval so the ghost flips to red if the cost can
 	# no longer be afforded after spending.
 	_update_validity(_compute_validity(), true)
@@ -295,9 +369,9 @@ func on_construction_finished(building: Building, builder: Node) -> void:
 
 
 func _blueprint_under_ghost() -> Building:
-	if _ghost_footprint == null or not _has_ground_hit:
+	if _ghost == null or not _has_ground_hit:
 		return null
-	for body in _ghost_footprint.get_overlapping_bodies():
+	for body in _ghost.blockers():
 		var building: Building = body as Building
 		if building != null and is_instance_valid(building) and building.is_blueprint() and building.build_progress <= 0.0:
 			return building
@@ -305,57 +379,24 @@ func _blueprint_under_ghost() -> Building:
 
 
 func _spawn_ghost(definition: BuildingDefinition) -> bool:
-	var scene_root: Node = get_tree().current_scene
-	if scene_root == null:
+	if get_tree().current_scene == null:
 		return false
-	var instance: Node = definition.get_scene().instantiate()
-	var ghost: Node3D = instance as Node3D
-	if ghost == null:
-		instance.queue_free()
-		return false
-	ghost.name = GHOST_NODE_NAME
-	ghost.set_meta(&"build_ghost", true)
-
-	# Disable physics on the root so the ghost neither blocks nor is hit.
-	var sb: StaticBody3D = ghost as StaticBody3D
-	if sb != null:
-		sb.collision_layer = 0
-		sb.collision_mask = 0
-
-	# Cache the mesh instances so we can flip materials cheaply.
-	_ghost_meshes.clear()
-	_collect_meshes(ghost, _ghost_meshes)
-	for mesh in _ghost_meshes:
-		mesh.material_override = _invalid_material
-
-	# Add the footprint area for overlap detection.
-	_ghost_footprint = Area3D.new()
-	_ghost_footprint.name = FOOTPRINT_NODE_NAME
-	_ghost_footprint.collision_layer = 0
-	_ghost_footprint.collision_mask = 30  # resources, buildings, mobs, characters
-	_ghost_footprint.monitoring = true
-	# Left monitorable: Godot takes an area that is not for a static one,
-	# which never meets the static bodies here (buildings, trees, the fire).
-	var shape: CollisionShape3D = CollisionShape3D.new()
-	var box: BoxShape3D = BoxShape3D.new()
-	box.size = definition.footprint_size
-	shape.shape = box
-	# Lift the footprint up so it sits on the ground rather than half-buried.
-	shape.transform = Transform3D(Basis(), Vector3(0, definition.footprint_size.y * 0.5, 0))
-	_ghost_footprint.add_child(shape)
-	ghost.add_child(_ghost_footprint)
-
-	scene_root.add_child(ghost)
-	_ghost = ghost
+	_ghost = _make_ghost(definition)
 	return true
 
 
+func _make_ghost(definition: BuildingDefinition) -> BuildGhost:
+	var ghost: BuildGhost = BuildGhost.new(definition)
+	get_tree().current_scene.add_child(ghost)
+	return ghost
+
+
 func _destroy_ghost() -> void:
+	_drop_line()
 	if _ghost != null and is_instance_valid(_ghost):
 		_ghost.queue_free()
 	_ghost = null
-	_ghost_footprint = null
-	_ghost_meshes.clear()
+	_snapped = null
 	_has_ground_hit = false
 	_is_valid = false
 
@@ -390,10 +431,15 @@ func _update_ghost_transform() -> void:
 		_ghost.visible = false
 		_has_ground_hit = false
 		return
-	_ghost.visible = true
-	_ghost.global_position = hit.position
-	_ghost.rotation_degrees.y = _ghost_yaw_degrees
+	_cursor = hit.position
 	_has_ground_hit = true
+	if _line != null:
+		return  # _lay_line puts the row's ghosts in place
+	_ghost.visible = true
+	var yaw: float = deg_to_rad(_ghost_yaw_degrees)
+	_snapped = FenceSnap.find(_cursor, yaw, _active_definition.footprint_size,
+		FenceSnap.standing(get_tree(), _active_definition.snap_family))
+	_ghost.global_transform = _snapped.place if _snapped != null else Transform3D(Basis(Vector3.UP, yaw), _cursor)
 
 
 func _compute_validity() -> bool:
@@ -403,47 +449,16 @@ func _compute_validity() -> bool:
 		return false
 	if not ResourceManager.can_afford(cost_of(_active_definition)):
 		return false
-	if _ghost_footprint == null:
-		return false
-	# Force the physics server to update overlap state for the freshly
-	# moved area before we query it.
-	for body in _ghost_footprint.get_overlapping_bodies():
-		if body == null or not is_instance_valid(body):
-			continue
-		if body.is_in_group(GROUND_GROUP):
-			continue
-		return false
-	return true
+	return _ghost != null and _ghost.blockers().is_empty()
 
 
 func _update_validity(is_valid: bool, force: bool) -> void:
 	if not force and is_valid == _is_valid:
 		return
 	_is_valid = is_valid
-	var material: StandardMaterial3D = _valid_material if is_valid else _invalid_material
-	for mesh in _ghost_meshes:
-		if mesh != null and is_instance_valid(mesh):
-			mesh.material_override = material
+	if _ghost != null:
+		_ghost.show_valid(is_valid)
 	placement_validity_changed.emit(is_valid)
-
-
-func _collect_meshes(node: Node, out: Array[MeshInstance3D]) -> void:
-	for child in node.get_children():
-		# Range rings (Glow Lantern) keep their own faint look as a preview.
-		if child is MeshInstance3D and not child.has_meta(&"build_ghost_keep"):
-			out.append(child)
-		if child.get_child_count() > 0:
-			_collect_meshes(child, out)
-
-
-## The see-through look of the build-mode ghost.
-static func make_ghost_material(color: Color) -> StandardMaterial3D:
-	var material: StandardMaterial3D = StandardMaterial3D.new()
-	material.albedo_color = color
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	return material
 
 
 func _load_definitions() -> void:

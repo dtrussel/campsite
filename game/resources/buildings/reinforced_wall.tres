@@ -22,3 +22,5 @@ sort_order = 15
 needs_camp_rank = 2
 place_sound = &"stone_place"
 icon = ExtResource("9_icon")
+snap_family = &"fence"
+draws_lines = true

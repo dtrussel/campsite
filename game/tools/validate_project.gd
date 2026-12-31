@@ -133,6 +133,10 @@ func _validate_data() -> void:
 		_check_items(building.cost, item_ids, building.resource_path)
 		if building.needs_camp_rank < 1 or building.needs_camp_rank > BaseCore.MAX_RANK:
 			_fail("%s needs camp rank %d; there are ranks 1 to %d" % [building.resource_path, building.needs_camp_rank, BaseCore.MAX_RANK])
+		if building.draws_lines and building.snap_family == &"":
+			_fail("%s is drawn as a row but has no snap_family" % building.resource_path)
+		if building.snap_family != &"" and building.footprint_size.x < building.footprint_size.z:
+			_fail("%s snaps end to end, so its footprint must be longest along x" % building.resource_path)
 
 	var mob_ids: Dictionary = {}
 	for res in DefinitionLoader.load_all("res://resources/mobs/"):

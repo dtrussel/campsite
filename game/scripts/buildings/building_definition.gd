@@ -23,6 +23,11 @@ extends Resource
 @export var build_seconds: float = 3.0
 ## Picture for the build bar (number keys follow sort_order).
 @export var icon: Texture2D = null
+## Buildings of the same family line up end to end when placed
+## (FenceSnap), the length along x; empty for one that stands alone.
+@export var snap_family: StringName = &""
+## Whether a drag places a row of it (FenceLine).
+@export var draws_lines: bool = false
 
 
 ## Scenes are referenced by path (not PackedScene) because the scene
