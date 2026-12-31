@@ -19,7 +19,7 @@ Blocked by: 10
 - **Stony Pond:** beds of broad reeds with fat cattails, pads with water lilies, a bare shore with pebbles and stepping stones, two bushes. The rocks to gather keep their colour; every stone that is only dressing, also in the forest wall and on the road's verge, is darker and cooler.
 - **Woodlot:** a chopping block, split wood and boards lie round the woodpile (the yard's own models), two bushes.
 - **Fairy Ring:** a full ring of toadstools round the old stump, on a band of darker grass and in a ring of daisies; three more bushes. The mushrooms there are scenery, not a resource.
-- **The camp is as approved:** its day and night pictures differ from before only at their top edge, where pines show.
+- **The camp is as approved:** its day picture differs from before only at the top edge, where pines show, and in one small spot at the right edge that came with ticket 12. By night the same things stand there; fire and fireflies move.
 - **Checks:** the validator holds each grove to its own plants, and every plant to the same place twice. `frame_budget` also measures the four groves, by day and night, against the camp's limits. Before, the Pine Grove and the Woodlot on High and the Fairy Ring on Low were over them.
 
 **Measured** (draw calls / triangles in thousands, before → now)
