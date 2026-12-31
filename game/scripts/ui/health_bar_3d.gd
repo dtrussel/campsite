@@ -5,8 +5,10 @@ extends Node3D
 ##
 ## Floating health bar above a unit, in the HUD's campcraft style. The fill snaps to the
 ## new value; a pale trail drains after it so hits read clearly.
+## A health bar shows only over the hurt (`hide_when_full`); a bar of work
+## under way (building, gathering) shows as its owner says.
 ## Styles: "ally" (green), "hero" (green, with level badge),
-## "enemy" (red), "structure" (gold, for the campfire and buildings),
+## "enemy" (red), "structure" (gold, for buildings and gathering),
 ## "build" (blue, a blueprint's construction progress).
 
 const SHADER: Shader = preload("res://shaders/health_bar.gdshader")
@@ -21,14 +23,13 @@ const STYLES: Dictionary = {
 @export var width: float = 1.2
 @export var height: float = 0.19
 @export var style: String = "ally"
-## Hide while at full health (buildings).
+## Hide while at full health, a hero's level with it.
 @export var hide_when_full: bool = false
 
 var _material: ShaderMaterial = null
 var _level_label: Label3D = null
 var _fill: float = 1.0
 var _trail: float = 1.0
-var _max: int = 1
 var _trail_delay: float = 0.0
 
 
@@ -64,15 +65,14 @@ func _ready() -> void:
 
 
 func set_value(current: int, maximum: int) -> void:
-	_max = maxi(1, maximum)
-	var new_fill: float = clampf(float(current) / float(_max), 0.0, 1.0)
+	var new_fill: float = clampf(float(current) / float(maxi(1, maximum)), 0.0, 1.0)
 	if new_fill < _fill:
 		_trail_delay = 0.35
 	else:
 		_trail = new_fill
 	_fill = new_fill
 	if _material != null:
-		_material.set_shader_parameter("max_hp", float(_max))
+		_material.set_shader_parameter("max_hp", float(maxi(1, maximum)))
 		_material.set_shader_parameter("fill", _fill)
 		_material.set_shader_parameter("trail", maxf(_trail, _fill))
 	visible = not (hide_when_full and current >= maximum)
@@ -81,11 +81,6 @@ func set_value(current: int, maximum: int) -> void:
 ## The share of the bar filled (0..1), as last set.
 func fill() -> float:
 	return _fill
-
-
-## The maximum the bar was last set against.
-func maximum() -> int:
-	return _max
 
 
 func set_level(level: int) -> void:

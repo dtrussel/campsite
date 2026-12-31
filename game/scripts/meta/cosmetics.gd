@@ -26,8 +26,10 @@ const OUTFITS: Array[Dictionary] = [
 	{"id": &"mushroom", "name": "Mushroom", "color": Color(1.0, 0.82, 0.86), "badge": &"gremlin_catcher"},
 ]
 
+## The default takes the yellow out of the painted canvas: paler than the
+## dirt it stands on.
 const TENTS: Array[Dictionary] = [
-	{"id": &"canvas", "name": "Canvas", "color": Color(1, 1, 1), "badge": &""},
+	{"id": &"canvas", "name": "Canvas", "color": Color(0.96, 0.98, 1.13), "badge": &""},
 	{"id": &"berry", "name": "Berry", "color": Color(1.0, 0.68, 0.74), "badge": &"builder"},
 	{"id": &"pine", "name": "Pine", "color": Color(0.7, 0.92, 0.72), "badge": &"chapter_1"},
 	{"id": &"night", "name": "Night Sky", "color": Color(0.68, 0.72, 1.0), "badge": &"chapter_2"},

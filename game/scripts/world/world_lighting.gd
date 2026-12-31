@@ -15,27 +15,31 @@ extends Node
 
 ## phase -> palette. Angles are the sun's pitch in degrees.
 const PALETTES: Dictionary = {
-	0: {  # DAY: golden hour (concept 01/02)
-		"sun_color": Color(1.0, 0.84, 0.6), "sun_energy": 1.25, "sun_pitch": -36.0,
-		"ambient": Color(0.62, 0.48, 0.42), "ambient_energy": 0.16,
+	0: {  # DAY: golden hour (concept 01/02), the gold on the lit tops only
+		"sun_color": Color(1.0, 0.95, 0.82), "sun_energy": 1.0, "sun_pitch": -36.0,
+		"ambient": Color(0.7, 0.5, 0.58), "ambient_energy": 0.5,
+		"shadow": Color(0.55, 0.42, 0.46), "shadow_energy": 0.6,
 		"sky_top": Color(0.36, 0.56, 0.86), "sky_horizon": Color(0.98, 0.84, 0.62),
-		"fog": Color(0.98, 0.78, 0.55), "fog_density": 0.004, "fire": 0.75,
+		"fog": Color(0.95, 0.85, 0.7), "fog_density": 0.002, "fire": 0.75,
 	},
 	1: {  # SUNSET: deep amber
 		"sun_color": Color(1.0, 0.5, 0.24), "sun_energy": 1.25, "sun_pitch": -16.0,
 		"ambient": Color(0.74, 0.44, 0.42), "ambient_energy": 0.34,
+		"shadow": Color(0.55, 0.42, 0.46), "shadow_energy": 0.08,
 		"sky_top": Color(0.3, 0.24, 0.5), "sky_horizon": Color(1.0, 0.52, 0.28),
 		"fog": Color(0.88, 0.48, 0.36), "fog_density": 0.008, "fire": 1.05,
 	},
 	2: {  # NIGHT: deep teal-blue, the fire is the key light (concept 03)
 		"sun_color": Color(0.5, 0.62, 1.0), "sun_energy": 0.36, "sun_pitch": -62.0,
 		"ambient": Color(0.14, 0.2, 0.38), "ambient_energy": 0.55,
+		"shadow": Color(0.35, 0.4, 0.51), "shadow_energy": 0.1,
 		"sky_top": Color(0.02, 0.04, 0.1), "sky_horizon": Color(0.08, 0.14, 0.26),
 		"fog": Color(0.05, 0.09, 0.17), "fog_density": 0.014, "fire": 1.6,
 	},
 	3: {  # DAWN
 		"sun_color": Color(1.0, 0.76, 0.56), "sun_energy": 1.1, "sun_pitch": -24.0,
 		"ambient": Color(0.62, 0.5, 0.5), "ambient_energy": 0.34,
+		"shadow": Color(0.55, 0.42, 0.46), "shadow_energy": 0.3,
 		"sky_top": Color(0.38, 0.48, 0.8), "sky_horizon": Color(1.0, 0.74, 0.56),
 		"fog": Color(0.85, 0.7, 0.62), "fog_density": 0.008, "fire": 0.9,
 	},
@@ -60,8 +64,25 @@ func _ready() -> void:
 	if _fire != null:
 		_fire = _fire.find_child("Fire", true, false)
 	TimeManager.phase_changed.connect(_on_phase_changed)
-	_current = (PALETTES[TimeManager.current_phase] as Dictionary).duplicate()
+	_current = light_of(TimeManager.current_phase)
 	_apply(_current)
+
+
+## The palette of `phase`, its sky, moon and shadows `factor` times as bright.
+static func light_of(phase: int, factor: float = 1.0) -> Dictionary:
+	var palette: Dictionary = (PALETTES.get(phase, PALETTES[0]) as Dictionary).duplicate()
+	palette["sun_energy"] *= factor
+	palette["ambient_energy"] *= factor
+	palette["shadow_energy"] *= factor
+	return palette
+
+
+## The colour of the ground and the grass where the sun or the moon does
+## not reach (painted_world_light.gdshaderinc). It holds for every world,
+## so whoever sets up a sun sets this too.
+static func fill_shadows(color: Color, energy: float) -> void:
+	var light: Color = color.srgb_to_linear() * energy
+	RenderingServer.global_shader_parameter_set(&"sun_shadow_fill", Vector3(light.r, light.g, light.b))
 
 
 func _on_phase_changed(phase: int) -> void:
@@ -76,10 +97,7 @@ func _on_phase_changed(phase: int) -> void:
 
 func blend_to(phase: int, seconds: float) -> void:
 	var from: Dictionary = _current.duplicate()
-	var to: Dictionary = (PALETTES.get(phase, PALETTES[0]) as Dictionary).duplicate()
-	var light: float = RunSession.omen_effects(phase).night_light_factor
-	to["sun_energy"] *= light
-	to["ambient_energy"] *= light
+	var to: Dictionary = light_of(phase, RunSession.omen_effects(phase).night_light_factor)
 	if _tween != null:
 		_tween.kill()
 	_tween = create_tween()
@@ -101,6 +119,7 @@ func _apply(p: Dictionary) -> void:
 		_sun.light_color = p["sun_color"]
 		_sun.light_energy = p["sun_energy"]
 		_sun.rotation_degrees.x = p["sun_pitch"]
+	fill_shadows(p["shadow"], p["shadow_energy"])
 	if _env != null:
 		_env.ambient_light_color = p["ambient"]
 		_env.ambient_light_energy = p["ambient_energy"]

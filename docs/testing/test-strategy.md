@@ -77,8 +77,8 @@ them in `test-plan.md` files, archived in `docs/history/features/`.)
   - With `SMOKE_FRAME_DELAY=40` (as CI runs it), a third pass sleeps
     40 ms every frame.
 - **Frame budget** (`game/tests/sim/frame_budget.tscn`, the last step of
-  `tools/check.sh`, about 10 s). It draws a set day view and a set night
-  view with 14 mobs, on each graphics quality, and fails when their draw calls or triangles pass
+  `tools/check.sh`, about 20 s). It draws a set day view and a set night
+  view with 14 mobs, on each graphics quality, and the four groves at both times, and fails when their draw calls or triangles pass
   the budget in its script, or when the ground was not painted. The counts are the same on every run and
   need no graphics card, only `xvfb-run`: without it the step says
   SKIPPED, and with `FRAME_BUDGET=required` (CI) it fails. If the
@@ -116,6 +116,10 @@ them in `test-plan.md` files, archived in `docs/history/features/`.)
     there; code with its own seeded generator needs nothing.
   - Its pure parts (the prepared camp, the summary) have a unit test,
     `test_balance_sim.gd`.
+- **Dressing checks** (in the validator, `game/tools/dressing_checks.gd`).
+  They open the world and hold what is only there to look at to its rules:
+  no colliders, makes way for buildings, below the knee where they fight,
+  hides no mob in a lane, off what can be gathered, the same every time.
 - **Hero clip checks** (in the validator, `game/tools/clip_checks.gd`).
   For every hero, each mapped state must have its clip in the model
   (always enforced). Then, measured as data with no scene or Blender:
@@ -182,6 +186,14 @@ them in `test-plan.md` files, archived in `docs/history/features/`.)
   `-- --write-clip-review` writes it again.
 - `game/tests/sim/screenshots.tscn` captures the key screens under
   Xvfb for visual review.
+- **World views** (review, not pass/fail): `tools/world_views.sh <out folder>
+  [low|medium|high] [view ...]` takes the camp by day, at sunset, at night
+  and in a staged night fight, always from the same spots, in about 25 s.
+  Two runs of the same build give the same pictures, so what differs
+  between two builds is the change. It also prints the day's brightness
+  beside the style target's. `groves`, `close` and `lanes` (imps coming in
+  down each mob lane, and the forest edge) are taken when asked for. The
+  options are in its header.
 - Exported builds support `-- --selftest` to prove the PCK loads its
   data.
 - CI (`.github/workflows/build.yml`) runs `tools/check.sh` and

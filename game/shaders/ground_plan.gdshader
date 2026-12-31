@@ -2,38 +2,44 @@ shader_type canvas_item;
 render_mode unshaded, blend_disabled;
 
 // The map plan, painted once into textures for painted_ground.gdshader
-// (GroundPaint runs this, one PART after the other). The ground's colour
-// is always the three painted textures, each times a tint, plus mud; so
-// those tints are all it needs:
-//   part 0: grass tint, and in alpha which of the two samples to show
-//   part 1: leaf litter tint, and in alpha the pond's mud
-//   part 2: dirt tint
-// A worn dirt clearing around the campfire with a ragged edge, footpaths,
-// a ground per grove, trodden mob lanes, the pond's mud bank and a
-// darker, cooler "haunted" forest floor toward the edge where the night
-// mobs come from.
+// (GroundPaint runs this, one PART after the other). Each part is the
+// tint of one painted texture, and in alpha where it shows:
+//   part 0: grass, and how much leaf litter lies on it
+//   part 1: leaf litter, and the pond's mud
+//   part 2: dirt, and a ramp across its edge: 0.5 on it, 1.6 m from 0 to
+//           1. The ground shader cuts it along the painted blades.
+// A worn dirt clearing around the campfire, footpaths, a ground per
+// grove, trodden mob lanes, the pond's mud bank and a darker, cooler
+// "haunted" forest floor toward the edge where the night mobs come from.
 
 uniform int part = 0;
 // Metres of ground from side to side, and the tint stored as 1.0.
 uniform float extent = 120.0;
 uniform float brightest = 1.125;
 uniform vec3 edge_tint = vec3(0.56, 0.5, 0.54);
-uniform vec3 needle_tint = vec3(0.72, 0.5, 0.36);
-uniform vec3 stone_tint = vec3(0.8, 0.8, 0.84);
+uniform vec3 lane_tint = vec3(0.80, 0.72, 0.80);
+uniform vec3 glade_tint = vec3(1.1, 1.0, 0.86);
+uniform vec3 needle_tint = vec3(1.0, 0.68, 0.52);
+uniform vec3 stone_tint = vec3(0.82, 0.92, 1.08);
 uniform vec3 lush_tint = vec3(0.84, 1.0, 0.78);
+uniform vec3 ring_tint = vec3(0.68, 0.8, 0.72);
+uniform vec3 shore_tint = vec3(0.86, 1.02, 1.12);
 uniform float lane_start = 10.0;
 uniform float lane_width = 1.4;
 uniform float edge_start = 17.0;
 uniform float edge_end = 30.0;
 // Set by WorldLayout.apply_to_ground(): path segments (ax, az, bx, bz)
 // with half-widths, groves (cx, cz, radius, zone) and the pond
-// (cx, cz, radius).
-uniform float clearing_radius = 5.4;
+// (cx, cz, radius), the shore round it, and the old stump.
+uniform float clearing_radius = 5.2;
 uniform vec4 path_segments[24];
 uniform float path_widths[24];
 uniform int path_count = 0;
 uniform vec4 groves[4];
 uniform vec3 pond = vec3(0.0, 0.0, 0.0);
+uniform float shore = 0.9;
+uniform vec2 old_stump = vec2(0.0, 0.0);
+uniform float fairy_ring = 0.0;
 
 float hash(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -73,39 +79,36 @@ float path_distance(vec2 p) {
 	return best;
 }
 
-// The colour so far: how much of each painting, by colour channel.
-struct Mix {
-	vec3 grass;
-	vec3 leaves;
-	vec3 dirt;
-};
-
-Mix tinted(Mix m, vec3 tint) {
-	return Mix(m.grass * tint, m.leaves * tint, m.dirt * tint);
-}
-
-Mix cover_leaves(Mix m, vec3 tint, float w) {
-	m = tinted(m, vec3(1.0 - w));
-	m.leaves += tint * w;
-	return m;
-}
-
-Mix cover_dirt(Mix m, vec3 tint, float w) {
-	m = tinted(m, vec3(1.0 - w));
-	m.dirt += tint * w;
-	return m;
+// The same as in WorldLayout.dirt_edge().
+float wobble(vec2 p) {
+	return 0.34 * sin(p.x * 1.3 + 1.7 * sin(p.y * 0.9)) + 0.24 * sin(p.y * 1.9 + p.x * 0.7 + 2.0)
+		+ 0.12 * sin(p.x * 3.1 - p.y * 2.3);
 }
 
 void fragment() {
 	vec2 p = (UV - vec2(0.5)) * extent;
-	float macro = fbm(p * 0.07);
 	float tint = fbm(p * 0.035 + vec2(40.0, 11.0));
 	float ragged = (fbm(p * 0.8) - 0.5) * 1.6;
 	float patchy = smoothstep(0.38, 0.62, fbm(p * 0.55 + vec2(3.0, 8.0)));
 
 	// Broad sunny / shady meadow patches.
-	Mix m = Mix(mix(vec3(0.82, 0.86, 0.9), vec3(1.1, 1.06, 0.92), smoothstep(0.3, 0.7, tint)),
-		vec3(0.0), vec3(0.0));
+	vec3 grass = mix(vec3(0.88, 0.93, 0.94), vec3(1.06, 1.03, 0.95), smoothstep(0.3, 0.7, tint));
+
+	// Dirt: the clearing and the footpaths out to the groves, darker
+	// where they are less trodden and scorched right around the fire.
+	float r = length(p);
+	float edge = min(r - clearing_radius + wobble(p), path_distance(p) + wobble(p) * 0.35);
+	float ramp = clamp(0.5 - edge / 1.6, 0.0, 1.0);
+	vec3 dirt = vec3(mix(0.86, 1.03, smoothstep(0.0, 1.4, -edge)));
+	dirt = mix(dirt * vec3(0.55, 0.47, 0.42), dirt, smoothstep(0.8, 1.7, r + wobble(p * 1.7) * 0.4));
+
+	// Haunted edge: toward the forest, leaf litter takes over and
+	// colours cool and darken.
+	float edge_d = max(abs(p.x), abs(p.y)) + ragged * 2.0;
+	float litter = 0.85 * smoothstep(edge_start - 5.0, edge_start + 3.0,
+		edge_d + (fbm(p * 0.3) - 0.5) * 9.0 + (fbm(p * 1.1 + vec2(5.0, 2.0)) - 0.5) * 5.0);
+	vec3 leaves = vec3(1.0);
+	vec3 forest = mix(vec3(1.0), edge_tint, smoothstep(edge_start, edge_end, edge_d) * 0.65);
 
 	// Grove grounds (zone ids from WorldLayout.Zone).
 	for (int i = 0; i < 4; i++) {
@@ -118,63 +121,53 @@ void fragment() {
 		int zone = int(g.w + 0.5);
 		if (zone == 2) {
 			// Pine grove: rusty needle litter.
-			m = cover_leaves(m, needle_tint, w * mix(0.6, 0.9, patchy));
+			litter = max(litter, w * mix(0.7, 1.0, patchy));
+			leaves = mix(leaves, needle_tint, w);
 		} else if (zone == 3) {
 			// Stony pond: bare, cooler, gravelly patches.
-			m = cover_dirt(m, stone_tint, w * 0.65 * patchy);
+			float bare = w * patchy;
+			ramp = max(ramp, bare * 0.85);
+			dirt = mix(dirt, stone_tint, w * smoothstep(-0.2, 0.2, edge));
 		} else if (zone == 4) {
 			// Woodlot: warm fallen leaves under the trees.
-			m = cover_leaves(m, vec3(1.06, 0.98, 0.84), w * 0.55 * patchy);
+			litter = max(litter, w * 0.8 * patchy);
+			leaves = mix(leaves, glade_tint, w);
 		} else if (zone == 5) {
-			// Berry hollow: lush, deep green.
-			m = tinted(m, mix(vec3(1.0), lush_tint, w));
+			// Fairy Ring: lush, deep green.
+			grass *= mix(vec3(1.0), lush_tint, w);
+			// The ring itself: a band of darker grass under the toadstools.
+			float ring = abs(length(p - old_stump) - fairy_ring + wobble(p) * 0.25);
+			grass *= mix(vec3(1.0), ring_tint, 1.0 - smoothstep(0.25, 0.6, ring));
 		}
 	}
 
-	// Mob lanes: trodden, darker trails in from the forest gaps.
+	// Mob lanes: trodden, darker trails in from the forest gaps. They
+	// taper off toward the camp and break up into patches of leaves.
 	float lane_along = max(abs(p.x), abs(p.y));
 	float lane_across = min(abs(p.x), abs(p.y)) + sin(lane_along * 0.45) * 0.5 * sign(p.x * p.y);
-	float lane_mask = (1.0 - smoothstep(lane_width * 0.4, lane_width, lane_across + ragged * 0.6))
-		* smoothstep(lane_start, lane_start + 5.0, lane_along);
-	m = cover_leaves(m, vec3(0.72, 0.66, 0.74), lane_mask * 0.75);
+	float lane_reach = smoothstep(lane_start - 2.5, lane_start + 5.0, lane_along);
+	float lane_half = lane_width * (0.25 + 0.95 * lane_reach);
+	float lane = (1.0 - smoothstep(lane_half * 0.4, lane_half, abs(lane_across) + ragged * 0.5))
+		* clamp(lane_reach * 1.3 + (fbm(p * 0.9 + vec2(9.0, 4.0)) - 0.5) * 1.6 * (1.0 - lane_reach), 0.0, 1.0);
+	litter = max(litter, lane);
+	leaves = mix(leaves, lane_tint, lane);
 
-	// Dirt clearing around the campfire, with a ragged painted edge,
-	// and the footpaths out to the groves.
-	float r = length(p);
-	float dirt_mask = 1.0 - smoothstep(clearing_radius - 0.5, clearing_radius + 0.3, r + ragged);
-	float path_d = path_distance(p) + ragged * 0.3;
-	float path_mask = 1.0 - smoothstep(-0.22, 0.22, path_d);
-	dirt_mask = max(dirt_mask, path_mask);
-	// Paths: a paler, worn centre and darker trodden edges.
-	vec3 dirt = vec3(mix(1.0, mix(1.08, 0.88, smoothstep(-0.7, 0.0, path_d)), path_mask));
-	// Darker scorched ring right around the fire.
-	dirt = mix(dirt * vec3(0.5, 0.45, 0.42), dirt, smoothstep(0.7, 1.9, r));
-	// A soft darker rim where the grass is trampled.
-	float rim = smoothstep(clearing_radius - 1.2, clearing_radius, r + ragged) * dirt_mask;
-	dirt *= 1.0 - rim * 0.18;
-	m = cover_dirt(m, dirt, dirt_mask);
-
-	// Haunted edge: toward the forest, leaf litter takes over and
-	// colours cool and darken.
-	float edge_d = max(abs(p.x), abs(p.y)) + ragged * 2.0;
-	float litter = smoothstep(edge_start - 5.0, edge_start + 3.0, edge_d + (fbm(p * 0.3) - 0.5) * 6.0);
-	m = cover_leaves(m, vec3(1.0), litter * 0.85);
-	float edge = smoothstep(edge_start, edge_end, edge_d);
-	m = tinted(m, mix(vec3(1.0), edge_tint, edge * 0.65));
-
-	// The pond's dark mud bank (the water mesh sits on top).
+	// The pond's pale gravel shore, dark and wet at the water (the water
+	// mesh sits on top).
 	float mud = 0.0;
 	if (pond.z > 0.0) {
-		float bank = 0.85 * (1.0 - smoothstep(pond.z - 0.2, pond.z + 1.1, length(p - pond.xy) + ragged * 0.5));
-		m = tinted(m, vec3(1.0 - bank));
-		mud = (0.8 + 0.4 * macro) * bank;
+		float bank = length(p - pond.xy) - pond.z;
+		float gravel = clamp(0.5 - (bank - shore + wobble(p)) / 1.6, 0.0, 1.0);
+		ramp = max(ramp, gravel);
+		dirt = mix(dirt, shore_tint, smoothstep(0.3, 0.6, gravel) * smoothstep(-0.2, 0.2, edge));
+		mud = 0.8 * (1.0 - smoothstep(0.1, 0.45, bank + ragged * 0.25));
 	}
 
 	if (part == 0) {
-		COLOR = vec4(m.grass / brightest, smoothstep(0.35, 0.65, macro));
+		COLOR = vec4(grass * forest / brightest, litter);
 	} else if (part == 1) {
-		COLOR = vec4(m.leaves, mud) / brightest;
+		COLOR = vec4(leaves * forest / brightest, mud);
 	} else {
-		COLOR = vec4(m.dirt / brightest, 1.0);
+		COLOR = vec4(dirt * forest / brightest, ramp);
 	}
 }

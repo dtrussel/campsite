@@ -66,12 +66,16 @@ static func damage_against(attacker: Node, target: Node, base: int) -> int:
 
 
 ## Deals one hit of `base` damage from `attacker` to `target`. Returns the
-## damage dealt, or 0 if `target` cannot be hit.
-static func strike(attacker: Node, target: Node, base: int) -> int:
+## damage dealt, or 0 if `target` cannot be hit. A signature move's hit
+## `is_strong`: a mob shows its number big.
+static func strike(attacker: Node, target: Node, base: int, is_strong: bool = false) -> int:
 	if target == null or not is_instance_valid(target) or not target.has_method("take_damage"):
 		return 0
 	var amount: int = damage_against(attacker, target, base)
-	target.take_damage(amount, attacker)
+	if target is Mob:
+		(target as Mob).take_damage(amount, attacker, is_strong)
+	else:
+		target.take_damage(amount, attacker)
 	_stamp_hit(attacker, target)
 	if is_instance_valid(attacker) and attacker is Hero:
 		(attacker as Hero).on_attack_hit(target, amount)

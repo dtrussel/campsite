@@ -214,7 +214,9 @@ open; the bark director asks it, and checks the story book itself.
 
 The HUD (`game/scripts/ui/hud.gd`) only draws. As the display it lays
 out and animates what `Announcements` hands it: the banner on its
-ribbon (dropped below the boss bar while that is up, and hidden under
+ribbon (dropped below the boss bar while that is up, moved low above the
+hero bar when it would hide fighters under the clock or, in a fight,
+take the room over the heroes' heads, and hidden under
 an open perk picker), the story card down the left edge (replacing one
 still fading out, reporting the dismissal, and closing it when the run
 ends), the toasts down the right edge, the boss bar following the
@@ -223,6 +225,15 @@ at the screen's edge toward each side and a `PushMark` there in the
 world, with the `push_warning` sound), and the `PerkPicker`. It holds no rule
 about what is worth showing, and no module looks it up to announce:
 they go through `Announcements`.
+
+Messages keep out of each other's way through `ScreenRoom`
+(`game/scripts/ui/screen_room.gd`), which knows where the HUD's plates
+and the fighters are on the screen. The HUD marks each plate with
+`ScreenRoom.keep_clear()`, the banner among them. A speech bubble never
+lies over a marked plate or an older bubble: it takes the free place
+nearest its speaker, off the fighters where that is not far, and stays
+there until something is in the way. So the banner never asks about
+bubbles, and a new plate only has to be marked.
 
 The rest of the HUD reads the camp for display: it finds both heroes
 through `Party` (portraits, health, XP), reads the companion's task
@@ -275,6 +286,34 @@ game/scenes/ui/HUD.tscn                     # Heads-up display
 - Scenes never hard-code references to other scenes by path inside their
   scripts. They use `@export` properties for required dependencies so
   scenes stay reusable and refactor-safe.
+
+### The world's dressing and its light
+
+`WorldDressing` builds everything that is only there to look at when the
+camp opens, the same every time, from the plan in `WorldLayout`. Two
+modules serve it, and both work by themselves once a node has joined:
+
+- **Making way.** Dressing without a collider can be built on, so it is
+  hidden while something stands there. It joins with `MakesWay.join()`
+  (`game/scripts/world/makes_way.gd`): a single model as a whole, a
+  MultiMesh instance by instance. `PlantField` and `YardThings` join by
+  themselves, `WorldDressing` joins the models in its `BUILT_ON`, and a
+  scene of its own can carry the node. What the player puts down carries
+  a `Footprint` (`game/scripts/buildings/footprint.gd`), which tells the
+  dressing where it stands now and when it is gone. Nothing of this is
+  saved: a Continue puts the buildings back, and they hide the same
+  things. Trees, posts and the signpost stay.
+  `game/tools/dressing_checks.gd` (part of `validate_project`) names any
+  dressing that does neither.
+- **Lamplight on the ground.** The renderer lights an object with a fixed
+  number of lamps, and the ground is one object. `GroundGlow`
+  (`game/scripts/world/ground_glow.gd`) paints the light of all lamps
+  (up to 32, the campfire always among them) into one small texture that
+  the ground's and the plants' shaders read. A lamp takes part as soon as
+  it is in the tree; a new ground or plant node calls
+  `GroundGlow.light(node, material)`. It is painted again only when a
+  lamp has changed, and `GraphicsQuality` sets how fine it is and how
+  often it may be painted.
 
 ## D. Script conventions
 

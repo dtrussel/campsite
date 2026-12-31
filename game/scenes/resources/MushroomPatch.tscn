@@ -1,6 +1,7 @@
-[gd_scene load_steps=2 format=3 uid="uid://b0campsitemushroom01"]
+[gd_scene load_steps=3 format=3 uid="uid://b0campsitemushroom01"]
 
 [ext_resource type="PackedScene" path="res://assets/custom/mushrooms.glb" id="c1"]
+[ext_resource type="Script" path="res://scripts/world/makes_way.gd" id="makes_way"]
 
 [node name="MushroomPatch" type="Node3D"]
 metadata/scenery = "Decoration only since playtest 1 (044): mushrooms are no longer a resource."
@@ -10,3 +11,6 @@ metadata/foliage = true
 
 [node name="Model0" parent="Visual" instance=ExtResource("c1")]
 transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, 0, 0, 0)
+
+[node name="MakesWay" type="Node" parent="."]
+script = ExtResource("makes_way")

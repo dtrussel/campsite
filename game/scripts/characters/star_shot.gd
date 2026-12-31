@@ -76,7 +76,7 @@ func _land() -> void:
 ## The burst: gold stars, and a ring that opens to the edge of the area.
 static func burst(spot: Vector3, radius: float, parent: Node) -> void:
 	Fx.burst(&"build_done", spot + Vector3(0, 0.4, 0))
-	var ring: MeshInstance3D = Fx.ground_ring(radius, 0.16, COLOR)
+	var ring: MeshInstance3D = Fx.ground_ring(radius, 0.08, Color(COLOR, 0.6))
 	parent.add_child(ring)
 	ring.global_position = spot + Vector3(0, 0.06, 0)
 	ring.scale = Vector3(0.15, 0.05, 0.15)

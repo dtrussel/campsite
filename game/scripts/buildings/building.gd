@@ -57,6 +57,9 @@ signal construction_finished
 ## Hammer taps (Repair) restore this much HP each; 0 = not repairable
 ## (traps are rebuilt, not repaired).
 @export var repair_per_tap: int = 12
+## Ground the model stands on outside its footprint, x and z (the Watch
+## Post's ladder): dressing makes way there too.
+@export var ground_beyond_footprint: Rect2 = Rect2()
 ## Optional defensive behaviour (Watch Post): damage the nearest mob in
 ## range every interval. 0 damage disables it.
 @export var auto_attack_damage: int = 0
@@ -110,6 +113,14 @@ func _ready() -> void:
 		_enter_blueprint(_start_progress)
 	else:
 		_on_built()
+	add_child(Footprint.new(_ground_covered()))
+
+
+## The ground dressing makes way on, in the building's own space.
+func _ground_covered() -> Rect2:
+	var size: Vector3 = definition.footprint_size if definition != null else Vector3.ONE
+	var area: Rect2 = Rect2(-size.x * 0.5, -size.z * 0.5, size.x, size.z)
+	return area.merge(ground_beyond_footprint) if ground_beyond_footprint.has_area() else area
 
 
 ## Makes the building start as a blueprint `progress` (0..1) built, paid

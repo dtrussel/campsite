@@ -17,11 +17,13 @@ By night it becomes **a deep blue world with warm pools of fire and lantern ligh
    - The top and bottom of the frame blur softly; the play band in the middle stays crisp. Since playtest 1 (044) the default blur is Soft (half the old radius, a wider crisp band); Strong keeps the original look. The full look described here is the High graphics quality; Medium, the default, leaves out the blur, the ink line on props and the far forest's shadows, and Low also the sun shadows, the glow and half the grass.
    - The UI is never blurred.
 2. **Golden hour by day.**
-   - Light is warm amber and saturated. Shadows are deep but warm: brown and plum, never grey.
+   - The gold is in the sunlight on lit tops, not a wash over the picture: the day's sun is only slightly golden, so grass is fresh green, wood red-brown and canvas pale, each apart from the ochre dirt. The heavy amber belongs to sunset.
+   - Shadows are deep but warm: brown and plum, never grey or black. Each phase of `world_lighting.gd` has their colour (`shadow`); the ground and the grass take it through `painted_world_light.gdshaderinc`.
    - The dirt clearing glows orange-ochre.
 3. **Dense, flowery nature.**
-   - Wildflowers are everywhere: yellow, white daisies and purple lupine spikes.
-   - Pines are **green** with yellow-green tips. Leafy trees are made of chunky clusters.
+   - Flowers grow in clusters, never as single stalks: white daisies, yellow buttercups and purple lupine spikes. Round bushes of broad leaves stand behind them.
+   - Few, big, clear shapes in broad flat planes, as on the heroes. No thin blades, and no noise that reads as grain.
+   - Trees, pines and bushes carry the same broad leaves, laid downward like shingles, dark at the foot and lighter at the tip. Pines are a cooler **green** than the broadleaf trees. Only the Resin trees are orange, golden toward a pointed tip.
    - Rocks are rounded, warm beige-grey and mossy on top.
 4. **A lived-in camp.**
    - Wood and canvas, crates, barrels, lanterns on posts, log and stump seats around a stone fire ring.
@@ -40,26 +42,41 @@ Reference `13_style_target_village.webp` sets the finish on top of the pillars:
 - **Contrast.** Lit tops glow; sides and undersides fall into deep warm-brown shade.
   - Day frame target: median brightness about 120–125 of 255, darkest 5 % near 50, brightest 5 % near 190.
   - Colour balance about R:G:B = 1 : 0.77 : 0.30.
-  - `screenshots.tscn` day shots are measured against these numbers.
-- **Painted detail.** Smooth surfaces carry fine texel and blotch noise (`painted_common.gdshaderinc`, ground `texel_*`). They never read as plastic.
+  - The day today, on Medium: 51 / 127 / 187 and 1 : 0.77 : 0.32. `tools/world_views.sh` prints the brightness beside the target every time. Low is paler in the darks (66), as it has no sun shadows.
+- **Painted detail.** Props and trees carry fine texel and blotch noise (`painted_common.gdshaderinc`), so that they never read as plastic. The ground has none: it shows brush strokes instead.
 - **Ink line.** Props get a thin warm-brown inverted-hull outline; heroes a thin one tinted by their own colours (dark gold around the hair, dark blue around the shirt); imps a heavy purple one.
 - **Tilt-shift.** A crisp middle band with a light sharpen; the foreground blurs more than the background, into soft bokeh.
 - **Grade on luminance.** Contrast and the S-curve act on brightness only, so the hues survive. The grade fades to neutral at night, where the blue world and warm pools come from the lighting.
 
 ## Palette
 
-These colours are sampled from the camp scenes (sRGB, median-cut on 01–03). The accent colours are picked by eye. Use them as targets for
-ground textures, lighting palettes (`world_lighting.gd`) and prop scripts.
+Measured in the game on Medium after the world restyle (December 2026),
+from the pictures `tools/world_views.sh` takes: the median of a patch, and
+where there are three, its darker, middle and lighter parts. So these are
+colours as they arrive on the screen, with light and grade, and not what to
+paint: a texture is paler and cooler than its day colour here. Use them to
+check a new prop in a picture of the game. The accents are picked by eye.
 
-| Role | Day | Night |
-|------|-----|-------|
-| Dirt clearing (lit) | `#f6b65f`, `#e4ac67`, `#ce9357` | `#a4572f`, `#d38a43` (firelit) |
-| Dirt (shade) / wood | `#b4733d`, `#8b5830`, `#84421e` | `#793013`, `#601d0c` |
-| Deep warm shadow | `#5d452b`, `#2f2718` | `#3d1a0e`, `#231612` |
-| Foliage | `#766d3f`, `#6b6038`, `#3d432d`, `#303d28` | `#0a1a27` |
-| Sand / canvas | `#c6a968`, `#b88d4b` | — |
-| Sky / ambient | — | `#252c3b`, `#080a0d` |
-| Accents | Awning red `#c8402e`, daisy white, lupine purple `#8a62c8`, water teal `#3fb2c8` | Lantern amber `#ffb455`, moon `#e8ecf4` |
+| Role | Day | Sunset | Night |
+|------|-----|--------|-------|
+| Dirt of the yard | `#d48435`, `#df913a`, `#e79b3f` | `#a74620` | `#b8603f` (firelit) |
+| Grass, brightest by the paths | `#69791f`, `#8d9d26`, `#9dab2a` | `#705b1e` | `#55782d` (lamplit) |
+| Grass, open meadow | `#6f7425` | `#78421c` | `#0b2a28` |
+| Shade on grass | `#423c14` | `#47281a` | `#12372d` |
+| Shade on dirt | `#723215`, `#90581e` | `#86431e` | `#5a2b28` |
+| Leaf floor of the forest | `#683d1a` | `#7a2b1b` | `#040c21` |
+| Wood (crates, logs) | `#4d220e`, `#974a1e`, `#c66a29` | `#af3714` | `#4c151c` |
+| Canvas (default tent) | `#e7d7a9` | `#eec05d` | `#e0a693` |
+| Stone; rocks to gather | `#c69973`; `#dcba70` | `#d56a2e`; `#f08a2f` | `#583e5c`; `#655c5c` |
+| Green pines | `#283614`, `#3c561c`, `#617a24` | `#654014` | `#04141e` |
+| Resin trees | `#ae3807`, `#cc500a`, `#d96b10` | `#db340d` | `#540e12` |
+| Pond | `#57846b` | `#704e33` | `#053b83` |
+| Accents | Awning red `#c8402e`, daisy white, lupine purple `#8a62c8` | | Lantern amber `#ffb455`, moon `#e8ecf4` |
+
+The targets these came from were sampled from the concept art's camp (01–03):
+lit dirt `#f6b65f` to `#ce9357`, foliage `#766d3f` to `#303d28`, canvas
+`#c6a968`. The game's grass is a clearly fresher green and its canvas paler,
+on purpose, so that each stands apart from the dirt.
 
 ## Construction (feature 045)
 
@@ -234,16 +251,29 @@ Each mob still reads by its own palette against the warm ground (spec §L, colou
 
 The camp sits in a forest clearing. Four mob lanes come in along the axes as open, trodden trails. The corners between them are four groves, each with its resource, ground, landmark and forest wall:
 
-| Corner | Grove |
-|---|---|
-| NW | Pine Grove |
-| NE | Stony Pond |
-| SW | Woodlot |
-| SE | Fairy Ring |
+| Corner | Grove | What one knows it by |
+|---|---|---|
+| NW | Pine Grove | dark green pines over the glowing autumn ones, ferns on rusty needles, a fallen trunk |
+| NE | Stony Pond | water lilies, beds of cattails, a bare gravel shore, dark mossy stones |
+| SW | Woodlot | cut stumps, split firewood and boards round a woodpile, fallen leaves |
+| SE | Fairy Ring | the giant old stump in a ring of red toadstools, flowers everywhere |
 
 Footpaths lead to each grove, and the old road runs south.
 
-The plan lives in `WorldLayout`. `GroundPaint` paints it on the ground once, when the game starts (`ground_plan.gdshader`); change paths, groves and tints there, not in `painted_ground.gdshader`. The rules and the map are in [`docs/history/features/032-world-layout/plan.md`](../history/features/032-world-layout/plan.md).
+The plan lives in `WorldLayout`. `GroundPaint` paints it on the ground once, when the game starts (`ground_plan.gdshader`); change paths, groves and their tints there, not in `painted_ground.gdshader`, which holds only the overall tint of each texture (the knobs for the day's brightness). The rules and the map are in [`docs/history/features/032-world-layout/plan.md`](../history/features/032-world-layout/plan.md).
+
+### Ground, grass and lamplight
+
+- **Calm, and visibly painted.** Broad brush strokes and little fans of blades, no grain, no thin single blades. Dark tufts are few and soft, so that heroes, mobs and pickups stand out.
+- **A crisp edge.** Grass meets dirt in whole painted blades with a plum shade under them; small clumps lean over the edge. `WorldLayout.dirt_edge()` is that line for anything placed along it (the same wobble is in `ground_plan.gdshader`: change both).
+- **Plants** are `PlantField`s, one per kind, of meshes built with `PlantMesh` (broad folded leaves in vertex colours). `GrassField` places the grass, `GrovePlants` what grows only in the groves. The camp's bushes and flowers go on into the groves, so that there is no seam.
+- **What can be gathered is the brighter one.** Rocks to gather are pale and warm, stones of the dressing darker and cooler (`STONE_TINT`); Resin trees are orange among green pines.
+- **What dressing may do.** It has no collider, blocks no building spot and stands in the same place on every start. In the yard and the lanes it stays below a hero's knee (`WorldLayout.KNEE`, 0.24 m); bigger bushes and flower beds frame the edge. It keeps off everything that can be gathered, and red berries grow only on bushes that can be picked: other bushes have white or yellow flowers at most. What one can build on makes way for the building (`MakesWay`); only trees, posts and the signpost stay. `validate_project` and the smoke scenario `dressing_makes_way` check this, but not the berries.
+- **Dressing makes way.** What stands under a building, a blueprint or a torch is hidden while that stands. `PlantField`s take part by themselves; any other small thing joins with one call, `MakesWay.join(node)`. Give it no collider.
+- **Lamps light the ground through `GroundGlow`.** Godot lights one object with at most eight lamps and drops the rest in no set order, which could put the campfire out on the ground. `GroundGlow` paints every lamp's light into one small texture that the ground and the plants look up, the campfire first, up to 32 lamps. New lamps take part by themselves; a new ground or plant shader has to include `ground_glow.gdshaderinc`. Models are still lit by Godot, 16 lamps at most each (`max_lights_per_object`): nine reach the campfire, and with Godot's eight its stones could lose the fire's own light.
+- **The yard is lived in.** Small things lie by the prop they belong to and say what the kids were just doing: a story on the blanket, a cart with its wheel off, firewood half split, washing day at the well (`YardField`). They stay below the knee, have no collider and make way for buildings; the floor south of the fire stays empty to fight on.
+- **Mob lanes** are trails of dark plum leaves that taper off toward the camp; footpaths and the road are bare warm dirt. No flowers grow on a trail, and nothing in a lane is over the knee. At the far end bare clawed trees and a lit jack-o'-lantern stand *beside* the lane: that is where mobs come from. Nothing may stand between the camera, which looks north, and a mob in a lane; the validator casts that ray.
+- **The forest wall** has the trees of the grove before it, with clumps of bushes at their feet (`BushField.build_wall`). In the south and south of the lanes from the side its edge is bushes only, so that no crown covers who stands there. The far hills are wooded in the same leaves, a step deeper; no orange, which is the Resin trees' alone. The title and hero select, whose low camera looks out to the horizon every way, get one more ring of woods (`WorldDressing.close_horizon`).
 
 ## UI: "campcraft" (feature 033)
 
@@ -256,12 +286,19 @@ cold overlay.
   the imp tag and the event ribbon. Ember orange for fire and highlights,
   moon-blue for night.
 - **Bars.** Rounded, in a warm dark trough with a brass rim: HP leaf-green
-  (`#6cc04a`), campfire ember, XP lavender. World health bars match.
+  (`#6cc04a`), campfire ember, XP lavender. World health bars match,
+  and show only over the hurt; the campfire's is in the top strip alone.
+- **Numbers.** An ordinary hit puts up a small number; a signature move or
+  the hit that finishes someone a big one.
 - **Type.** Cinzel for titles, Nunito Sans for body. Text is cream with a dark
   brown (`#28180e`) outline, never pure black or grey-white.
 - **Footprint.** The HUD stays in the corners and edges, out of the play band.
   The top centre is one slim strip (moons, day dial, campfire; the lantern dial on its left and the omen's icon on its right), and banners
-  appear on a ribbon just below it.
+  appear on a ribbon just below it, or low above the hero bar when fighters
+  stand there. Speech bubbles make way for all of it.
+- **Rings on the ground.** Thin and faint, so the fighters stand out. Only
+  the rings that warn of a coming hit (`Telegraph`: the stomp, the push
+  marks) are bold.
 - **Artwork.** `art/ui/hud_kit.py` generates the 9-slice pieces into
   `game/assets/ui/hud/`; `UiKit` and `HudWidgets` use them.
 

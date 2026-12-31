@@ -211,8 +211,16 @@ rotate_building={
 3d_physics/layer_4="mobs"
 3d_physics/layer_5="characters"
 
+[shader_globals]
+
+sun_shadow_fill={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+
 [rendering]
 
+limits/opengl/max_lights_per_object=16
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 environment/defaults/default_clear_color=Color(0.18, 0.22, 0.18, 1)

@@ -259,6 +259,60 @@ def leaf_clump(center, radius, seed, tufts=16, bump=0.2, squash=0.82, under=0.35
     return obj
 
 
+def shingle_leaves(rng, balls, per_ball, length, width, tones, outward, light, lowest=0.0):
+    """Lays round leaves over a cluster of balls ([(centre, radius)]) like
+    shingles, tips down: the build of the game's bushes (bush_field.gd). A
+    leaf is four flat triangles, one half a shade darker, in one of
+    `tones` (dark to light, a clear step apart) by `light(spot, out)`, 0 to
+    1. `length` and `width` are (least, most). `outward(centre)` is the way
+    a ball looks out of the cluster: leaves that face the other way, sit
+    deep in another ball or below `lowest` are left out."""
+    bm = bmesh.new()
+    colours = []
+    for middle, r in balls:
+        away = outward(middle)
+        for k in range(per_ball):
+            z = 1.0 - 2.0 * (k + 0.3) / per_ball
+            ring = math.sqrt(1.0 - z * z)
+            out = Vector((math.cos(k * 2.39996) * ring, math.sin(k * 2.39996) * ring, z))
+            spot = middle + out * r
+            if out.dot(away) < -0.05 or spot.z < lowest:
+                continue
+            if any((spot - c).length < other * 0.86 for c, other in balls if c is not middle):
+                continue
+            down = Vector((rng.gauss(0, 0.35), rng.gauss(0, 0.35), -1.0)) + away * 0.3
+            along = ((down - out * down.dot(out)).normalized() + out * 0.26).normalized()
+            across = along.cross(out).normalized()
+            up = along.cross(across)
+            if up.dot(out) < 0:
+                up = -up
+            long, wide = rng.uniform(*length), rng.uniform(*width)
+            tone = max(0, min(len(tones) - 1, int((light(spot, out) + rng.uniform(-0.06, 0.06)) * len(tones))))
+            foot, tip = tones[max(tone - 2, 0)], tones[tone]
+            base = spot - along * long * 0.42
+            outline = [(0.0, 0.0), (0.4, 0.5), (0.85, 0.34), (1.0, 0.0), (0.85, -0.34), (0.4, -0.5)]
+            vs = [bm.verts.new(base + along * long * a + across * wide * b - (up * wide * 0.12 if b else Vector()))
+                  for a, b in outline]
+            for tri in ((0, 1, 5), (1, 2, 4), (1, 4, 5), (2, 3, 4)):
+                bm.faces.new([vs[i] for i in tri])
+            for a, b in outline:
+                c = common.lerp(foot, tip, a) if tone else tones[0]
+                shade = 1.07 if b > 0 else 0.88 if b < 0 else 1.0
+                colours.append(tuple(min(1.0, x * shade) for x in c))
+    obj = common.mesh_object("shingles", bm)
+    for poly in obj.data.polygons:
+        poly.use_smooth = False
+    common.color_by(obj, lambda pos, normal: (0, 0, 0))
+    col = obj.data.color_attributes["Col"]
+    per_vertex = [common.srgb(c) for c in colours]
+    for loop in obj.data.loops:
+        col.data[loop.index].color = (*per_vertex[loop.vertex_index], 1.0)
+    near = obj.data.attributes.new("cage_near", "FLOAT", "POINT")
+    for a in near.data:
+        a.value = 1.0
+    return obj
+
+
 def scatter_leaves(shell, seed, length=0.3, width=0.16, coverage=1.3, max_count=1400, tilt=0.55, sink=0.03,
                    droop=0.3, min_up=-0.45, colour=None, outward=0.0, needle=False, name="leaves"):
     """Covers a leaf-clump shell with individual leaves (feature 031 M8),

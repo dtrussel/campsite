@@ -233,10 +233,8 @@ func _run_world_save_scenario() -> void:
 	for hero in [player, companion]:
 		(hero as Node).set_physics_process(false)
 	fire = _campfire()
-	var bar: HealthBar3D = fire.health_bar()
-	_check(fire.has_hearth and fire.current_hp == fire_hp and bar != null and bar.maximum() == fire.max_hp
-		and is_equal_approx(bar.fill(), float(fire_hp) / float(fire.max_hp)),
-		"the campfire comes back with its hearth at %d HP, and its bar shows it at once" % fire.current_hp)
+	_check(fire.has_hearth and fire.current_hp == fire_hp and _strip_shows(fire),
+		"the campfire comes back with its hearth at %d HP, and the top strip shows it at once" % fire.current_hp)
 	var loaded_fence: Building = _building_near(base + Vector3(7, 0, 3))
 	var loaded_post: Building = _building_near(base + Vector3(-6, 0, 5))
 	var loaded_unstarted: Building = _building_near(base + Vector3(5, 0, -6))

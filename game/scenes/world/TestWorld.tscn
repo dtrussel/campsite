@@ -90,6 +90,7 @@ collision_layer = 1
 collision_mask = 1
 
 [node name="GroundMesh" type="MeshInstance3D" parent="Ground"]
+cast_shadow = 0
 mesh = SubResource("PlaneMesh_ground")
 surface_material_override/0 = ExtResource("12_ground")
 

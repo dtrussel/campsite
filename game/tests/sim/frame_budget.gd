@@ -2,14 +2,15 @@ extends Node
 
 ## Holds what a frame draws to a budget: draw calls and triangles for the
 ## camp by day, and by night with a full field of mobs, on each graphics
-## quality. Counts, not
+## quality, and for the four groves by day and night. Counts, not
 ## milliseconds, so any machine gives the same answer. Also checks that
-## GroundPaint has painted the ground. Needs a renderer
+## GroundPaint has painted the ground and that grass makes way for a
+## building. Needs a renderer
 ## but no graphics card, and a 1280x720 window (mesh detail follows it):
 ##   xvfb-run -a -s "-screen 0 1280x720x24" godot --path game \
 ##     --resolution 1280x720 --fixed-fps 60 res://tests/sim/frame_budget.tscn
 ## Over budget on purpose? Raise the number here and say why in the commit.
-## Exits 1 when a view is over or the ground is bare.
+## Exits 1 when a view is over or a check fails.
 
 ## view -> the most draw calls and triangles; about 5% over what it draws.
 const BUDGET: Dictionary = {
@@ -21,6 +22,10 @@ const BUDGET: Dictionary = {
 	"night low": [420, 540000],
 }
 const MOBS: int = 14
+## The groves, seen from where world_views.gd takes their pictures. One
+## may draw as much as the camp at that time.
+const GROVES: Array[String] = ["pine-grove", "pond", "woodlot", "fairy-ring"]
+const WorldViews: GDScript = preload("res://tests/sim/world_views.gd")
 
 var _over: int = 0
 
@@ -39,6 +44,7 @@ func _ready() -> void:
 	# The day banner has gone by then.
 	await _frames(300)
 	await _measure("day")
+	await _measure_groves("day")
 	_check_ground()
 	TimeManager.skip_phase()
 	TimeManager.skip_phase()
@@ -55,6 +61,9 @@ func _ready() -> void:
 		printerr("frame_budget: FAIL %d mobs on the field, not %d" % [get_tree().get_nodes_in_group("mobs").size(), MOBS])
 		_over += 1
 	await _measure("night")
+	await _measure_groves("night")
+	await _check_firelight()
+	await _check_makes_way()
 	print("frame_budget: PASSED" if _over == 0 else "frame_budget: FAILED")
 	get_tree().quit(0 if _over == 0 else 1)
 
@@ -64,13 +73,25 @@ func _frames(count: int) -> void:
 		await get_tree().process_frame
 
 
-func _measure(time: String) -> void:
+## With the camera over each grove, and back to the camp.
+func _measure_groves(time: String) -> void:
+	var leo: Hero = Party.player_hero()
+	var camp: Vector3 = leo.global_position
+	for grove: String in GROVES:
+		leo.global_position = WorldViews.PLACES[grove]
+		await _frames(150)  # the camera eases after him
+		await _measure(time, grove)
+	leo.global_position = camp
+	await _frames(150)
+
+
+func _measure(time: String, where: String = "camp") -> void:
 	get_tree().paused = true
 	RenderingServer.render_loop_enabled = true
 	for level in [GraphicsQuality.Level.HIGH, GraphicsQuality.Level.MEDIUM, GraphicsQuality.Level.LOW]:
 		GraphicsQuality.show_level(level)
 		await _frames(3)
-		_count("%s %s" % [time, GraphicsQuality.NAMES[level].to_lower()])
+		_count("%s %s" % [time, GraphicsQuality.NAMES[level].to_lower()], where)
 	RenderingServer.render_loop_enabled = false
 	get_tree().paused = false
 
@@ -79,28 +100,68 @@ func _measure(time: String) -> void:
 func _check_ground() -> void:
 	var ground: MeshInstance3D = get_tree().get_first_node_in_group("ground").get_node("GroundMesh") as MeshInstance3D
 	var material: ShaderMaterial = ground.get_surface_override_material(0) as ShaderMaterial
-	var grass: Image = (material.get_shader_parameter("plan_grass") as Texture2D).get_image()
 	var dirt: Image = (material.get_shader_parameter("plan_dirt") as Texture2D).get_image()
 	var yard: Vector2 = Vector2(3.0, 0.0)
 	var meadow: Vector2 = Vector2(4.0, -9.0)
-	var painted: bool = _at(dirt, yard) > 0.6 and _at(grass, yard) < 0.05 and _at(grass, meadow) > 0.6 and _at(dirt, meadow) < 0.05
-	print("frame_budget: %s the ground is painted: dirt in the yard %.2f, grass in the meadow %.2f" % [
-		"ok  " if painted else "FAIL", _at(dirt, yard), _at(grass, meadow)])
+	var painted: bool = _at(dirt, yard) > 0.9 and _at(dirt, meadow) < 0.1
+	print("frame_budget: %s the ground is painted: dirt in the yard %.2f, in the meadow %.2f" % [
+		"ok  " if painted else "FAIL", _at(dirt, yard), _at(dirt, meadow)])
 	if not painted:
+		_over += 1
+
+
+## The campfire lights the ground round it however many lamps burn there
+## (GroundGlow): Godot's own lights would drop it past the eighth.
+func _check_firelight() -> void:
+	var ground: MeshInstance3D = get_tree().get_first_node_in_group("ground").get_node("GroundMesh") as MeshInstance3D
+	var glow: Texture2D = (ground.get_surface_override_material(0) as ShaderMaterial).get_shader_parameter("ground_glow")
+	for i in 20:
+		var lamp: OmniLight3D = OmniLight3D.new()
+		lamp.light_color = Color(0.0, 0.0, 1.0)  # red light is the fire's alone
+		lamp.position = Vector3(3.0, 1.0, 0.0).rotated(Vector3.UP, TAU * i / 20)
+		add_child(lamp)
+	RenderingServer.render_loop_enabled = true
+	await _frames(4)
+	RenderingServer.render_loop_enabled = false
+	var spot: Vector2 = (Vector2(1.2, 1.2) / GroundGlow.EXTENT + Vector2(0.5, 0.5)) * glow.get_width()
+	var lit: Color = glow.get_image().get_pixelv(Vector2i(spot))
+	var shines: bool = lit.r > 0.3 and lit.b > 0.3
+	print("frame_budget: %s the campfire lights the ground among 20 lamps: %.2f, the lamps %.2f" % [
+		"ok  " if shines else "FAIL", lit.r, lit.b])
+	if not shines:
+		_over += 1
+
+
+## A plant under a blueprint is really gone from what is drawn, and back
+## after (MakesWay): a headless run keeps no copy to look at.
+func _check_makes_way() -> void:
+	var grass: PlantField = get_tree().root.find_child("Grass", true, false) as PlantField
+	var sizes: Array[float] = []
+	var crate: Building = BuildManager.place_blueprint(BuildManager.get_definition(&"storage_crate"),
+		Transform3D(Basis.IDENTITY, grass.spots[0].origin))
+	await _frames(3)
+	sizes.append(grass.multimesh.get_instance_transform(0).basis.y.length())
+	crate.queue_free()
+	await _frames(3)
+	sizes.append(grass.multimesh.get_instance_transform(0).basis.y.length())
+	var works: bool = sizes[0] == 0.0 and sizes[1] > 0.1
+	print("frame_budget: %s grass makes way for a blueprint: size %.2f under it, %.2f after" % [
+		"ok  " if works else "FAIL", sizes[0], sizes[1]])
+	if not works:
 		_over += 1
 
 
 func _at(plan: Image, spot: Vector2) -> float:
 	var pixel: Vector2 = (spot / GroundPaint.EXTENT + Vector2(0.5, 0.5)) * plan.get_width()
-	return plan.get_pixelv(Vector2i(pixel)).r
+	return plan.get_pixelv(Vector2i(pixel)).a
 
 
-func _count(view: String) -> void:
+func _count(view: String, where: String) -> void:
 	var calls: int = int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
 	var triangles: int = int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME))
 	var most: Array = BUDGET[view]
 	var fits: bool = calls > 0 and calls <= most[0] and triangles <= most[1]
-	print("frame_budget: %s %s draw calls %d of %d, triangles %d of %d" % [
-		"ok  " if fits else "FAIL", view, calls, most[0], triangles, most[1]])
+	print("frame_budget: %s %s%s draw calls %d of %d, triangles %d of %d" % [
+		"ok  " if fits else "FAIL", view, "" if where == "camp" else " " + where, calls, most[0], triangles, most[1]])
 	if not fits:
 		_over += 1

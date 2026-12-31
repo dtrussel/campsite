@@ -332,6 +332,13 @@ func _slot_for_key(key: String) -> HudWidgets.AbilitySlot:
 	return null
 
 
+## Whether a bar of the HUD shows the campfire's health.
+func _strip_shows(fire: BaseCore) -> bool:
+	return _hud().find_children("*", "Control", true, false).any(func(node: Node) -> bool:
+		return node is HudWidgets.StatBar and node.is_visible_in_tree() \
+			and node.value == fire.current_hp and node.max_value == fire.max_hp)
+
+
 ## Presses and lets go of the Space key, as a player does.
 func _press_space() -> void:
 	for pressed in [true, false]:

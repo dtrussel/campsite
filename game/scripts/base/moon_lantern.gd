@@ -51,6 +51,9 @@ const MODEL: PackedScene = preload("res://assets/custom/moon_lantern.glb")
 const HOUSING_Y: float = 1.27
 const HOUSING_HALF: float = 0.19
 const CRESCENT_POS: Vector3 = Vector3(0.0, 0.53, 0.262)
+## The lit ring's line on the ground: it tells where the light ends, and
+## leaves the fighters to be seen.
+const RING_WIDTH: float = 0.09
 
 var _orb_material: StandardMaterial3D = null
 var _crescent_material: StandardMaterial3D = null
@@ -265,8 +268,8 @@ func _refresh(announce: bool) -> void:
 		_crystals[i].material_override = _crystal_lit if i < stage else _crystal_dull
 	_ring.visible = stage > 0
 	if stage > 0:
-		_ring_mesh.inner_radius = radius() - 0.1
-		_ring_mesh.outer_radius = radius() + 0.1
+		_ring_mesh.inner_radius = radius() - RING_WIDTH * 0.5
+		_ring_mesh.outer_radius = radius() + RING_WIDTH * 0.5
 	if stage != old:
 		stage_changed.emit(stage, top)
 		if announce:
@@ -358,7 +361,7 @@ func _build_model() -> void:
 	ring_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	ring_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	ring_material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	ring_material.albedo_color = Color(0.55, 0.7, 1.0, 0.45)
+	ring_material.albedo_color = Color(0.55, 0.7, 1.0, 0.26)
 	_ring = MeshInstance3D.new()
 	_ring.name = "LightRing"
 	_ring.mesh = _ring_mesh

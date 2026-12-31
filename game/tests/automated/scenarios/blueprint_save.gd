@@ -23,8 +23,8 @@ func _run_blueprint_save_scenario() -> void:
 	var hp_before: int = post.current_hp
 	var clip_before: float = float((post.get("_ghost_material") as ShaderMaterial).get_shader_parameter("clip_y"))
 	var data: Dictionary = RunSession.snapshot()
+	# Looked at before another frame runs: the hero goes on building at once.
 	await _continue_from(SaveManager.parse(SaveManager.serialize(data)))
-	await get_tree().process_frame
 	var loaded: Building = null
 	for node in get_tree().get_nodes_in_group(Building.BLUEPRINT_GROUP):
 		if node is Building and (node as Building).definition.id == &"watch_post":

@@ -11,6 +11,11 @@ extends RefCounted
 const FLASH_SECONDS: float = 0.12
 const FLOAT_SECONDS: float = 0.9
 const FLOAT_RISE: float = 1.2
+## A float text that comes with a banner starts at this height, so that it
+## ends its rise below the ribbon.
+const UNDER_BANNER: float = 1.6
+## An ordinary hit's number beside a big one's.
+const ORDINARY_NUMBER_SIZE: float = 0.6
 
 static var _flash_materials: Dictionary = {}  # Color -> StandardMaterial3D
 static var _fonts: Dictionary = {}  # key -> Font
@@ -66,8 +71,8 @@ static func flash(node: Node, color: Color = Color(1, 0.35, 0.3, 0.75)) -> void:
 
 
 ## Spawns a billboard label that pops, rises and fades, e.g. "-4" or
-## "+5 XP" (LoL-style combat text).
-static func float_text(anchor: Node3D, text: String, color: Color, height: float = 1.6) -> void:
+## "+5 XP" (LoL-style combat text), at `size` times the usual.
+static func float_text(anchor: Node3D, text: String, color: Color, height: float = 1.6, size: float = 1.0) -> void:
 	if anchor == null or not anchor.is_inside_tree():
 		return
 	var scene_root: Node = anchor.get_tree().current_scene
@@ -80,7 +85,7 @@ static func float_text(anchor: Node3D, text: String, color: Color, height: float
 	label.outline_modulate = Color(0.05, 0.03, 0.02, 1)
 	label.outline_size = 14
 	label.font_size = 56
-	label.pixel_size = 0.009
+	label.pixel_size = 0.009 * size
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.no_depth_test = true
 	label.render_priority = 20
@@ -97,6 +102,13 @@ static func float_text(anchor: Node3D, text: String, color: Color, height: float
 	tween.tween_property(label, "modulate:a", 0.0, FLOAT_SECONDS * 0.5).set_delay(FLOAT_SECONDS * 0.5)
 	tween.tween_property(label, "outline_modulate:a", 0.0, FLOAT_SECONDS * 0.5).set_delay(FLOAT_SECONDS * 0.5)
 	tween.chain().tween_callback(label.queue_free)
+
+
+## The "-4" of a hit: small for an ordinary one, so that a fight stays
+## readable, and at full size for a big one (a signature move, the hit
+## that finishes someone).
+static func damage_number(anchor: Node3D, amount: int, color: Color, is_big: bool, height: float = 1.6) -> void:
+	float_text(anchor, "-%d" % amount, color, height, 1.0 if is_big else ORDINARY_NUMBER_SIZE)
 
 
 ## Icon pop-up above a unit: a picture with "+2" (or a red X for "you
@@ -328,7 +340,9 @@ static func star_particles(color: Color, amount: int, lifetime: float, radius: f
 
 
 ## A glowing ring flat on the ground, drawn over grass and mobs' smoke;
-## the caller places it. Its material is its own, so it can be faded.
+## the caller places it. Its material is its own, so it can be faded. Keep
+## it thin and faint, so it does not hide the fighters: only the rings that
+## warn of a hit (Telegraph) are bold.
 static func ground_ring(radius: float, width: float, color: Color) -> MeshInstance3D:
 	var torus: TorusMesh = TorusMesh.new()
 	torus.inner_radius = radius - width

@@ -10,6 +10,11 @@ const _BANNER_Y: float = 104.0
 const _BANNER_SUB_GAP: float = 62.0
 ## The banner drops below the boss bar while it is up.
 const _BANNER_Y_BOSS: float = 170.0
+## With fighters behind that place, it goes low instead, this far above
+## the hero bar.
+const _BANNER_LOW_GAP: float = 8.0
+## Covering this many square pixels of fighters is not worth moving for.
+const _BANNER_COVER_ALLOWED: float = 1500.0
 const _BOSS_COLOR: Color = Color(0.5, 0.36, 0.86)
 ## Toasts start this far down the right edge, under the resource tray.
 const _TOAST_Y: float = 92.0
@@ -40,6 +45,9 @@ var _banner_icon: TextureRect = null
 ## The banner's faded-in alpha; it is drawn at zero while the perk
 ## picker is open, so "NIGHT N!" never sits on the picker's heading.
 var _banner_alpha: float = 0.0
+## Whether it shows low, above the hero bar, off the fighters.
+var _banner_low: bool = false
+var _hero_bar: PanelContainer = null
 var _pickers_open: int = 0
 var _build_label: Label = null
 
@@ -86,6 +94,8 @@ func _ready() -> void:
 	_rescue_plate = RescuePlate.new()
 	_anchor(_rescue_plate, Control.PRESET_CENTER_BOTTOM, Vector2(0, RescuePlate.PLACE_Y))
 	root.add_child(_rescue_plate)
+	for plate: Control in [_banner_plate, _banner_sub_plate, _boss_plate, _rescue_plate, _toast_stack, _build_plate()]:
+		ScreenRoom.keep_clear(plate)
 
 	ResourceManager.resource_changed.connect(_on_resource_changed)
 	ResourceManager.caps_changed.connect(_refresh_tray)
@@ -119,6 +129,7 @@ func _build_top(root: Control) -> void:
 	top.custom_minimum_size = Vector2(_TOP_WIDTH, 96)
 	_anchor(top, Control.PRESET_CENTER_TOP, Vector2(0, 6))
 	root.add_child(top)
+	ScreenRoom.keep_clear(top)
 
 	var plate: PanelContainer = _plate(6, 14)
 	plate.position = Vector2(0, 9)
@@ -214,6 +225,7 @@ func _build_sibling_frame(root: Control) -> void:
 	var plate: PanelContainer = _plate(8, 10)
 	_anchor(plate, Control.PRESET_TOP_LEFT, Vector2(10, 8))
 	root.add_child(plate)
+	ScreenRoom.keep_clear(plate)
 	var row: HBoxContainer = HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
 	plate.add_child(row)
@@ -276,6 +288,7 @@ func _build_tray(root: Control) -> void:
 	var plate: PanelContainer = _plate(8, 12)
 	_anchor(plate, Control.PRESET_TOP_RIGHT, Vector2(-10, 8))
 	root.add_child(plate)
+	ScreenRoom.keep_clear(plate)
 	var grid: GridContainer = GridContainer.new()
 	grid.columns = 4
 	grid.add_theme_constant_override("h_separation", 8)
@@ -329,6 +342,8 @@ func _build_hero_bar(root: Control) -> void:
 	var plate: PanelContainer = _plate(8, 12)
 	_anchor(plate, Control.PRESET_CENTER_BOTTOM, Vector2(0, -6))
 	root.add_child(plate)
+	ScreenRoom.keep_clear(plate)
+	_hero_bar = plate
 	var row: HBoxContainer = HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
 	plate.add_child(row)
@@ -391,11 +406,13 @@ func _build_hero_bar(root: Control) -> void:
 	corner.add_theme_constant_override("separation", 6)
 	_anchor(corner, Control.PRESET_BOTTOM_RIGHT, Vector2(-10, -10))
 	root.add_child(corner)
+	ScreenRoom.keep_clear(corner)
 	corner.add_child(HudWidgets.icon_button("help", "", _on_help_pressed, UiKit.COLOR_GOLD_LIGHT, null, false, 44))
 	corner.add_child(HudWidgets.icon_button("pause", "", _on_pause_pressed, UiKit.COLOR_GOLD_LIGHT, null, false, 44))
 
 
-## Event banner: a canvas ribbon under the top strip, clear of the fire.
+## Event banner: a canvas ribbon under the top strip, clear of the fire,
+## or low when fighters stand there (_choose_banner_place).
 func _build_banner(root: Control) -> void:
 	_banner_plate = PanelContainer.new()
 	var ribbon: StyleBox = UiKit.art_style("ribbon", 0)
@@ -414,6 +431,7 @@ func _build_banner(root: Control) -> void:
 	_banner_plate.custom_minimum_size = Vector2(260, 60)
 	_anchor(_banner_plate, Control.PRESET_CENTER_TOP, Vector2(0, _BANNER_Y))
 	_banner_plate.modulate.a = 0.0
+	_banner_plate.visible = false
 	root.add_child(_banner_plate)
 	_banner = UiKit.title("", 30, UiKit.COLOR_GOLD_LIGHT)
 	_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -478,7 +496,7 @@ func show_boss_bar(boss: BossController) -> void:
 	_boss = boss
 	_boss_plate.visible = true
 	_boss_bar.set_values(boss.current_hp, boss.max_hp())
-	_set_banner_y(_BANNER_Y_BOSS)
+	_place_banner()
 	boss.health_changed.connect(func(hp: int, max_hp: int) -> void: _boss_bar.set_values(hp, max_hp))
 	boss.phase_changed.connect(_on_boss_phase.bind(boss))
 
@@ -487,7 +505,7 @@ func show_boss_bar(boss: BossController) -> void:
 func hide_boss_bar() -> void:
 	_boss_plate.visible = false
 	_reach_bar.visible = false
-	_set_banner_y(_BANNER_Y)
+	_place_banner()
 
 
 ## Display (Announcements): marks the sides a push comes from in
@@ -495,7 +513,7 @@ func hide_boss_bar() -> void:
 ## rise clear of the plates that come and go above the hero bar.
 func show_push_warning(points: Array[Vector3], seconds: float) -> void:
 	hide_push_warning()
-	_push_warning = PushWarning.make(points, seconds, [_rescue_plate, _build_label.get_meta(&"plate")])
+	_push_warning = PushWarning.make(points, seconds, [_rescue_plate, _build_plate(), _banner_sub_plate, _banner_plate])
 	var root: Node = _perk_host.get_parent()
 	root.add_child(_push_warning)
 	root.move_child(_push_warning, 0)
@@ -517,11 +535,51 @@ func _on_boss_phase(phase: int, boss: BossController) -> void:
 		_pulse_vignette(Color(0.45, 0.2, 0.7, 0.6))
 
 
-func _set_banner_y(y: float) -> void:
+## Chooses the banner's place as it comes up: under the top strip, or low
+## when it would hide the fighters there and hides fewer of them below. In
+## a fight it leaves the heroes room to shout, too. It then stays, so it can be read, unless something opens over it.
+func _choose_banner_place() -> void:
+	var fighters: Array[Rect2] = ScreenRoom.fighters(get_viewport())
+	if not get_tree().get_nodes_in_group("mobs").is_empty():
+		fighters.append_array(ScreenRoom.talking_room(get_viewport()))
+	var high: float = ScreenRoom.covered(_banner_rect(false), fighters)
+	_banner_low = high > _BANNER_COVER_ALLOWED and ScreenRoom.covered(_banner_rect(true), fighters) < high * 0.5
+	_place_banner()
+
+
+func _place_banner() -> void:
+	_banner_low = _banner_low and _is_low_place_free()
+	var y: float = _banner_rect(_banner_low).position.y
 	_banner_plate.offset_top = y
 	_banner_plate.offset_bottom = y
 	_banner_sub_plate.offset_top = y + _BANNER_SUB_GAP
 	_banner_sub_plate.offset_bottom = y + _BANNER_SUB_GAP
+
+
+## The banner's place on the screen, subtitle included, in the low spot or
+## the high one.
+func _banner_rect(low: bool) -> Rect2:
+	var size: Vector2 = _banner_plate.get_combined_minimum_size()
+	if _banner_sub_plate.visible:
+		var sub: Vector2 = _banner_sub_plate.get_combined_minimum_size()
+		size = Vector2(maxf(size.x, sub.x), _BANNER_SUB_GAP + sub.y)
+	var y: float = _BANNER_Y_BOSS if _boss_plate.visible else _BANNER_Y
+	if low:
+		y = _hero_bar.get_global_rect().position.y - _BANNER_LOW_GAP - size.y
+	return Rect2((get_viewport().get_visible_rect().size.x - size.x) * 0.5, y, size.x, size.y)
+
+
+## The rescue plate and build mode's hints need the low place themselves,
+## and a long story card reaches it.
+func _is_low_place_free() -> bool:
+	if _rescue_plate.visible or _build_plate().visible:
+		return false
+	var card: StoryCard = _open_story_card()
+	return card == null or not card.get_global_rect().intersects(_banner_rect(true))
+
+
+func _build_plate() -> Control:
+	return _build_label.get_meta(&"plate") as Control
 
 
 ## The story card's place: down the left edge, under the companion and
@@ -547,6 +605,7 @@ func show_story(beat: StoryBeat, hint: String, on_dismissed: Callable) -> void:
 	if on_dismissed.is_valid():
 		_story_card.dismissed.connect(on_dismissed, CONNECT_DEFERRED)
 	_story_host.add_child(_story_card)
+	ScreenRoom.keep_clear(_story_card)
 	PlaytestLog.write("story_card id=%s" % beat.id)
 
 
@@ -669,8 +728,7 @@ func _hook_world() -> void:
 	if lantern != null:
 		lantern.stage_changed.connect(_on_lantern_stage)
 	if _base_core != null:
-		_base_core.damaged.connect(func(_hp: int) -> void: _refresh_campfire())
-		_base_core.repaired.connect(func(_hp: int) -> void: _refresh_campfire())
+		_base_core.health_changed.connect(func(_hp: int, _max_hp: int) -> void: _refresh_campfire())
 		_refresh_campfire()
 
 
@@ -687,6 +745,8 @@ func _process(_delta: float) -> void:
 	_imps_row.visible = imps > 0
 	_imps_label.text = "x %d" % imps
 	_refresh_slots()
+	if _banner_plate.visible:
+		_place_banner()
 	var lantern: MoonLantern = MoonLantern.find(get_tree())
 	_lantern_dial.visible = lantern != null
 	if lantern != null:
@@ -807,10 +867,12 @@ func show_banner(text: String, color: Color = UiKit.COLOR_GOLD_LIGHT, subtitle: 
 	_banner_sub.text = subtitle
 	_banner_icon.texture = icon
 	_banner_icon.visible = icon != null
+	_banner_plate.visible = true
 	_banner_sub_plate.visible = subtitle != ""
 	# From nothing at the middle, it grows to fit both ways.
 	_banner_sub_plate.offset_left = 0.0
 	_banner_sub_plate.offset_right = 0.0
+	_choose_banner_place()
 	if _banner_tween != null:
 		_banner_tween.kill()
 	_set_banner_alpha(0.0)
@@ -818,6 +880,10 @@ func show_banner(text: String, color: Color = UiKit.COLOR_GOLD_LIGHT, subtitle: 
 	_banner_tween.tween_method(_set_banner_alpha, 0.0, 1.0, Announcements.BANNER_FADE_IN)
 	_banner_tween.tween_interval(Announcements.banner_seconds(subtitle))
 	_banner_tween.tween_method(_set_banner_alpha, 1.0, 0.0, Announcements.BANNER_FADE_OUT)
+	# Gone, it takes no room from the bubbles.
+	_banner_tween.tween_callback(func() -> void:
+		_banner_plate.visible = false
+		_banner_sub_plate.visible = false)
 
 
 func _set_banner_alpha(alpha: float) -> void:

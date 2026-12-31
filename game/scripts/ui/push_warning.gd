@@ -81,6 +81,9 @@ func _badge_area() -> Rect2:
 func _spot(point: Vector3) -> Vector2:
 	var spot: Vector2 = _spot_on_edge_or_place(point)
 	for plate in _plates:
+		# The banner is one of them only while it shows low.
+		if plate.get_global_rect().get_center().y < size.y * 0.5:
+			continue
 		if plate.is_visible_in_tree() and plate.get_global_rect().grow(BADGE_REACH).has_point(spot):
 			spot.y = plate.get_global_rect().position.y - BADGE_REACH - 4.0
 	return spot

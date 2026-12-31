@@ -11,6 +11,7 @@ extends Node3D
 ## and camera.
 
 const GROUND_MATERIAL: Material = preload("res://assets/materials/painted_ground.tres")
+const WorldLighting: GDScript = preload("res://scripts/world/world_lighting.gd")
 const CAMPFIRE_SCENE: PackedScene = preload("res://scenes/base/CampfireCore.tscn")
 const ASSETS: String = "res://assets/"
 
@@ -28,25 +29,24 @@ func _ready() -> void:
 	_build_environment()
 	var ground: MeshInstance3D = MeshInstance3D.new()
 	var plane: PlaneMesh = PlaneMesh.new()
-	plane.size = Vector2(120, 120)
+	plane.size = Vector2(400, 400)  # its edge lost in the fog
 	ground.mesh = plane
 	GroundPaint.apply_to(GROUND_MATERIAL as ShaderMaterial)
 	ground.material_override = GROUND_MATERIAL
+	ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	GroundGlow.light(ground, GROUND_MATERIAL as ShaderMaterial)
 	ground.set_meta(&"stylized", "skip")
 	add_child(ground)
 
 	var style: Node = load("res://scripts/world/style_director.gd").new()
 	add_child(style)
 	var dressing: Node3D = load("res://scripts/world/world_dressing.gd").new()
-	dressing.grass_count = 2600
 	add_child(dressing)
+	dressing.close_horizon()
 
 	var fire: Node3D = CAMPFIRE_SCENE.instantiate()
 	fire.remove_from_group("base_core")
 	add_child(fire)
-	for child in fire.get_children():
-		if child is HealthBar3D:
-			child.queue_free()
 
 	if seat_heroes:
 		_character("custom/leo.glb", 0.75, "hero", Vector3(1.5, 0, 1.0), [], "Sit_Floor_Idle")
@@ -106,6 +106,7 @@ func _build_environment() -> void:
 	var dusk: Dictionary = {
 		"sun_color": Color(1.0, 0.5, 0.35), "sun_energy": 0.55,
 		"ambient": Color(0.38, 0.3, 0.5), "ambient_energy": 0.55,
+		"shadow": Color(0.48, 0.42, 0.52), "shadow_energy": 0.08,
 		"sky_top": Color(0.08, 0.08, 0.25), "sky_horizon": Color(0.85, 0.42, 0.35),
 		"fog": Color(0.35, 0.22, 0.35),
 	}
@@ -142,6 +143,7 @@ func _build_environment() -> void:
 	sun.light_energy = dusk["sun_energy"]
 	sun.shadow_enabled = true
 	add_child(sun)
+	WorldLighting.fill_shadows(dusk["shadow"], dusk["shadow_energy"])
 	# The same tilt-shift and warm grade as in a run, at dusk.
 	var post: PostFx = PostFx.new()
 	post.follow_time = false

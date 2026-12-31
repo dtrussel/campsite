@@ -13,6 +13,7 @@ collision_mask = 1
 script = ExtResource("1_build")
 definition = ExtResource("2_def")
 hp_label_height = 3.2
+ground_beyond_footprint = Rect2(-1.25, -0.4, 0.45, 0.8)
 auto_attack_damage = 2
 auto_attack_range = 5.0
 auto_attack_interval = 1.2
