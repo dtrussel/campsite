@@ -1,7 +1,14 @@
-[gd_resource type="Resource" script_class="BuildingDefinition" load_steps=3 format=3 uid="uid://b0campsitebuilddefwall"]
+[gd_resource type="Resource" script_class="BuildingDefinition" load_steps=5 format=3 uid="uid://b0campsitebuilddefwall"]
 
 [ext_resource type="Script" path="res://scripts/buildings/building_definition.gd" id="1_def"]
 [ext_resource type="Texture2D" path="res://assets/icons/wall.png" id="9_icon"]
+[ext_resource type="Script" path="res://scripts/buildings/upgrade_option.gd" id="2_upgrade"]
+
+[sub_resource type="Resource" id="to_bramble_wall"]
+script = ExtResource("2_upgrade")
+becomes = &"bramble_wall"
+needs_camp_rank = 3
+effect = "Mobs that bite it take 2 damage a bite"
 
 [resource]
 script = ExtResource("1_def")
@@ -24,3 +31,4 @@ place_sound = &"stone_place"
 icon = ExtResource("9_icon")
 snap_family = &"fence"
 draws_lines = true
+upgrades = Array[ExtResource("2_upgrade")]([SubResource("to_bramble_wall")])

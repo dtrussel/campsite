@@ -39,6 +39,15 @@ func test_what_a_rank_opened() -> void:
 	check_eq(_ids(BuildOffer.opened_by(3)), [&"glow_lantern"], "rank 3")
 
 
+func test_which_upgrades_a_rank_opened() -> void:
+	check_eq(BuildOffer.upgrades_opened_by(1).size(), 0, "none at rank 1")
+	var second: Array = _ids(BuildOffer.upgrades_opened_by(2))
+	var third: Array = _ids(BuildOffer.upgrades_opened_by(3))
+	check(second.has(&"reinforced_wall") and not second.has(&"bramble_wall"), "a fence's at rank 2")
+	check(third.has(&"bramble_wall") and third.has(&"big_lantern") and not third.has(&"reinforced_wall"),
+		"the wall's and the lantern's at rank 3")
+
+
 func _camp() -> void:
 	_fire = CAMPFIRE.instantiate() as BaseCore
 	(Engine.get_main_loop() as SceneTree).current_scene.add_child(_fire)

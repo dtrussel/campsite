@@ -163,6 +163,8 @@ func _has_display() -> bool:
 const COLOR_LEVEL_UP: Color = Color(1.0, 0.86, 0.45)
 const COLOR_TORCH: Color = Color(1, 0.75, 0.35)
 const COLOR_OUCH: Color = Color(1, 0.6, 0.45)
+## More would run under the toasts beside the banner.
+const NAMES_A_LINE: int = 4
 
 
 func _hook_progress() -> void:
@@ -197,10 +199,23 @@ func _on_crafted(recipe: CraftingRecipe, _crafter: Node) -> void:
 
 ## Says what the camp's new rank opened.
 func _on_rank_raised(rank: int) -> void:
-	var names: Array = BuildOffer.opened_by(rank).map(func(building: BuildingDefinition) -> String: return building.display_name)
-	var banner: Banner = Banner.new("Camp rank %d!" % rank, COLOR_LEVEL_UP, "You can build: %s" % ", ".join(names))
+	var told: PackedStringArray = []
+	for part in [["You can build: ", BuildOffer.opened_by(rank)], ["Upgrades: ", BuildOffer.upgrades_opened_by(rank)]]:
+		if not (part[1] as Array).is_empty():
+			told.append(part[0] + _names_of(part[1]))
+	var banner: Banner = Banner.new("Camp rank %d!" % rank, COLOR_LEVEL_UP, "\n".join(told))
 	banner.lasts = true
 	_news.append(banner)
+
+
+## The buildings' names, on as many lines as a banner has room for.
+func _names_of(buildings: Array[BuildingDefinition]) -> String:
+	var text: String = ""
+	for i in buildings.size():
+		if i > 0:
+			text += ",\n" if i % NAMES_A_LINE == 0 else ", "
+		text += buildings[i].display_name
+	return text
 
 
 func _on_day_chest_placed(chest: Node3D) -> void:

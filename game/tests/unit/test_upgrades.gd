@@ -69,6 +69,20 @@ func test_why_it_is_off() -> void:
 	check_eq(Upgrade.reason_off(_fence, _to_wall()), "Not finished yet", "not for a blueprint")
 
 
+func test_what_rank_3_upgrades_cost() -> void:
+	var wall: BuildingDefinition = BuildManager.get_definition(&"reinforced_wall")
+	check_eq(wall.upgrades[0].becomes, &"bramble_wall", "a wall becomes a Bramble Wall")
+	check_eq(wall.upgrades[0].cost_from(wall), {&"wood": 4, &"scrap": 2}, "for 4 Wood and 2 Scrap")
+	check_eq(wall.upgrades[0].result().max_hp, wall.max_hp, "which is as tough as the wall")
+	var lantern: BuildingDefinition = BuildManager.get_definition(&"glow_lantern")
+	check_eq(lantern.upgrades[0].becomes, &"big_lantern", "a Glow Lantern becomes a Big Lantern")
+	check_eq(lantern.upgrades[0].cost_from(lantern), {&"glow_shards": 2, &"scrap": 2, &"clay": 1},
+		"for 2 Glow Shards, 2 Scrap and 1 Clay")
+	for option: UpgradeOption in [wall.upgrades[0], lantern.upgrades[0]]:
+		check_eq(option.needs_camp_rank, 3, "%s needs rank 3" % option.becomes)
+		check_eq(option.result().in_build_bar, false, "%s is not in the build bar" % option.becomes)
+
+
 func _to_wall() -> UpgradeOption:
 	return _fence.definition.upgrades[0]
 

@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="BuildingDefinition" load_steps=3 format=3 uid="uid://b0campsitebuilddefbiglantern"]
+
+[ext_resource type="Script" path="res://scripts/buildings/building_definition.gd" id="1_def"]
+[ext_resource type="Texture2D" path="res://assets/icons/big_lantern.png" id="9_icon"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"big_lantern"
+display_name = "Big Lantern"
+description = "A Glow Lantern with a beacon on top. It never burns out: imps within 7 m slow down and get zapped."
+scene_path = "res://scenes/buildings/BigLantern.tscn"
+cost = {
+&"glow_shards": 4,
+&"scrap": 3,
+&"wood": 2,
+&"clay": 1
+}
+max_hp = 60
+build_seconds = 3.0
+footprint_size = Vector3(0.9, 2.5, 0.9)
+ui_color = Color(0.45, 0.85, 1, 1)
+sort_order = 41
+needs_camp_rank = 3
+in_build_bar = false
+icon = ExtResource("9_icon")

@@ -5,6 +5,7 @@ extends "res://tests/automated/smoke_scenario.gd"
 ## build bar are in build_bar.gd, an old save in run_lifecycle.gd.
 
 const OPENED_BY_2: String = "You can build: Reinforced Wall, Watch Post, Snap Trap"
+const TO_UPGRADE_TO: String = "Upgrades: "
 
 
 func run() -> void:
@@ -49,8 +50,12 @@ func _check_by_day() -> void:
 	_check(ResourceManager.get_count(&"wood") == 10 and ResourceManager.get_count(&"stone") == 15, "for 10 Wood and 5 Stone")
 	_check(_rank_recipes() == ["Stone Hearth"], "now only the Stone Hearth is listed (%s)" % [_rank_recipes()])
 	_panel().close()
-	_check(await _wait_until(func() -> bool: return _label_on_screen(_hud(), "CAMP RANK 2!") and _label_on_screen(_hud(), OPENED_BY_2), 8.0),
-		"a banner names what rank 2 opened")
+	_check(await _wait_until(func() -> bool: return _label_on_screen(_hud(), "CAMP RANK 2!") and _opened_label() != null, 8.0),
+		"a banner comes up for rank 2")
+	var told: PackedStringArray = _opened_label().text.split("\n")
+	_check(told[0] == OPENED_BY_2 and told[1].begins_with(TO_UPGRADE_TO) and told[1].contains("Reinforced Wall"),
+		"which names the buildings it opened and the upgrades (%s)" % [told])
+	await _check_banner_has_room()
 
 
 ## Raised at sunset with a level-up for it: the level-up's banner comes
@@ -67,9 +72,13 @@ func _check_told_after_a_level_up() -> void:
 	# Rank 2's banner, cut off by it, comes again before rank 3's.
 	_check(recorder.banner_texts() == ["Level up!"], "the level-up is told first (%s)" % [recorder.banner_texts()])
 	TimeManager.night_started.emit(TimeManager.day_number)
-	_check(await _wait_until(func() -> bool: return recorder.banner_texts().has("Camp rank 3!"), 20.0)
-		and recorder.handed.back()["subtitle"] == "You can build: Glow Lantern", "then, after nightfall, what rank 3 opened")
+	_check(await _wait_until(func() -> bool: return recorder.banner_texts().has("Camp rank 3!"), 20.0), "then, after nightfall, rank 3")
+	var told: String = recorder.handed.back()["subtitle"]
+	_check(told.begins_with("You can build: Glow Lantern\nUpgrades: ") and told.contains("Bramble Wall") and told.contains("Big Lantern"),
+		"with the building and the upgrades it opened (%s)" % told)
 	Announcements.unregister_display(recorder)
+	_hud().call(&"show_banner", "Camp rank 3!", Color.WHITE, told)
+	await _check_banner_has_room()
 	TimeManager.current_phase = TimeManager.Phase.DAY
 	_panel().open()
 	_check(_rank_recipes().is_empty(), "at rank 3 no rank recipe is listed")
@@ -89,6 +98,30 @@ func _check_continue() -> void:
 
 
 # --- Helpers -----------------------------------------------------------------
+
+## The line under the banner that says what a rank opened, or null.
+func _opened_label() -> Label:
+	for node in _hud().find_children("*", "Label", true, false):
+		var label: Label = node as Label
+		if label.text.begins_with("You can build: ") and label.is_visible_in_tree():
+			return label
+	return null
+
+
+## The banner's second plate stays between what stands left and right of
+## it: the story card's place and the toasts'. The headless window is so
+## small that its lines come out twice as high as on a real screen.
+func _check_banner_has_room() -> void:
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var words: Rect2 = _opened_label().get_global_rect()
+	var toast: HudToast = _hud().call(&"show_toast", "Badge earned: Torch Bearer!", "torch")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var right: float = toast.get_global_rect().position.x
+	_check(words.position.x > 20.0 and words.end.x < right and words.end.y < get_viewport().get_visible_rect().size.y * 0.5,
+		"it has room on the screen, a toast beside it (%s, toast from %d)" % [words, right])
+
 
 func _panel() -> Node:
 	return get_tree().get_first_node_in_group("crafting_panel")

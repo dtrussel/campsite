@@ -34,3 +34,15 @@ static func camp_rank() -> int:
 static func opened_by(rank: int) -> Array[BuildingDefinition]:
 	return BuildManager.get_known_definitions().filter(func(definition: BuildingDefinition) -> bool:
 		return definition.needs_camp_rank == rank)
+
+
+## What buildings can be upgraded to from `rank` on, by sort_order as
+## on the build bar.
+static func upgrades_opened_by(rank: int) -> Array[BuildingDefinition]:
+	var out: Array[BuildingDefinition] = []
+	for definition in BuildManager.get_all_definitions():
+		for option in definition.upgrades:
+			if option.needs_camp_rank == rank and not out.has(option.result()):
+				out.append(option.result())
+	out.sort_custom(func(a: BuildingDefinition, b: BuildingDefinition) -> bool: return a.sort_order < b.sort_order)
+	return out

@@ -483,6 +483,8 @@ the next rank.
   | Building | Becomes | Cost | Effect | Camp rank |
   |---|---|---|---|---|
   | Wooden Fence | Reinforced Wall | the difference: 3 stone, 2 clay | 150 HP instead of 50 | 2 |
+  | Reinforced Wall | Bramble Wall | the difference: 4 wood, 2 scrap | a mob that bites it takes 2 damage a bite; still 150 HP | 3 |
+  | Glow Lantern | Big Lantern | the difference: 2 glow shards, 2 scrap, 1 clay | reaches 7 m instead of 5 m: its light, its slow and its zaps | 3 |
 
 - Ordering one pays for it, by day or at night, and makes the building a
   **work site**: the new shape rises as a ghost over the old one, with a

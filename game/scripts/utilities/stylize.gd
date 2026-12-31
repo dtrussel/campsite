@@ -64,11 +64,13 @@ static func apply_mesh(mesh: MeshInstance3D, profile: String) -> void:
 	var is_eye: bool = profile == "shadow" and mesh.name.contains(EYE_MESH_HINT)
 	var foliage: bool = profile == "prop" and _has_meta_up(mesh, FOLIAGE_META)
 	var tint: Color = _find_tint(mesh)
+	var glows: bool = profile == "prop"
 	for surface in range(mesh.mesh.get_surface_count()):
 		var source: Material = mesh.mesh.surface_get_material(surface)
 		if mesh.get_surface_override_material(surface) != null and not mesh.has_meta(&"stylized"):
 			source = mesh.get_surface_override_material(surface)
 		var base: StandardMaterial3D = source as StandardMaterial3D
+		glows = glows and base != null and base.emission_enabled
 		if base == null:
 			continue
 		if foliage and base.resource_name.ends_with(PAINTED_SUFFIX) and not base.emission_enabled:
@@ -89,6 +91,9 @@ static func apply_mesh(mesh: MeshInstance3D, profile: String) -> void:
 				made = kaykit
 			_cache[key] = made
 		mesh.set_surface_override_material(surface, _cache[key])
+	if glows:
+		# A lantern's crystals: a light's own shadow is only draw calls.
+		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mesh.set_meta(&"stylized", profile)
 
 
