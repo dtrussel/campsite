@@ -1,7 +1,14 @@
-[gd_resource type="Resource" script_class="BuildingDefinition" load_steps=3 format=3 uid="uid://b0campsitebuilddefsnaptrap"]
+[gd_resource type="Resource" script_class="BuildingDefinition" load_steps=5 format=3 uid="uid://b0campsitebuilddefsnaptrap"]
 
 [ext_resource type="Script" path="res://scripts/buildings/building_definition.gd" id="1_def"]
 [ext_resource type="Texture2D" path="res://assets/icons/trap.png" id="9_icon"]
+[ext_resource type="Script" path="res://scripts/buildings/upgrade_option.gd" id="2_upgrade"]
+
+[sub_resource type="Resource" id="to_wide_trap"]
+script = ExtResource("2_upgrade")
+becomes = &"wide_trap"
+needs_camp_rank = 2
+effect = "Up to 3 imps a snap"
 
 [resource]
 script = ExtResource("1_def")
@@ -20,3 +27,4 @@ ui_color = Color(0.6, 0.5, 0.35, 1)
 sort_order = 30
 needs_camp_rank = 2
 icon = ExtResource("9_icon")
+upgrades = Array[ExtResource("2_upgrade")]([SubResource("to_wide_trap")])

@@ -954,23 +954,25 @@ def fence():
     detail.bake_prop(parts, "fence", budget=1500, size=512, preview_elevation=25, ray=0.03)
 
 
+def gate_stake(sx):
+    """The Gate's left (-1) or right (1) post."""
+    return bark_stake(1.22, 0.1, location=(sx * 0.71, 0, 0), tilt=(0.02 * sx, 0.025 * sx), seed=sx + 51)
+
+
 def gate_posts():
     """The Gate's frame: two stout posts, roped like the fence. The leaf
     hangs between them, hinged at x -0.62."""
     common.reset(48)
     parts = []
     for sx in (-1, 1):
-        parts.append(bark_stake(1.22, 0.1, location=(sx * 0.71, 0, 0), tilt=(0.02 * sx, 0.025 * sx), seed=sx + 51))
+        parts.append(gate_stake(sx))
         for z in (0.3, 0.86):
             for dz in (-0.028, 0.0, 0.028):
                 parts.append(rope_loop(0.118, 0.018, (sx * 0.71 + z * 0.02 * sx, 0, z + dz), squash=1.0))
     detail.bake_prop(parts, "gate_posts", budget=600, size=512, preview_elevation=25, ray=0.03)
 
 
-def gate_leaf():
-    """The Gate's door: planks on a Z of boards, both sides alike, with iron
-    straps. Hinged on its local origin, closed along +X."""
-    common.reset(49)
+def gate_leaf_parts():
     rng = random.Random(49)
     parts = []
     count, width = 5, 1.2
@@ -996,7 +998,14 @@ def gate_leaf():
         parts.append(board((math.hypot(width - 0.2, high - low) - 0.1, 0.03, 0.1),
                            location=(0.03 + width / 2, y, (low + high) / 2), rotation=(0, -slope, 0), seed=side + 80,
                            base=WOOD_LIGHT, light=END_GRAIN, dark=WOOD, warp=0.005))
-    detail.bake_prop(parts, "gate_leaf", budget=850, size=512, preview_elevation=25, ray=0.03)
+    return parts
+
+
+def gate_leaf():
+    """The Gate's door: planks on a Z of boards, both sides alike, with iron
+    straps. Hinged on its local origin, closed along +X."""
+    common.reset(49)
+    detail.bake_prop(gate_leaf_parts(), "gate_leaf", budget=850, size=512, preview_elevation=25, ray=0.03)
 
 
 def watch_post():
