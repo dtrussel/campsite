@@ -32,6 +32,8 @@ The words this project uses for its own concepts. Use them in code, tickets and 
 - **Warm-up:** getting everything a run can show ready while the loading screen is up, so nothing has to load in the middle of a night.
 - **Run outcome:** how a run ended, as the profile hears it: the run config, whether it was won, the night it ended on and the run's stats.
 
+- **Campsite:** the map a run is played on: its camp, lanes, groves and resources. Every run is on one campsite from start to end. *Not* a named place on it, like Pine Grove, nor the camp, which is what the heroes build there. *Avoid:* "map" or "place" for it.
+
 ## On screen
 
 - **Announcement:** a message shown to the player about the run: a banner, a story card, a toast, the boss bar or a push's warning. The Announcements module decides when and whether one shows (first sightings, queueing story cards, holding back during a restore or under a perk pick) and hands it to the display; the HUD is that display and only draws it. *Not* the perk pick, which is a request that answers with a perk, nor feedback such as the sunset vignette.
@@ -45,7 +47,7 @@ The words this project uses for its own concepts. Use them in code, tickets and 
 - **Badge (Camp Badge):** a Scout-style milestone kept in the profile, such as First Night or Builder. Earned once, for good.
 - **Journal page:** a page of Mum's journal, kept in the profile once found. Mum's dawn notes are pages; the rest come from a **day chest** (at most one a run, at the map edge) or a badge. Read in the scrapbook's Journal tab.
 - **Scrapbook:** the screen the title's Journal button opens, with a Badges tab and a Journal tab.
-- **Unlock:** something the profile opens for good, such as Chapter 2 (by winning Chapter 1), Endless (by winning Chapter 2), a cosmetic tint or a starting perk (by a badge). Unlocks are sideways or small, never a big head start.
+- **Unlock:** something the profile opens for good, such as Chapter 2 (by winning Chapter 1), Endless (by winning Chapter 2), a cosmetic tint or a starting perk (by a badge), a building or a campsite. Unlocks are sideways or small, never a big head start.
 - **Record:** a best value kept in the profile, like the furthest night an endless run reached.
 
 ## Building
@@ -53,3 +55,5 @@ The words this project uses for its own concepts. Use them in code, tickets and 
 - **Blueprint:** a placed building that isn't finished yet. Heroes build it up, and refunds give back what was paid for it.
 - **Work site:** a blueprint being built, or a damaged building being repaired. A hero *works* a site the same way in either role; the role only chooses which site and walks the hero into reach.
 - **Shard:** the rare drop that feeds the Moon Lantern, Glow Lanterns and (later) tool tiers.
+- **Camp rank:** how far the camp has grown in this run. Improving the campfire raises it, each rank opens buildings and upgrades, and every run starts again at rank 1. *Avoid:* "camp level" (heroes have levels) and "stage" (the Moon Lantern's).
+- **Upgrade:** a better version of a standing building, worked up in place by a hero. It belongs to the run. *Not* an **unlock**, which the profile keeps for good.
