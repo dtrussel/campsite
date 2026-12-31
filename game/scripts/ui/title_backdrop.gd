@@ -33,13 +33,14 @@ func _ready() -> void:
 	ground.mesh = plane
 	GroundPaint.apply_to(GROUND_MATERIAL as ShaderMaterial)
 	ground.material_override = GROUND_MATERIAL
+	ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	GroundGlow.light(ground, GROUND_MATERIAL as ShaderMaterial)
 	ground.set_meta(&"stylized", "skip")
 	add_child(ground)
 
 	var style: Node = load("res://scripts/world/style_director.gd").new()
 	add_child(style)
 	var dressing: Node3D = load("res://scripts/world/world_dressing.gd").new()
-	dressing.grass_count = 2600
 	add_child(dressing)
 
 	var fire: Node3D = CAMPFIRE_SCENE.instantiate()

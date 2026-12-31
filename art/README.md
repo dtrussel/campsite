@@ -55,7 +55,7 @@ Previews (Cycles renders) go to `build/art_previews/`, or to
 | `characters/head_loft.py` | **Drawn game heads** (feature 014): a loft through superellipse sections (front outline and side profile per character) with a few planar forms: a wedge nose, inset eye plates, a brow shelf, cheek, lip and chin planes. The face itself is painted. Also the sculpted ears (`ear()`). Tune with a `HeadLoft` per character |
 | `characters/face_paint.py` | LoL-style **painted faces**: numpy paints eyes (lids, liner, iris, catchlight), brushed brows, nose/lip shading, contours and face paint into a front-projected image; `head_loft` places its forms from the same `FaceLayout`, and `paint_bake`'s `overlay` bakes it under the lighting. `expression(FACE, state)` gives the blink and the expressions |
 | `characters/face_atlas.py` | The kids' and Mum's **face atlas** (see "Face atlas" below): every face state baked under the head's lighting into one small texture, the head's face surface and its face-plane UVs, and the `FaceAtlas` resource the game reads |
-| `ground/textures.py` | Seamless hand-painted grass, dirt and leaf-litter textures (numpy brush stamps) for `painted_ground.gdshader` |
+| `ground/textures.py` | Seamless hand-painted grass, dirt and leaf-litter textures (numpy brush stamps, broad strokes and no grain) for `painted_ground.gdshader`. The grass's alpha is the height of its blades: the shader cuts the dirt's edge along it |
 
 ## Conventions
 

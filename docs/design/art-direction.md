@@ -244,7 +244,14 @@ The camp sits in a forest clearing. Four mob lanes come in along the axes as ope
 
 Footpaths lead to each grove, and the old road runs south.
 
-The plan lives in `WorldLayout`. `GroundPaint` paints it on the ground once, when the game starts (`ground_plan.gdshader`); change paths, groves and tints there, not in `painted_ground.gdshader`. The rules and the map are in [`docs/history/features/032-world-layout/plan.md`](../history/features/032-world-layout/plan.md).
+The plan lives in `WorldLayout`. `GroundPaint` paints it on the ground once, when the game starts (`ground_plan.gdshader`); change paths, groves and their tints there, not in `painted_ground.gdshader`, which holds only the overall tint of each texture (the knobs for the day's brightness). The rules and the map are in [`docs/history/features/032-world-layout/plan.md`](../history/features/032-world-layout/plan.md).
+
+### Ground, grass and lamplight
+
+- **Calm, and visibly painted.** Broad brush strokes and little fans of blades, no grain, no thin single blades. Dark tufts are few and soft, so that heroes, mobs and pickups stand out.
+- **A crisp edge.** Grass meets dirt in whole painted blades with a plum shade under them; small clumps lean over the edge. `WorldLayout.dirt_edge()` is that line for anything placed along it (the same wobble is in `ground_plan.gdshader`: change both).
+- **Plants** are `PlantField`s, one per kind, of meshes built with `PlantMesh` (broad folded leaves in vertex colours). `GrassField` places the grass.
+- **Lamps light the ground through `GroundGlow`.** Godot lights one object with at most eight lamps and drops the rest in no set order, which could put the campfire out on the ground. `GroundGlow` paints every lamp's light into one small texture that the ground and the plants look up, the campfire first, up to 32 lamps. New lamps take part by themselves; a new ground or plant shader has to include `ground_glow.gdshaderinc`. Models are still lit by Godot, eight lamps at most each.
 
 ## UI: "campcraft" (feature 033)
 

@@ -55,6 +55,7 @@ func _ready() -> void:
 		printerr("frame_budget: FAIL %d mobs on the field, not %d" % [get_tree().get_nodes_in_group("mobs").size(), MOBS])
 		_over += 1
 	await _measure("night")
+	await _check_firelight()
 	print("frame_budget: PASSED" if _over == 0 else "frame_budget: FAILED")
 	get_tree().quit(0 if _over == 0 else 1)
 
@@ -79,20 +80,41 @@ func _measure(time: String) -> void:
 func _check_ground() -> void:
 	var ground: MeshInstance3D = get_tree().get_first_node_in_group("ground").get_node("GroundMesh") as MeshInstance3D
 	var material: ShaderMaterial = ground.get_surface_override_material(0) as ShaderMaterial
-	var grass: Image = (material.get_shader_parameter("plan_grass") as Texture2D).get_image()
 	var dirt: Image = (material.get_shader_parameter("plan_dirt") as Texture2D).get_image()
 	var yard: Vector2 = Vector2(3.0, 0.0)
 	var meadow: Vector2 = Vector2(4.0, -9.0)
-	var painted: bool = _at(dirt, yard) > 0.6 and _at(grass, yard) < 0.05 and _at(grass, meadow) > 0.6 and _at(dirt, meadow) < 0.05
-	print("frame_budget: %s the ground is painted: dirt in the yard %.2f, grass in the meadow %.2f" % [
-		"ok  " if painted else "FAIL", _at(dirt, yard), _at(grass, meadow)])
+	var painted: bool = _at(dirt, yard) > 0.9 and _at(dirt, meadow) < 0.1
+	print("frame_budget: %s the ground is painted: dirt in the yard %.2f, in the meadow %.2f" % [
+		"ok  " if painted else "FAIL", _at(dirt, yard), _at(dirt, meadow)])
 	if not painted:
+		_over += 1
+
+
+## The campfire lights the ground round it however many lamps burn there
+## (GroundGlow): Godot's own lights would drop it past the eighth.
+func _check_firelight() -> void:
+	var ground: MeshInstance3D = get_tree().get_first_node_in_group("ground").get_node("GroundMesh") as MeshInstance3D
+	var glow: Texture2D = (ground.get_surface_override_material(0) as ShaderMaterial).get_shader_parameter("ground_glow")
+	for i in 20:
+		var lamp: OmniLight3D = OmniLight3D.new()
+		lamp.light_color = Color(0.0, 0.0, 1.0)  # red light is the fire's alone
+		lamp.position = Vector3(3.0, 1.0, 0.0).rotated(Vector3.UP, TAU * i / 20)
+		add_child(lamp)
+	RenderingServer.render_loop_enabled = true
+	await _frames(4)
+	RenderingServer.render_loop_enabled = false
+	var spot: Vector2 = (Vector2(1.2, 1.2) / GroundGlow.EXTENT + Vector2(0.5, 0.5)) * GroundGlow.PIXELS
+	var lit: Color = glow.get_image().get_pixelv(Vector2i(spot))
+	var shines: bool = lit.r > 0.3 and lit.b > 0.3
+	print("frame_budget: %s the campfire lights the ground among 20 lamps: %.2f, the lamps %.2f" % [
+		"ok  " if shines else "FAIL", lit.r, lit.b])
+	if not shines:
 		_over += 1
 
 
 func _at(plan: Image, spot: Vector2) -> float:
 	var pixel: Vector2 = (spot / GroundPaint.EXTENT + Vector2(0.5, 0.5)) * plan.get_width()
-	return plan.get_pixelv(Vector2i(pixel)).r
+	return plan.get_pixelv(Vector2i(pixel)).a
 
 
 func _count(view: String) -> void:

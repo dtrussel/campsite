@@ -7,12 +7,16 @@
 #   tools/world_views.sh /tmp/before                  all four, on Medium
 #   tools/world_views.sh /tmp/before high             all four, on High
 #   tools/world_views.sh /tmp/after low day night     just these two
+#   tools/world_views.sh /tmp/after medium groves     outside the camp
 #
 # The views are day, sunset, night and night-fight; each is saved as
 # <view>.png (1280x720), over any picture of that name in the folder. The
 # quality is Medium, the game's default, unless one is given. All four take
 # about 25 seconds. The views before the last one asked for are always
 # played through, so day alone is quick and night-fight alone is not.
+#
+# groves is a fifth view, taken only when asked for: the four groves, the
+# east lane and the road, each as <place>-day.png and <place>-night.png.
 #
 # It prints a line on what each picture shows (camera, health, mobs,
 # messages), the same in every run of the same build, and the day's

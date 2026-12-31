@@ -22,6 +22,8 @@ extends RefCounted
 enum Zone { CAMP, MEADOW, PINE_GROVE, STONY_POND, WOODLOT, BERRY_HOLLOW }
 
 const CAMP_RADIUS: float = 5.8
+## The yard's bare dirt, on average: see dirt_edge().
+const CLEARING_RADIUS: float = 5.2
 ## Lane corridors along the axes stay clear of anything solid.
 const LANE_HALF_WIDTH: float = 3.0
 
@@ -57,6 +59,15 @@ static func path_distance(p: Vector2) -> float:
 			var d: float = _segment_distance(p, points[i], points[i + 1]) - float(path[0])
 			best = minf(best, d)
 	return best
+
+
+## Metres to the painted edge of the dirt (the yard, the paths and the
+## road): negative on it. The same line as ground_plan.gdshader draws, so
+## that grass can lean over it.
+static func dirt_edge(p: Vector2) -> float:
+	var wobble: float = 0.34 * sin(p.x * 1.3 + 1.7 * sin(p.y * 0.9)) + 0.24 * sin(p.y * 1.9 + p.x * 0.7 + 2.0) \
+		+ 0.12 * sin(p.x * 3.1 - p.y * 2.3)
+	return minf(p.length() - CLEARING_RADIUS + wobble, path_distance(p) + wobble * 0.35)
 
 
 static func on_path(p: Vector2, margin: float = 0.0) -> bool:
@@ -108,7 +119,7 @@ static func apply_to_ground(material: ShaderMaterial) -> void:
 	material.set_shader_parameter("path_count", segments.size())
 	material.set_shader_parameter("groves", groves)
 	material.set_shader_parameter("pond", Vector3(POND_CENTRE.x, POND_CENTRE.y, POND_RADIUS))
-	material.set_shader_parameter("clearing_radius", CAMP_RADIUS - 0.4)
+	material.set_shader_parameter("clearing_radius", CLEARING_RADIUS)
 
 
 static func _segment_distance(p: Vector2, a: Vector2, b: Vector2) -> float:

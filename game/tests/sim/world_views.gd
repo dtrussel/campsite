@@ -14,6 +14,13 @@ extends Node
 
 const ViewBrightness: GDScript = preload("res://tests/sim/view_brightness.gd")
 const VIEWS: Array[String] = ["day", "sunset", "night", "night-fight"]
+## Asked for by name only: the map outside the camp, by day and by night,
+## saved as <place>-day.png and <place>-night.png.
+const GROVES: String = "groves"
+## Where Leo stands for each.
+const PLACES: Dictionary = {"pine-grove": Vector3(-9.0, 0.0, -8.6), "pond": Vector3(9.4, 0.0, -8.4),
+	"woodlot": Vector3(-9.4, 0.0, 8.6), "fairy-ring": Vector3(9.8, 0.0, 9.6),
+	"east-lane": Vector3(13.0, 0.0, 0.5), "road": Vector3(0.9, 0.0, 9.6)}
 
 ## Where the heroes stand; the camera follows the played one.
 const LEO_CAMP: Vector3 = Vector3(1.6, 0.0, 1.9)
@@ -50,12 +57,14 @@ func _ready() -> void:
 	# Past the day's banner and first words.
 	await _frames(480)
 	await _take("day")
-	if _wants(["sunset", "night", "night-fight"]):
+	await _go_round("day")
+	if _wants(["sunset", "night", "night-fight", GROVES]):
 		await _next_phase()
 		await _take("sunset")
-	if _wants(["night", "night-fight"]):
+	if _wants(["night", "night-fight", GROVES]):
 		await _next_phase()
 		await _take("night")
+		await _go_round("night")
 	if _wants(["night-fight"]):
 		await _stage_fight()
 		await _take("night-fight")
@@ -71,8 +80,8 @@ func _read_options(options: PackedStringArray) -> bool:
 		printerr("world_views: give an output folder and a quality (low, medium or high)")
 		return false
 	for view in options.slice(2):
-		if not VIEWS.has(view):
-			printerr("world_views: no view '%s'; there are %s" % [view, ", ".join(VIEWS)])
+		if not VIEWS.has(view) and view != GROVES:
+			printerr("world_views: no view '%s'; there are %s, %s" % [view, ", ".join(VIEWS), GROVES])
 			return false
 		_views.append(view)
 	if _views.is_empty():
@@ -129,6 +138,17 @@ func _stand(leo: Vector3, nela: Vector3) -> void:
 		(hero.get_node("Visual") as CharacterVisual).face_instantly(Vector3(0.25, 0.0, 1.0))
 	# The camera eases after the hero.
 	await _frames(120)
+
+
+## The places outside the camp, and back.
+func _go_round(time: String) -> void:
+	if not _views.has(GROVES):
+		return
+	for place: String in PLACES:
+		await _stand(PLACES[place], PLACES[place] + Vector3(-1.5, 0.0, 0.7))
+		_views.append("%s-%s" % [place, time])
+		await _take(_views.back())
+	await _stand(LEO_CAMP, NELA_CAMP)
 
 
 ## The next phase with its light blended in, past its banner and its

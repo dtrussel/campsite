@@ -8,7 +8,7 @@ extends Node3D
 ## in the corners between the mob lanes, footpaths out to them and the
 ## old road south. It builds:
 ##   - the painted ground's paths and grove grounds (via WorldLayout),
-##   - a grass field (one MultiMesh, wind-animated), wildflower drifts
+##   - the grass (GrassField), wildflower drifts
 ##     (daisies, buttercups, lupines) thickest round the Fairy Ring,
 ##     ferns in the shady groves and reeds round the pond,
 ##   - each grove's dressing and landmark: the giant pine, the pond,
@@ -28,9 +28,12 @@ const WOOD_TINT: Color = Color(0.82, 0.71, 0.66)
 const WOODEN: PackedStringArray = ["crate", "barrel", "camp_sign", "log_seat", "stump_seat", "lantern_post", "woodpile",
 	"cook_tripod", "market_stall"]
 
+## Where _rng goes on for the flowers and for the forest: neither moves
+## when something before it is placed differently.
+const FLOWERS_STATE: int = 8566093123150836312
+const BORDER_STATE: int = 7264902402324706588
+
 @export var dressing_seed: int = 1337
-@export var grass_count: int = 3400
-@export var grass_extent: float = 24.0
 @export var flower_drifts: int = 70
 @export var border_inner: float = 21.5
 @export var border_outer: float = 36.0
@@ -48,8 +51,10 @@ func _ready() -> void:
 	_apply_ground()
 	_build_camp()
 	_build_groves()
-	_build_grass()
+	GrassField.new(_blocked).build(self)
+	_rng.state = FLOWERS_STATE
 	_build_flowers()
+	_rng.state = BORDER_STATE
 	_build_border()
 	_build_haunted_edges()
 
@@ -61,96 +66,7 @@ func _apply_ground() -> void:
 	var material: ShaderMaterial = ground.get_surface_override_material(0) as ShaderMaterial
 	if material != null:
 		GroundPaint.apply_to(material)
-
-
-# --- Grass ---------------------------------------------------------------
-
-func _build_grass() -> void:
-	var multimesh: MultiMesh = MultiMesh.new()
-	multimesh.transform_format = MultiMesh.TRANSFORM_3D
-	multimesh.use_colors = true
-	multimesh.mesh = _make_tuft_mesh()
-	var transforms: Array[Transform3D] = []
-	var colors: Array[Color] = []
-	var attempts: int = 0
-	while transforms.size() < grass_count and attempts < grass_count * 4:
-		attempts += 1
-		var p: Vector2 = Vector2(_rng.randf_range(-grass_extent, grass_extent), _rng.randf_range(-grass_extent, grass_extent))
-		# Denser toward the edges, sparse in the worn camp area.
-		var r: float = p.length()
-		if r < WorldLayout.CAMP_RADIUS + _rng.randf_range(-0.3, 1.2):
-			continue
-		if r < 8.0 and _rng.randf() < 0.45:
-			continue
-		if _blocked(p, 0.2) or on_path(p, 0.3) or WorldLayout.in_pond(p, 0.5):
-			continue
-		# Needle litter under the pines and the trodden lane trails stay thin.
-		var zone: WorldLayout.Zone = WorldLayout.zone_at(p)
-		if zone == WorldLayout.Zone.PINE_GROVE and _rng.randf() < 0.6:
-			continue
-		if WorldLayout.in_lane(p, -2.2) and r > 11.0 and _rng.randf() < 0.6:
-			continue
-		var s: float = _rng.randf_range(0.7, 1.35)
-		var basis: Basis = Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3(s, s * _rng.randf_range(0.8, 1.3), s))
-		transforms.append(Transform3D(basis, Vector3(p.x, 0.0, p.y)))
-		colors.append(_tuft_color())
-	multimesh.instance_count = transforms.size()
-	for i in range(transforms.size()):
-		multimesh.set_instance_transform(i, transforms[i])
-		multimesh.set_instance_color(i, colors[i])
-	var instance: MultiMeshInstance3D = MultiMeshInstance3D.new()
-	instance.name = "Grass"
-	instance.add_to_group(GraphicsQuality.GRASS)
-	instance.multimesh = multimesh
-	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var material: ShaderMaterial = ShaderMaterial.new()
-	material.shader = GRASS_SHADER
-	instance.material_override = material
-	add_child(instance)
-
-
-func _tuft_color() -> Color:
-	var roll: float = _rng.randf()
-	if roll < 0.025:
-		return Color(1.0, 0.86, 0.3)   # buttercup
-	if roll < 0.04:
-		return Color(0.95, 0.95, 1.0)  # daisy
-	if roll < 0.055:
-		return Color(0.85, 0.5, 0.95)  # violet
-	var g: float = _rng.randf()
-	return Color(0.32, 0.52, 0.18).lerp(Color(0.56, 0.68, 0.26), g)
-
-
-## Five blades fanning out and curving over (about 0.3-0.45 m
-## tall); each blade is three tapering segments, so tufts read as
-## painted blades instead of flat cards.
-func _make_tuft_mesh() -> ArrayMesh:
-	var st: SurfaceTool = SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
-	rng.seed = 31
-	for i in range(5):
-		var angle: float = TAU * float(i) / 5.0 + rng.randf_range(-0.3, 0.3)
-		var out: Vector3 = Vector3(cos(angle), 0, sin(angle))
-		var across: Vector3 = Vector3(-out.z, 0, out.x)
-		var height: float = rng.randf_range(0.26, 0.44)
-		var bend: float = rng.randf_range(0.08, 0.16)
-		var root: Vector3 = out * rng.randf_range(0.0, 0.05)
-		var points: Array = []
-		for k in range(4):
-			var t: float = float(k) / 3.0
-			points.append(root + out * bend * t * t + Vector3(0, height * (t - 0.12 * t * t), 0))
-		for k in range(3):
-			var w0: float = 0.05 * (1.0 - float(k) / 3.5)
-			var w1: float = 0.05 * (1.0 - float(k + 1) / 3.5)
-			var p0: Vector3 = points[k]
-			var p1: Vector3 = points[k + 1]
-			var quad: Array = [p0 - across * w0, p0 + across * w0, p1 + across * w1, p1 - across * w1]
-			var tris: Array = [quad[0], quad[1], quad[2], quad[0], quad[2], quad[3]] if k < 2 else [quad[0], quad[1], p1]
-			for v in tris:
-				st.set_normal(Vector3.UP)
-				st.add_vertex(v)
-	return st.commit()
+		GroundGlow.light(ground, material)
 
 
 ## True when `p` (x, z) lies on a footpath or the road (plus `margin`).
@@ -218,6 +134,7 @@ func _add_flower_multimesh(node_name: String, mesh: ArrayMesh, data: Array, colo
 	material.set_shader_parameter("color_height", color_height)
 	material.set_shader_parameter("wind_strength", wind)
 	instance.material_override = material
+	GroundGlow.light(instance, material)
 	add_child(instance)
 
 
@@ -609,7 +526,8 @@ func _scatter_grove(index: int, paths: Array, count: int, min_r: float, min_s: f
 ## Ferns carpet the shade of the Pine Grove and the back of the Woodlot,
 ## with a few round the old stump.
 func _build_ferns() -> void:
-	var data: Array = [[], []]
+	var spots: Array[Transform3D] = []
+	var greens: Array[Color] = []
 	for spec in [[0, 70], [2, 40], [3, 14]]:
 		var grove: Array = WorldLayout.GROVES[spec[0]]
 		var made: int = 0
@@ -620,17 +538,16 @@ func _build_ferns() -> void:
 			if p.length() < 9.0 or not _clear(p, 0.4, false) or WorldLayout.in_lane(p, -1.5):
 				continue
 			var s: float = _rng.randf_range(1.1, 1.7)
-			data[0].append(Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3(s, s, s)), Vector3(p.x, 0, p.y)))
-			data[1].append(Color(0.38, 0.6, 0.2).lerp(Color(0.55, 0.72, 0.26), _rng.randf()))
+			spots.append(Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3(s, s, s)), Vector3(p.x, 0, p.y)))
+			greens.append(Color(0.88, 0.94, 0.94).lerp(Color(1.1, 1.05, 0.95), _rng.randf()))
 			made += 1
-	_add_flower_multimesh("Ferns", _make_fern_mesh(), data, 0.5, 0.06)
+	add_child(PlantField.new("Ferns", _make_fern_mesh(), spots, greens, 0.05, 0.15))
 
 
-## Seven arching fronds, each a tapering rachis with paired leaflets;
-## darker at the heart (about 0.5 m tall, 1 m across).
+## Seven arching fronds of broad paired leaflets; darker at the heart
+## (about 0.5 m tall, 1 m across).
 func _make_fern_mesh() -> ArrayMesh:
-	var st: SurfaceTool = SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var mesh: PlantMesh = PlantMesh.new()
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = 7
 	for i in range(7):
@@ -638,23 +555,22 @@ func _make_fern_mesh() -> ArrayMesh:
 		var out: Vector3 = Vector3(cos(angle), 0, sin(angle))
 		var across: Vector3 = Vector3(-out.z, 0, out.x)
 		var length: float = rng.randf_range(0.42, 0.55)
-		var lift: float = rng.randf_range(0.42, 0.55)
-		var steps: int = 6
+		var lift: float = rng.randf_range(0.34, 0.45)
+		var steps: int = 5
 		for k in range(steps):
 			var t0: float = float(k) / steps
 			var t1: float = float(k + 1) / steps
 			var p0: Vector3 = out * length * t0 + Vector3(0, lift * sin(t0 * PI * 0.8), 0)
 			var p1: Vector3 = out * length * t1 + Vector3(0, lift * sin(t1 * PI * 0.8), 0)
-			var w: float = 0.11 * (1.0 - t0 * 0.85)
-			var shade: Color = Color.WHITE.darkened(0.45 * (1.0 - t0))
-			# A pair of leaflets: from the rachis out and forward.
+			var green: Color = Color(0.14, 0.3, 0.14).lerp(Color(0.4, 0.58, 0.19), t1)
+			# A pair of leaflets, out and a little forward, the last ones one tip.
 			for side in [1.0, -1.0]:
-				var tip: Vector3 = p0.lerp(p1, 0.7) + across * w * side + Vector3(0, -0.02, 0)
-				for v in [p0, p1, tip]:
-					st.set_color(shade)
-					st.set_normal(Vector3.UP)
-					st.add_vertex(v)
-	return st.commit()
+				var tip: Vector3 = p0.lerp(p1, 0.8) + across * 0.17 * (1.0 - t0 * 0.7) * side + Vector3(0, -0.03, 0)
+				var shade: Color = green * (1.07 if side > 0.0 else 0.88)
+				mesh.vertex(p0, Vector3.UP, shade * 0.85, t0)
+				mesh.vertex(p1, Vector3.UP, shade, t1, t1)
+				mesh.vertex(tip, Vector3.UP, shade * 1.08, t1, t1)
+	return mesh.commit()
 
 
 ## A clump of tall reed blades and two cattail heads (about 0.9 m).
