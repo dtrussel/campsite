@@ -86,7 +86,7 @@ Each autoload is a single small node script registered in
 | `GameManager`        | High-level game state; coordinates day/night transitions.   |
 | `TimeManager`        | Drives the day/night cycle and emits time-of-day signals.   |
 | `ResourceManager`    | Tracks resource inventory; validates costs; adds/removes.   |
-| `BuildManager`       | Handles build mode, placement validation, blueprint spawn and completion. Leans on `BuildGhost` (the see-through building and what is in its way), `FenceSnap` (where a piece lines up with a standing one) and `FenceLine` (a dragged row and what of it is paid), all in `game/scripts/buildings/`. |
+| `BuildManager`       | Handles build mode, placement validation, blueprint spawn and completion. Leans on `BuildGhost` (the see-through building and what is in its way; traps block nothing, so it finds those by their footprints), `FenceSnap` (where a piece lines up with a standing one) and `FenceLine` (a dragged row and what of it is paid), all in `game/scripts/buildings/`. |
 | `ProgressionManager` | Handles XP totals and level-up rules.                       |
 | `PerkManager`        | Perk cards: deals cards on level-up, asks `Announcements` for the pick, answers perk hooks. |
 | `SaveManager`        | The save file only: path, version, JSON read and write, parse checks, delete. |

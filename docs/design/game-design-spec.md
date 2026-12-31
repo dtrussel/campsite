@@ -366,6 +366,8 @@ These are stored as `ResourceDefinition` `.tres` files; see the architecture doc
 | Crafting Table | *(019)* A second crafting station with the heroes' tool tiers (040), Bandage and Trap Refill. 4 Wood + 2 Stone + 1 Scrap. |
 | Reinforced Wall | *(019)* 150 HP, three times a fence. 3 Stone + 2 Clay + 1 Wood. |
 | Snap Trap      | *(017)* Snaps the first imp on it: 15 damage (as much as an imp has), held 2.5 s; 5 snaps. 3 Wood + 1 Scrap. |
+| Reinforced Gate | Upgrade of a Gate, from rank 2: 150 HP, and heroes walk through it as before. 2 Stone + 1 Clay + 1 Scrap on top of the Gate. |
+| Wide Trap      | Upgrade of a Snap Trap, from rank 2: a snap catches the imp on it and the two nearest others within 1.5 m, and uses one of its 5 snaps. 2 Wood + 2 Scrap on top of the trap. |
 | Glow Lantern   | *(017)* A torch that never burns out: slows imps within 5 m and burns them for 2 damage/s. 2 Glow Shards + 1 Scrap + 2 Wood. |
 
 ### Prototype subset
@@ -407,7 +409,8 @@ the next rank.
   says "Needs camp rank 2" and changes nothing. The
   bar steps aside for a long story card and is away during a perk pick.
 - A &ldquo;ghost&rdquo; building follows the cursor.
-- Green ghost = valid placement; red ghost = invalid (overlapping, off
+- Green ghost = valid placement; red ghost = invalid (overlapping, a
+  trap on the ground included, off
   terrain, or insufficient resources).
 - Left-click commits placement and spends resources.
 - Right-click or Esc cancels build mode.
@@ -483,6 +486,8 @@ the next rank.
   | Building | Becomes | Cost | Effect | Camp rank |
   |---|---|---|---|---|
   | Wooden Fence | Reinforced Wall | the difference: 3 stone, 2 clay | 150 HP instead of 50 | 2 |
+  | Gate | Reinforced Gate | the difference: 2 stone, 1 clay, 1 scrap | 150 HP instead of 40 | 2 |
+  | Snap Trap | Wide Trap | the difference: 2 wood, 2 scrap | up to 3 imps a snap | 2 |
   | Watch Post | Long Sling Post | 4 wood, 2 scrap | reach 8 m instead of 5 m | 3 |
   | Watch Post | Boulder Sling Post | 2 wood, 5 stone, 2 clay | hits every mob within 1.5 m of its target | 3 |
 
@@ -563,7 +568,7 @@ but not while a mob is at the campfire: that one comes first.
     data). The interval paces taps within one repair: a kid ordered back
     onto a repair taps straight away. Out of wood mid-repair, either kid shows the wood
     popup; the player's hero stands idle, the companion guards the camp.
-  - Snap Traps are rebuilt, not repaired.
+  - Snap Traps and Wide Traps are rebuilt, not repaired.
 
 ## H. Crafting system
 
@@ -585,7 +590,7 @@ but not while a mob is at the campfire: that one comes first.
 | Slingshot | Table | 3 Wood + 2 Scrap | Nela's tool tier 1 (see below) |
 | Double Sling | Table | 3 Wood + 2 Scrap + 2 Glow Shards | Nela's tier 2 |
 | Glow Sling | Table | 3 Scrap + 3 Clay + 4 Glow Shards | Nela's tier 3 |
-| Trap Refill | Table | 1 Wood + 1 Scrap | Restores a Snap Trap |
+| Trap Refill | Table | 1 Wood + 1 Scrap | Gives every Snap Trap and Wide Trap all 5 snaps back |
 
 These numbers live in the `CraftingRecipe` resources
 (`game/resources/recipes/`).
