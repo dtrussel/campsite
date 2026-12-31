@@ -86,7 +86,8 @@ func _run_numbers_scenario() -> void:
 	await _start_still_run()
 	var leo: Hero = Party.player_hero()
 	var beast: Mob = _still_mob(BEAST, leo.global_position + Vector3(1.5, 0, 0))
-	await _wait(3.0)  # risen
+	var visual: CharacterVisual = beast.get_node("Visual") as CharacterVisual
+	_check(await _wait_until(func() -> bool: return not visual.is_in_action(), 10.0), "the beast has risen")
 	beast.take_damage(1, leo)
 	var ordinary: float = _number_height("-1")
 	leo.set_physics_process(true)

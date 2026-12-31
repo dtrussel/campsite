@@ -11,6 +11,9 @@ extends Node
 ##   MakesWay.join(tufts, spots)    a MultiMeshInstance3D, each instance by
 ##                                  itself; `spots` is where they stand
 ##
+## In a scene of its own (MushroomPatch) a node with this script under the
+## model does the same as the first.
+##
 ## PlantFields join by themselves. How wide a thing is comes from its
 ## mesh, as a circle, so a long plank goes a little before a wall touches
 ## its side. Several things in one mesh can only go together: keep that to
@@ -41,7 +44,6 @@ var _covers: PackedInt32Array = []
 static func join(dressing: Node3D, spots: Array[Transform3D] = []) -> void:
 	var part: MakesWay = MakesWay.new()
 	part.name = "MakesWay"
-	part._dressing = dressing
 	part._spots = spots
 	dressing.add_child(part)
 
@@ -58,6 +60,7 @@ func is_hidden(i: int = 0) -> bool:
 
 func _ready() -> void:
 	add_to_group(GROUP)
+	_dressing = get_parent() as Node3D
 	_measure()
 	for footprint: Footprint in get_tree().get_nodes_in_group(Footprint.GROUP):
 		follow(footprint)

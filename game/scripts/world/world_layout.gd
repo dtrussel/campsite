@@ -24,6 +24,10 @@ enum Zone { CAMP, MEADOW, PINE_GROVE, STONY_POND, WOODLOT, BERRY_HOLLOW }
 const CAMP_RADIUS: float = 5.8
 ## The yard's bare dirt, on average: see dirt_edge().
 const CLEARING_RADIUS: float = 5.2
+## The floor south of the fire, where most fights are: its middle and how
+## far it reaches. Nothing lies or grows there.
+const OPEN_FLOOR: Vector2 = Vector2(0.4, 3.6)
+const OPEN_FLOOR_REACH: float = 1.6
 ## Lane corridors along the axes stay clear of anything solid.
 const LANE_HALF_WIDTH: float = 3.0
 ## Just under a hero's knee: plants are no taller where mobs are fought.

@@ -31,13 +31,10 @@ const STONE_TINT: Color = Color(0.7, 0.75, 0.78)
 const WOODEN: PackedStringArray = ["crate", "barrel", "camp_sign", "log_seat", "stump_seat", "lantern_post", "woodpile",
 	"cook_tripod", "market_stall"]
 
-## Low things that one can build on: they make way (MakesWay). Trees,
-## posts and what blocks the way stay. Up to LARGEST_SMALL in scale, or
-## LARGEST_STONE.
-const SMALL: PackedStringArray = ["crate", "barrel", "water_bucket", "log_seat", "stump_seat", "cook_tripod", "camp_lantern",
-	"tree_stump", "pumpkin_small", "rock_a", "rock_b", "rock_c"]
-const LARGEST_SMALL: float = 1.5
-const LARGEST_STONE: float = 0.6
+## What one can build on: it makes way (MakesWay). Trees, posts and what
+## blocks the way stay. tools/dressing_checks.gd names whatever is missing.
+const BUILT_ON: PackedStringArray = ["crate", "barrel", "water_bucket", "log_seat", "stump_seat", "cook_tripod", "camp_lantern",
+	"tree_stump", "pumpkin_small", "jack_o_lantern", "rock_a", "rock_b", "rock_c"]
 
 ## Where _rng goes on for what comes after the camp's decor, the pond's
 ## stones, the old stump and the groves, and for the forest: none of it
@@ -95,11 +92,6 @@ func _apply_ground() -> void:
 	if material != null:
 		GroundPaint.apply_to(material)
 		GroundGlow.light(ground, material)
-
-
-## True when `p` (x, z) lies on a footpath or the road (plus `margin`).
-func on_path(p: Vector2, margin: float = 0.0) -> bool:
-	return WorldLayout.on_path(p, margin)
 
 
 # --- Forest border ---------------------------------------------------------
@@ -324,7 +316,7 @@ func _build_groves() -> void:
 ## log and toadstools in the needle litter.
 func _build_pine_grove() -> void:
 	_landmark("custom/pine_d.glb", Vector2(-15.0, -14.2), 1.8, 1.0)
-	MakesWay.join(_spawn_model("custom/log_seat.glb", Vector3(-12.7, 0, -6.9), 2.1, 0.5))
+	_spawn_model("custom/log_seat.glb", Vector3(-12.7, 0, -6.9), 2.1, 0.5)
 	_scatter_grove(0, GREEN_PINES, 9, 13.5, 0.85, 1.25, 1.4, true)
 	_scatter_grove(0, [TOADSTOOLS], 4, 9.0, 0.7, 1.1, 0.8)
 
@@ -480,7 +472,7 @@ func _blocked(p: Vector2, margin: float) -> bool:
 ## spots, footpaths and the pond, and (with `keep_lanes_open`) out of the
 ## mob lanes.
 func _clear(p: Vector2, margin: float, keep_lanes_open: bool = true) -> bool:
-	if _blocked(p, margin) or on_path(p, margin * 0.5 + 0.2) or WorldLayout.in_pond(p, margin * 0.5 + 0.3):
+	if _blocked(p, margin) or WorldLayout.on_path(p, margin * 0.5 + 0.2) or WorldLayout.in_pond(p, margin * 0.5 + 0.3):
 		return false
 	return not (keep_lanes_open and WorldLayout.in_lane(p, margin * 0.5))
 
@@ -504,13 +496,13 @@ func _spawn_model(path: String, position: Vector3, uniform_scale: float, yaw: fl
 	node.scale = Vector3.ONE * uniform_scale
 	# Hills keep their painted colours: a flat tint would wash out the
 	# hand-painted texture.
-	if (path.contains("tree_") or path.contains("pine_") or path.contains("bush")) and not path.contains("dead"):
+	if (path.contains("tree_") or path.contains("pine_")) and not path.contains("dead"):
 		node.set_meta(Stylize.FOLIAGE_META, true)
 	if path.contains("rock_"):
 		node.set_meta(Stylize.TINT_META, STONE_TINT)
 	if WOODEN.has(path.get_file().get_basename()):
 		node.set_meta(Stylize.TINT_META, WOOD_TINT)
-	if SMALL.has(path.get_file().get_basename()) and uniform_scale <= (LARGEST_STONE if path.contains("rock_") else LARGEST_SMALL):
+	if BUILT_ON.has(path.get_file().get_basename()):
 		MakesWay.join(node)
 	add_child(node)
 	return node

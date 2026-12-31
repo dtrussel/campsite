@@ -6,9 +6,6 @@ extends "res://tests/automated/smoke_scenario.gd"
 
 const FEW: int = 12
 const AT_ITS_FEET: float = 1.6  # metres from a prop's middle; the tent is the widest
-## Where the heroes fight, south of the fire.
-const OPEN_FLOOR: Vector2 = Vector2(0.4, 3.6)
-const OPEN_FLOOR_REACH: float = 1.8
 
 
 func run() -> void:
@@ -29,7 +26,7 @@ func run() -> void:
 	_check(on_dirt.all(func(p: Vector2) -> bool:
 		return props.any(func(prop: Node3D) -> bool: return p.distance_to(_flat(prop.global_position)) < AT_ITS_FEET)),
 		"and those at the feet of the camp's props")
-	_check(on_dirt.all(func(p: Vector2) -> bool: return p.distance_to(OPEN_FLOOR) > OPEN_FLOOR_REACH and WorldLayout.path_distance(p) > 0.0),
+	_check(on_dirt.all(func(p: Vector2) -> bool: return p.distance_to(WorldLayout.OPEN_FLOOR) > WorldLayout.OPEN_FLOOR_REACH and WorldLayout.path_distance(p) > 0.0),
 		"never on the open floor, a path or the road")
 	_check(spots.all(func(p: Vector2) -> bool: return not WorldLayout.in_pond(p, 0.3)), "none in the pond")
 	var gathered: Array[Node] = get_tree().root.find_children("*", "ResourceNode", true, false)
