@@ -26,6 +26,8 @@ const BUILDINGS_DIR: String = "res://resources/buildings/"
 const GHOST_NODE_NAME: StringName = &"_BuildGhost"
 const FOOTPRINT_NODE_NAME: StringName = &"_GhostFootprint"
 const GROUND_GROUP: StringName = &"ground"
+## How many buildings have a number key.
+const NUMBER_KEYS: int = 10
 const BUILD_XP_REWARD: int = 5
 const WOOD_ID: StringName = &"wood"
 const BUILDERS_KNACK: StringName = &"builders_knack"
@@ -71,7 +73,7 @@ func clear_cost_cache() -> void:
 ## What `definition` costs now: its `cost`, less the party's perks. The
 ## Builder's Knack perk takes its `value` in Wood
 ## off, never below 0; an item that drops to 0 is left out. Spending,
-## refunds, can-afford checks and the HUD's build menu all go through it.
+## refunds, can-afford checks and the build bar all go through it.
 func cost_of(definition: BuildingDefinition) -> Dictionary:
 	if definition == null:
 		return {}
@@ -104,6 +106,7 @@ func _party_wood_discount() -> int:
 	return 0
 
 
+## The buildings on offer, in the order of the build bar.
 func get_known_definitions() -> Array[BuildingDefinition]:
 	return _definitions
 
@@ -114,6 +117,11 @@ func get_definition(id: StringName) -> BuildingDefinition:
 
 func get_active_definition() -> BuildingDefinition:
 	return _active_definition
+
+
+## Whether the chosen building can go where the ghost stands now.
+func can_place_here() -> bool:
+	return _is_valid
 
 
 func is_in_build_mode() -> bool:
@@ -177,21 +185,31 @@ func _process(_delta: float) -> void:
 	_update_validity(_compute_validity(), false)
 
 
-## Which build number key (1-7) the event presses, or 0.
+## Which building the number key pressed stands for, counted along the build
+## bar: 1-9, then 10 for the 0 key. 0 when it is none of them.
 func _selected_number(event: InputEvent) -> int:
-	for n in range(1, 8):
+	for n in range(1, NUMBER_KEYS + 1):
 		if event.is_action_pressed("select_building_%d" % n):
 			return n
 	return 0
 
 
 func _select_index(idx: int) -> void:
-	if idx < 0 or idx >= _definitions.size():
-		return
-	var next_def: BuildingDefinition = _definitions[idx]
-	if next_def == _active_definition:
-		return
-	enter_build_mode(next_def)
+	if idx >= 0 and idx < _definitions.size():
+		choose(_definitions[idx])
+
+
+## The number key of the building at `idx` along the build bar: "1" to
+## "9", then "0"; blank for the rest, which are by click only.
+static func number_key(idx: int) -> String:
+	return str((idx + 1) % 10) if idx < NUMBER_KEYS else ""
+
+
+## The player picks `definition` in build mode, by its picture on the
+## build bar or its number key.
+func choose(definition: BuildingDefinition) -> void:
+	if is_in_build_mode() and definition != _active_definition:
+		enter_build_mode(definition)
 
 
 func _try_confirm() -> void:
@@ -306,7 +324,8 @@ func _spawn_ghost(definition: BuildingDefinition) -> bool:
 	_ghost_footprint.collision_layer = 0
 	_ghost_footprint.collision_mask = 30  # resources, buildings, mobs, characters
 	_ghost_footprint.monitoring = true
-	_ghost_footprint.monitorable = false
+	# Left monitorable: Godot takes an area that is not for a static one,
+	# which never meets the static bodies here (buildings, trees, the fire).
 	var shape: CollisionShape3D = CollisionShape3D.new()
 	var box: BoxShape3D = BoxShape3D.new()
 	box.size = definition.footprint_size

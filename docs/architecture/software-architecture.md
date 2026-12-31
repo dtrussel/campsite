@@ -241,8 +241,11 @@ with `Companion.get_task()`, lights the signature move, torch, eat and
 bandage slots from the player's hero's `can_use_signature_move()`,
 `can_place_torch()`, `can_eat()` and `can_bandage()`, and draws the
 resource tray, the day dial, the lantern dial, tonight's omen (from the
-morning until dawn), build mode's hints and the `RescuePlate`, which push
-badges rise above. It keeps the sunset vignette pulse, the
+morning until dawn), the `BuildBar` (one `BuildSlot` for each building
+`BuildManager` offers; a click or a number key goes to
+`BuildManager.choose()`, and a slot can wear a padlock with a reason) and
+the `RescuePlate`, which goes above the open bar. Push badges rise above
+both. It keeps the sunset vignette pulse, the
 boss's summoning pulse and the lantern chime, which are feedback, not
 announcements.
 

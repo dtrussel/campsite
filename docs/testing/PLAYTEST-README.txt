@@ -65,7 +65,7 @@ CONTROLS (like League of Legends)
                          or gets her up if she has fallen down (this
                          does not use up her help for the night)
   C .................... crafting (at the campfire or a Crafting Table)
-  B .................... build mode, then pick with 1-7:
+  B .................... build mode: pick on the bar, by click or 1-7:
                          1 fence, 2 reinforced wall, 3 watch post,
                          4 snap trap, 5 glow lantern, 6 storage crate,
                          7 crafting table
