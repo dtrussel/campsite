@@ -1,6 +1,6 @@
 # 02: Camp rank
 
-Status: ready-for-agent
+Status: claimed
 Blocked by: 01
 
 **What to build:** The camp starts at rank 1 with a few buildings. By day the player raises the rank at the campfire's crafting panel; the campfire gets tougher and changes its look, and new buildings open. Ranks, costs, HP and which building needs which rank are in the spec's "Camp rank" section.
