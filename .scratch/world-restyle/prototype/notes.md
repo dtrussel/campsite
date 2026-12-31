@@ -68,3 +68,26 @@ Prototype: branch `proto-rough-camps`, commit `e159e26`. Never merge it; read or
   - `detail.shingle_leaves` is the bush/tree leaf recipe; `Stylize.outline_prop(material)` gives a custom material the prop outline.
   - `Parameter "m" is null` in the validator's log is old and harmless: 5 per camp built headless.
   - Left by day: Medium 10 draw calls / 43k triangles, Low 7 / 19k; by night Medium 23 / 44k, Low 23 / 28k.
+
+- **Lanes and forest edge (ticket 12, done).**
+  - `tools/world_views.sh <out> medium lanes`: each lane with three imps, and the edge beside it (sixteen pictures, day and night, about a minute).
+  - `_validate_lanes` casts a ray from a mob's chest to the camera against every model of the dressing over the knee: a new tall model that hides a lane fails there, with its name and the spot.
+  - `WALL_NEAR` / `WALL_FAR` pick per grove. `_hides_play` drops what would stand before the players (south wall, south of the side lanes) AFTER its random numbers are drawn, so the rest stays put. Keep that order.
+  - `BushField.build_wall`: four PlantFields (WallBushesNorth, ...), each with its OWN bounds (`custom_aabb = AABB()` after creation) so that it is culled out of sight; GroundGlow's bounds would draw them always. Good pattern for any plants far from the camp. To thin: `WALL_TRIES`.
+  - Dead trees, hills, mountains: art/props/haunted.py (`tube()` is a limb of flat planes with a dense twin to bake from). Hills have painted leaves: `dense_only=[shingle_leaves]` costs no triangles in the game.
+  - The title screen shows the northern wall and hills: look at it after changing them. It was looked at (better: the orange balls are gone); hero select was not.
+
+- **11, the groves:**
+  - `scripts/world/grove_plants.gd` (GrovePlants): ferns, reeds, lily pads, toadstools as PlantFields, plus `BUSHES` and flower `beds` handed to BushField and FlowerField. The yard's models out in the groves: `YardField.GROVES`. In `_scatter_grove` / WALL lists the entry `TOADSTOOLS` works like `BUSH`; toadstools.glb is gone, and so is grass.gdshader.
+  - **To keep the camp pixel for pixel:** never add to or take from `_keep_out` for new things: the grass and flowers ask it while rolling random numbers, so all clumps would move, also in the camp. Use the `covered` callable (it drops a plant without moving others). `compare -metric AE before/day.png after/day.png null:` shows it.
+  - **Pines are new** (art/nature/pines.py, 1.4-1.6k triangles instead of 3.6k, at most 13% wider than the old ones: a first version a quarter wider hid the heroes). A leaf wound the wrong way renders nearly black in painted_foliage (it flips the normal of a back face): that was the reason for dark trees, not the colours.
+  - `WorldLayout.on_shore`, `SHORE`, `OLD_STUMP`. Every `rock_` model spawned by the dressing gets `STONE_TINT` (darker), so that rocks to gather stand out; the forest wall too.
+  - frame_budget measures the groves too, against the camp's limits; all fit, with 11 and 12 together.
+  - Left by day with the camera in the camp, 11 and 12 together: Medium 23 calls / 71k, Low 8 / 18k; by night Medium 25 / 63k, Low 24 / 28k.
+
+- **13, first screens and docs:**
+  - `WorldDressing.close_horizon()` (title and hero select only): more woods behind the wall, own random numbers. A run never calls it.
+  - `tools/world_views.sh` takes `groves` and `lanes` at sunset too. A view taken between others moves TIME on, so compare camp pictures pixel by pixel only between runs with the same list of views.
+  - Resin tips: `glowing_tip` in art/nature/pines.py, autumn only. Rebuild with `.venv-blender/bin/python art/nature/pines.py pine_a pine_b`; the green ones must not be rebuilt for it.
+  - Palette in art-direction.md is measured on the screen (after light and grade), not paint colours.
+- **After the code review:** dressing checks live in `game/tools/dressing_checks.gd`; a model without a collider goes in `WorldDressing.BUILT_ON` (was SMALL) or in the checks' STANDS_FAST. `PlantField.many()` and `standing()`, `PlantMesh.turn()` (lathe), `WorldLayout.OPEN_FLOOR` / `FAIRY_RING` are the one copy of each. `BaseCore.health_changed` replaces `repaired`. GroundGlow repaints only on a change (`paintings()` counts); Low: 128 px, every other frame, from GraphicsQuality.LEVELS.
