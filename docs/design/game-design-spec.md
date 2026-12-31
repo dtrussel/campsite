@@ -497,6 +497,12 @@ the next rank.
   | Snap Trap | Wide Trap | the difference: 2 wood, 2 scrap | up to 3 imps a snap | 2 |
   | Reinforced Wall | Bramble Wall | the difference: 4 wood, 2 scrap | a mob that bites it takes 2 damage a bite; still 150 HP | 3 |
   | Glow Lantern | Big Lantern | the difference: 2 glow shards, 2 scrap, 1 clay | reaches 7 m instead of 5 m: its light, its slow and its zaps | 3 |
+  | Watch Post | Long Sling Post | 4 wood, 2 scrap | reach 8 m instead of 5 m | 3 |
+  | Watch Post | Boulder Sling Post | 2 wood, 5 stone, 2 clay | hits every mob within 1.5 m of its target | 3 |
+
+- A Watch Post becomes one of the two. Its card shows them side by side;
+  ordering one takes the other off, unless it is taken back. Both keep the
+  Watch Post's 80 HP and 2 damage every 1.2 s.
 
 - Ordering one pays for it, by day or at night, and makes the building a
   **work site**: the new shape rises as a ghost over the old one, with a

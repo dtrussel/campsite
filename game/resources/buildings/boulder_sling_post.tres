@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="BuildingDefinition" load_steps=3 format=3 uid="uid://b0campsitebuilddefboulderpost"]
+
+[ext_resource type="Script" path="res://scripts/buildings/building_definition.gd" id="1_def"]
+[ext_resource type="Texture2D" path="res://assets/icons/tower_boulder.png" id="9_icon"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"boulder_sling_post"
+display_name = "Boulder Sling Post"
+description = "A Watch Post that lobs boulders: hits every mob within 1.5 m of the one it aims at, up to 5 m away."
+scene_path = "res://scenes/buildings/BoulderSlingPost.tscn"
+cost = {
+&"wood": 7,
+&"stone": 7,
+&"clay": 2
+}
+max_hp = 80
+build_seconds = 4.0
+footprint_size = Vector3(1.6, 3.0, 1.6)
+ui_color = Color(0.6, 0.42, 0.22, 1)
+sort_order = 22
+needs_camp_rank = 3
+in_build_bar = false
+icon = ExtResource("9_icon")

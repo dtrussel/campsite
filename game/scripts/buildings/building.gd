@@ -52,6 +52,9 @@ signal construction_finished
 @export var auto_attack_damage: int = 0
 @export var auto_attack_range: float = 5.0
 @export var auto_attack_interval: float = 1.5
+## Metres around the mob it aims at where its shot hits every other mob
+## too; 0 = only that one.
+@export var auto_attack_splash: float = 0.0
 
 var _auto_attack_timer: float = 0.0
 
@@ -344,7 +347,18 @@ func _physics_process(delta: float) -> void:
 			target = mob
 	if target != null:
 		_auto_attack_timer = 0.0
+		_shoot(target)
+
+
+func _shoot(target: Node3D) -> void:
+	if auto_attack_splash <= 0.0:
 		target.take_damage(auto_attack_damage, self)
+		return
+	Fx.burst(&"stone", target.global_position)
+	for node in get_tree().get_nodes_in_group("mobs"):
+		var mob: Node3D = node as Node3D
+		if mob != null and mob.global_position.distance_to(target.global_position) <= auto_attack_splash:
+			mob.take_damage(auto_attack_damage, self)
 
 
 func take_damage(amount: int, _source: Node = null) -> void:
