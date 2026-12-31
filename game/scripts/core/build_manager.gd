@@ -26,6 +26,8 @@ signal building_completed(building: Node)
 signal blueprint_removed(building: Node)
 ## A building or blueprint is gone, for whatever reason.
 signal building_removed(building: Node)
+## A finished building stands somewhere else now.
+signal building_moved(building: Node)
 signal placement_validity_changed(is_valid: bool)
 
 const BUILDINGS_DIR: String = "res://resources/buildings/"
@@ -48,6 +50,8 @@ var _snapped: FenceSnap.Spot = null
 var _line: FenceLine = null
 var _line_ghosts: Array[BuildGhost] = []
 var _line_paid: Array[bool] = []
+## The finished building the ghost stands for, or null for a new one.
+var _move: BuildingMove = null
 var _is_valid: bool = false
 var _has_ground_hit: bool = false
 var _cursor: Vector3 = Vector3.ZERO  # on the ground
@@ -135,7 +139,11 @@ func is_in_build_mode() -> bool:
 
 
 func enter_build_mode(definition: BuildingDefinition) -> bool:
-	if definition == null or not BuildOffer.is_on(definition) or definition.get_scene() == null:
+	return definition != null and BuildOffer.is_on(definition) and _show_ghost_of(definition)
+
+
+func _show_ghost_of(definition: BuildingDefinition) -> bool:
+	if definition.get_scene() == null:
 		return false
 	if is_in_build_mode():
 		_destroy_ghost()
@@ -146,6 +154,22 @@ func enter_build_mode(definition: BuildingDefinition) -> bool:
 	build_mode_entered.emit(definition)
 	_update_validity(false, true)  # force initial emit
 	return true
+
+
+## Picks up a finished building: build mode with it as the ghost, until it
+## is put down or the move is cancelled (exit_build_mode, nightfall). One
+## that stands can be moved whether or not it is on offer now.
+func start_move(building: Building) -> bool:
+	if BuildingMove.reason_off(building) != "" or not _show_ghost_of(building.definition):
+		return false
+	_ghost_yaw_degrees = building.global_rotation_degrees.y
+	_move = BuildingMove.new(building)
+	return true
+
+
+## Whether build mode is on for moving a building, not for a new one.
+func is_moving() -> bool:
+	return _move != null
 
 
 func exit_build_mode() -> void:
@@ -178,7 +202,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif _selected_number(event) > 0:
 		_select_index(_selected_number(event) - 1)
 	elif event.is_action_pressed("confirm_build"):
-		if _active_definition.draws_lines:
+		if _active_definition.draws_lines and not is_moving():
 			_begin_line()
 		else:
 			_try_confirm()
@@ -193,6 +217,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _process(_delta: float) -> void:
 	if not is_in_build_mode():
+		return
+	if is_moving() and not _move.can_go_on():
+		exit_build_mode()
 		return
 	_update_ghost_transform()
 	if _line == null:
@@ -227,9 +254,9 @@ static func number_key(idx: int) -> String:
 
 ## The player picks `definition` in build mode, by its picture on the
 ## build bar or its number key. One not on offer yet leaves the choice as
-## it was.
+## it was. Not during a move.
 func choose(definition: BuildingDefinition) -> void:
-	if not is_in_build_mode() or definition == _active_definition:
+	if not is_in_build_mode() or is_moving() or definition == _active_definition:
 		return
 	if BuildOffer.is_on(definition):
 		enter_build_mode(definition)
@@ -302,6 +329,9 @@ func _pay_and_place(where: Transform3D) -> void:
 
 
 func _try_confirm() -> void:
+	if is_moving():
+		_put_down()
+		return
 	var unstarted: Building = _blueprint_under_ghost()
 	if unstarted != null:
 		remove_blueprint(unstarted)
@@ -315,6 +345,20 @@ func _try_confirm() -> void:
 	# Force a validity re-eval so the ghost flips to red if the cost can
 	# no longer be afforded after spending.
 	_update_validity(_compute_validity(), true)
+
+
+func _put_down() -> void:
+	if not _is_valid or not _move.can_go_on():
+		return
+	var building: Building = _move.building
+	_move.put_down(_ghost.global_transform)
+	building_moved.emit(building)
+	exit_build_mode()
+
+
+## The building the ghost may overlap and does not snap to, or null.
+func _moved_building() -> Building:
+	return _move.building if is_moving() else null
 
 
 ## Puts down a paid-for blueprint of `definition` at `where`. `paid` is
@@ -392,6 +436,9 @@ func _make_ghost(definition: BuildingDefinition) -> BuildGhost:
 
 
 func _destroy_ghost() -> void:
+	if is_moving():
+		_move.end()
+		_move = null
 	_drop_line()
 	if _ghost != null and is_instance_valid(_ghost):
 		_ghost.queue_free()
@@ -438,7 +485,7 @@ func _update_ghost_transform() -> void:
 	_ghost.visible = true
 	var yaw: float = deg_to_rad(_ghost_yaw_degrees)
 	_snapped = FenceSnap.find(_cursor, yaw, _active_definition.footprint_size,
-		FenceSnap.standing(get_tree(), _active_definition.snap_family))
+		FenceSnap.standing(get_tree(), _active_definition.snap_family, _moved_building()))
 	_ghost.global_transform = _snapped.place if _snapped != null else Transform3D(Basis(Vector3.UP, yaw), _cursor)
 
 
@@ -447,9 +494,9 @@ func _compute_validity() -> bool:
 		return false
 	if _active_definition == null:
 		return false
-	if not ResourceManager.can_afford(cost_of(_active_definition)):
+	if not is_moving() and not ResourceManager.can_afford(cost_of(_active_definition)):
 		return false
-	return _ghost != null and _ghost.blockers().is_empty()
+	return _ghost != null and _ghost.blockers(_moved_building()).is_empty()
 
 
 func _update_validity(is_valid: bool, force: bool) -> void:

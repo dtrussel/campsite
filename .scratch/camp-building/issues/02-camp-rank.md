@@ -24,6 +24,7 @@ Blocked by: 01
 The campfire (`BaseCore.rank`) holds the rank and saves it; the recipes "Stone Ring" and "Stone Hearth" (effect `camp_rank`) raise it. Smoke scenario `camp_rank.gd`, padlocks in `build_bar.gd`, unit tests `test_base_core.gd` and `test_build_offer.gd`.
 
 - **What is on offer** lives in `game/scripts/buildings/build_offer.gd`: `BuildOffer.reason_off(definition)` is "" or why not. The bar, `BuildManager.choose()`, `enter_build_mode()` and the HUD's build slot ask it. For ticket 07, `rank_reason(rank)` answers for an upgrade, and `opened_by(rank)` feeds the banner. For ticket 11, the profile's answer goes in the same place. `BaseCore.rank_raised` tells whoever shows the rank.
+- Moving a building that stands does not ask what is on offer (`start_move()`), so nothing locked later holds it in place.
 - *Start* values: costs and HP as in the spec's table; 10 XP for each rank, as the old hearth gave. A refused choice is said on the bar for 2.5 s.
 - The rank's banner waits for a level-up's banner and a perk pick, and nightfall does not drop it.
 - The stone ring is 1,400 triangles, a 512 px bake (`stone_ring` in `art/props/forage.py`).

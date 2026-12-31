@@ -44,8 +44,9 @@ func show_valid(is_valid: bool) -> void:
 		mesh.material_override = _valid_material if is_valid else _invalid_material
 
 
-## What stands where the ghost is. Touching it is not being in the way.
-func blockers() -> Array[Node]:
+## What stands where the ghost is, less `except` (a building being
+## moved). Touching it is not being in the way.
+func blockers(except: Building = null) -> Array[Node]:
 	var size: Vector3 = _definition.footprint_size
 	var box: BoxShape3D = BoxShape3D.new()
 	box.size = Vector3(size.x - FenceSnap.TOUCH, size.y, size.z - FenceSnap.TOUCH)
@@ -56,7 +57,7 @@ func blockers() -> Array[Node]:
 	var out: Array[Node] = []
 	for hit in get_world_3d().direct_space_state.intersect_shape(query):
 		var body: Node = hit["collider"] as Node
-		if body != null and not body.is_in_group(BuildManager.GROUND_GROUP):
+		if body != null and body != except and not body.is_in_group(BuildManager.GROUND_GROUP):
 			out.append(body)
 	return out
 
