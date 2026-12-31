@@ -14,7 +14,7 @@ Blocked by: none
 - [x] Buildings outside the family (crate, post, trap) neither snap nor drag.
 - [x] Which buildings snap together is data, so the Gate (06) can join.
 - [x] Unit tests cover where a piece snaps and how a line is split and paid for. A smoke scenario drags a line it can only partly pay for.
-- [ ] `tools/check.sh` passes.
+- [x] `tools/check.sh` passes.
 
 ## Comments
 
