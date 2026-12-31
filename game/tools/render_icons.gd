@@ -34,6 +34,7 @@ func _ready() -> void:
 		["resin", _resin, 1.4, 0.8, 0.25, 0.0],
 		["torch", func() -> Node3D: return _custom("torch.glb", 1.0), 2.4, 1.4, 0.65, 0.4],
 		["fence", func() -> Node3D: return _custom("fence.glb", 1.0), 3.0, 1.6, 0.55, 0.35],
+		["gate", _gate, 3.0, 1.6, 0.55, 0.35],
 		["tower", func() -> Node3D: return _custom("watch_post.glb", 1.0), 5.2, 3.2, 1.35, 0.6],
 		["axe", func() -> Node3D: return _prop("adventurers/axe_1handed.gltf", 1.6, Vector3(0, 0, 0.6)), 2.2, 0.4, 0.4, 0.0],
 		["campfire", _campfire_custom, 2.9, 2.2, 0.25, 0.3],
@@ -515,6 +516,14 @@ func _snack() -> Node3D:
 
 
 ## Snap trap with its jaws open, as it sits in the world.
+func _gate() -> Node3D:
+	var root: Node3D = _custom("gate_posts.glb", 1.0)
+	var leaf: Node3D = _custom("gate_leaf.glb", 1.0)
+	leaf.position.x = -0.63
+	root.add_child(leaf)
+	return root
+
+
 func _trap() -> Node3D:
 	var root: Node3D = _custom("snap_trap_base.glb", 1.0)
 	for side in [-1.0, 1.0]:
