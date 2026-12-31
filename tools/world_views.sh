@@ -16,7 +16,7 @@
 # played through, so day alone is quick and night-fight alone is not.
 #
 # groves is a fifth view, taken only when asked for: the four groves, the
-# east lane and the road, each as <place>-day.png and <place>-night.png.
+# east lane and the road, each as <place>-day.png, -sunset.png and -night.png.
 # close is a sixth: the nearest zoom, at a berry bush with dressing beside
 # it, as close-day.png and close-night.png.
 #

@@ -14,8 +14,8 @@ extends Node
 
 const ViewBrightness: GDScript = preload("res://tests/sim/view_brightness.gd")
 const VIEWS: Array[String] = ["day", "sunset", "night", "night-fight"]
-## Asked for by name only: the map outside the camp, by day and by night,
-## saved as <place>-day.png and <place>-night.png.
+## Asked for by name only: the map outside the camp, by day, at sunset and
+## by night, saved as <place>-day.png and so on.
 const GROVES: String = "groves"
 ## Where Leo stands for each.
 const PLACES: Dictionary = {"pine-grove": Vector3(-9.0, 0.0, -8.6), "pond": Vector3(9.4, 0.0, -8.4),
@@ -28,7 +28,7 @@ const CLOSE: String = "close"
 const CLOSE_LEO: Vector3 = Vector3(4.4, 0.0, 6.2)
 
 ## Asked for by name only: the four mob lanes with mobs coming in, and the
-## forest edge beside them, by day and by night.
+## forest edge beside them, by day, at sunset and by night.
 const LANES: String = "lanes"
 ## Where Leo stands in each, and the way to the forest.
 const LANE_ENDS: Dictionary = {"lane-north": [Vector3(0.0, 0.0, -8.5), Vector3(0.0, 0.0, -1.0)],
@@ -81,6 +81,8 @@ func _ready() -> void:
 	if _wants(["sunset", "night", "night-fight", GROVES, CLOSE, LANES]):
 		await _next_phase()
 		await _take("sunset")
+		await _go_round("sunset")
+		await _go_down_lanes("sunset")
 	if _wants(["night", "night-fight", GROVES, CLOSE, LANES]):
 		await _next_phase()
 		await _take("night")

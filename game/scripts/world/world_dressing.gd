@@ -137,6 +137,14 @@ const WALL_FAR: Dictionary = {
 	WorldLayout.Zone.BERRY_HOLLOW: [["custom/tree_a.glb", 1.1, 1.5], ["custom/tree_b.glb", 1.1, 1.5],
 		["custom/tree_c.glb", 1.1, 1.5], ["custom/tree_a.glb", 1.2, 1.5]],
 }
+## The same trees again behind the wall, for close_horizon().
+const HORIZON_TREES: int = 56
+const HORIZON: Dictionary = {
+	WorldLayout.Zone.PINE_GROVE: GREEN_PINES,
+	WorldLayout.Zone.STONY_POND: GREEN_PINES,
+	WorldLayout.Zone.WOODLOT: BROADLEAF,
+	WorldLayout.Zone.BERRY_HOLLOW: BROADLEAF,
+}
 
 
 func _build_border() -> void:
@@ -192,10 +200,27 @@ func _place_far(models: Array, p: Vector2) -> void:
 	var yaw: float = _rng.randf() * TAU
 	if _hides_play(p):
 		return
-	var model: Node3D = _spawn_model(pick[0], Vector3(p.x, 0.0, p.y), size, yaw)
+	_add_far(pick[0], p, size, yaw)
+
+
+func _add_far(path: String, p: Vector2, size: float, yaw: float) -> void:
+	var model: Node3D = _spawn_model(path, Vector3(p.x, 0.0, p.y), size, yaw)
 	if model != null:
 		model.add_to_group(GraphicsQuality.FAR_FOREST)
 		GraphicsQuality.dress(model)
+
+
+## Woods all round behind the forest wall, also where a run keeps them out
+## of the camera's way (`_hides_play`). For the title and hero select,
+## whose low camera looks every way and out to the horizon.
+func close_horizon() -> void:
+	var woods: RandomNumberGenerator = RandomNumberGenerator.new()
+	woods.seed = dressing_seed
+	for i in range(HORIZON_TREES):
+		var angle: float = TAU * (float(i) + woods.randf_range(-0.4, 0.4)) / HORIZON_TREES
+		var p: Vector2 = _square_ring(angle, border_outer + woods.randf_range(-7.0, 1.0))
+		var pick: Array = HORIZON[WorldLayout.corner_zone(p)]
+		_add_far(pick[woods.randi() % pick.size()], p, woods.randf_range(1.3, 1.8), woods.randf() * TAU)
 
 
 # --- Haunted lane mouths near the mob spawns -------------------------------

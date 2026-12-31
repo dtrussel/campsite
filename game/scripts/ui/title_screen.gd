@@ -88,7 +88,7 @@ func _ready() -> void:
 		continue_slot.add_child(play)
 		_continue_caption = UiKit.label(caption, 15, UiKit.COLOR_GOLD_LIGHT)
 		_continue_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_continue_caption.add_theme_constant_override("outline_size", 6)
+		_continue_caption.add_theme_constant_override("outline_size", 10)
 		_continue_caption.add_theme_color_override("font_outline_color", UiKit.COLOR_INK)
 		continue_slot.add_child(_continue_caption)
 		buttons.add_child(continue_slot)
@@ -117,7 +117,7 @@ func _ready() -> void:
 			caption = "Locked  -  win Chapter %d first" % (chapter - 1)
 		var subtitle: Label = UiKit.label(caption, 15, UiKit.COLOR_GOLD_LIGHT)
 		subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		subtitle.add_theme_constant_override("outline_size", 6)
+		subtitle.add_theme_constant_override("outline_size", 10)
 		subtitle.add_theme_color_override("font_outline_color", UiKit.COLOR_INK)
 		slot.add_child(subtitle)
 		if play == null:
@@ -135,7 +135,7 @@ func _ready() -> void:
 			endless.tooltip_text += "\n" + best
 			var record: Label = UiKit.label(best, 15, UiKit.COLOR_GOLD_LIGHT)
 			record.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			record.add_theme_constant_override("outline_size", 6)
+			record.add_theme_constant_override("outline_size", 10)
 			record.add_theme_color_override("font_outline_color", UiKit.COLOR_INK)
 			endless_slot.add_child(record)
 			extra += 22.0

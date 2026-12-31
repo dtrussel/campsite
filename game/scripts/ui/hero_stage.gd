@@ -24,6 +24,7 @@ func _ready() -> void:
 	seat_heroes = false
 	super._ready()
 	_clear_foreground()
+	_clear_heading()
 	var heroes: Array[HeroDefinition] = HeroRoster.all()
 	for i in heroes.size():
 		var hero: HeroDefinition = heroes[i]
@@ -125,6 +126,15 @@ func _clear_foreground() -> void:
 				node.visible = false
 				if node is CollisionObject3D:
 					node.process_mode = Node.PROCESS_MODE_DISABLED
+
+
+## Hides the north lane's pumpkins: their grin would sit against the
+## heading's last word.
+func _clear_heading() -> void:
+	for pumpkin in find_children("*", "Node3D", true, false):
+		if (pumpkin.scene_file_path.contains("jack_o_lantern") or pumpkin.scene_file_path.contains("pumpkin_small")) \
+				and pumpkin.global_position.z < -10.0 and absf(pumpkin.global_position.x) < 7.0:
+			pumpkin.visible = false
 
 
 func _slot_x(index: int, count: int) -> float:

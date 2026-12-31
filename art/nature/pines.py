@@ -57,10 +57,17 @@ def shell(z, radius, height, droop, tone):
 BOUGH = [(0.0, 0.22), (0.4, 0.5), (0.74, 0.32)]
 
 
-def boughs(rng, tiers, tones):
+def tip_glow(level, tiers):
+    """How far tier `level` is lifted out of the dark: 1 at the tree's tip,
+    a half below it, 0 further down."""
+    return max(0.0, 1.0 - 0.5 * (len(tiers) - 1 - level))
+
+
+def boughs(rng, tiers, tones, glowing_tip):
     """Broad pointed boughs laid down every tier in rows like shingles, the
     last ones past its hem. One side of each is a shade darker, and each is
-    of one of `tones`: lighter to the hem and to the tree's tip."""
+    of one of `tones`: lighter to the hem and to the tree's tip. With
+    `glowing_tip` the dark feet of the boughs fade out up there."""
     bm = bmesh.new()
     colours = []
     for level, (z, radius, height, droop) in enumerate(tiers):
@@ -84,13 +91,24 @@ def boughs(rng, tiers, tones):
                 up = across.cross(along) if across.cross(along).z > 0 else along.cross(across)
                 size = rng.uniform(0.8, 1.2)
                 foot = out * r + Vector((0, 0, h)) - along * long * 0.45 + up * 0.03
+                reach = long * size
+                if glowing_tip and level == len(tiers) - 1 and row == 0:
+                    # Closed to a point: from the side an open ring of feet
+                    # shows its dark inside.
+                    end = foot + along * reach
+                    foot = out * 0.02 + Vector((0, 0, foot.z + 0.08))
+                    reach = (end - foot).length
+                    along = (end - foot).normalized()
+                    up = across.cross(along) if across.cross(along).z > 0 else along.cross(across)
                 light = 0.2 + 0.27 * row + 0.2 * up_tree + rng.uniform(-0.12, 0.12)
                 light += 0.15 * (level == len(tiers) - 1)  # no dark hat
+                if glowing_tip:
+                    light += 0.45 * tip_glow(level, tiers) ** 2
                 tone = max(1, min(len(tones) - 1, int(light * len(tones))))
-                rib = [foot + along * long * size * x + up * wide * 0.13 * (1.0 - x) for x in (0.0, 0.42)]
-                tip = foot + along * long * size - Vector((0, 0, 0.07))
+                rib = [foot + along * reach * x + up * wide * 0.13 * (1.0 - x) for x in (0.0, 0.42)]
+                tip = foot + along * reach - Vector((0, 0, 0.07))
                 for side in (1.0, -1.0):
-                    edge = [foot + along * long * size * x + across * wide * size * y * side - up * wide * 0.1 for x, y in BOUGH]
+                    edge = [foot + along * reach * x + across * wide * size * y * side - up * wide * 0.1 for x, y in BOUGH]
                     shade = 1.07 if side > 0 else 0.86
                     for tri in ((rib[0], edge[0], edge[1]), (rib[0], edge[1], rib[1]), (rib[1], edge[1], edge[2]),
                                 (rib[1], edge[2], tip)):
@@ -99,8 +117,11 @@ def boughs(rng, tiers, tones):
                             tri = tri[::-1]
                         bm.faces.new([bm.verts.new(p) for p in tri])
                         for p in tri:
-                            x = max(0.0, min(1.0, (p - foot).dot(along) / (long * size)))
-                            c = common.lerp(tones[max(tone - 2, 0)], tones[tone], min(1.0, x * 1.5))
+                            x = max(0.0, min(1.0, (p - foot).dot(along) / reach))
+                            foot_tone = tones[max(tone - 2, 0)]
+                            if glowing_tip:
+                                foot_tone = common.lerp(foot_tone, tones[tone], 0.9 * tip_glow(level, tiers))
+                            c = common.lerp(foot_tone, tones[tone], min(1.0, x * 1.5))
                             colours.append(tuple(min(1.0, v * shade) for v in c))
     obj = common.mesh_object("boughs", bm)
     for poly in obj.data.polygons:
@@ -163,8 +184,12 @@ def build(name, seed, count, base_radius, total, tones=AUTUMN):
         radius = base_radius * 0.72 * (1.0 - i / max(count - 1, 1) * 0.62)
         tiers.append((z, radius, step * 1.55, step * 0.45))
         z += step
-    cones = common.join([shell(*tier, tones[0]) for tier in tiers], "cones")
-    laid = boughs(rng, tiers, tones)
+    # Dark red between the boughs reads as burnt at the narrow tip, where
+    # there is more cone than bough; dark green reads as shade.
+    glowing_tip = tones is AUTUMN
+    cones = common.join([shell(*tier, common.lerp(tones[0], tones[4], tip_glow(level, tiers)) if glowing_tip else tones[0])
+                         for level, tier in enumerate(tiers)], "cones")
+    laid = boughs(rng, tiers, tones, glowing_tip)
     lows = [cones, laid]
     dense = []
     for obj in lows:

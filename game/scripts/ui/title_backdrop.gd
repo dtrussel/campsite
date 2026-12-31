@@ -29,7 +29,7 @@ func _ready() -> void:
 	_build_environment()
 	var ground: MeshInstance3D = MeshInstance3D.new()
 	var plane: PlaneMesh = PlaneMesh.new()
-	plane.size = Vector2(120, 120)
+	plane.size = Vector2(400, 400)  # its edge lost in the fog
 	ground.mesh = plane
 	GroundPaint.apply_to(GROUND_MATERIAL as ShaderMaterial)
 	ground.material_override = GROUND_MATERIAL
@@ -42,6 +42,7 @@ func _ready() -> void:
 	add_child(style)
 	var dressing: Node3D = load("res://scripts/world/world_dressing.gd").new()
 	add_child(dressing)
+	dressing.close_horizon()
 
 	var fire: Node3D = CAMPFIRE_SCENE.instantiate()
 	fire.remove_from_group("base_core")
