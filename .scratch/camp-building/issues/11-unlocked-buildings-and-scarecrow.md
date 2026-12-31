@@ -30,3 +30,4 @@ Choices:
 - A profile imported from the old `story.cfg`, which never recorded a win, counts as having beaten Chapter 1 if it had started Chapter 2 (`Profile.has_beaten_chapter`), as the Chapter 2 and Endless locks do.
 - Debug and playtest builds do not open the buildings, though they open every chapter.
 - The balance sim does not build one yet.
+- `chapter_1.gd`'s "the slam lands at impact" failed once in a stalled pass. It is a race in the test, shown on the code without this ticket too: its loop could give up in the very frame whose timers land the slam. It now lets that frame finish.
