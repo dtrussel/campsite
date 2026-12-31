@@ -497,6 +497,12 @@ the next rank.
   | Wooden Fence | Reinforced Wall | the difference: 3 stone, 2 clay | 150 HP instead of 50 | 2 |
   | Gate | Reinforced Gate | the difference: 2 stone, 1 clay, 1 scrap | 150 HP instead of 40 | 2 |
   | Snap Trap | Wide Trap | the difference: 2 wood, 2 scrap | up to 3 imps a snap | 2 |
+  | Watch Post | Long Sling Post | 4 wood, 2 scrap | reach 8 m instead of 5 m | 3 |
+  | Watch Post | Boulder Sling Post | 2 wood, 5 stone, 2 clay | hits every mob within 1.5 m of its target | 3 |
+
+- A Watch Post becomes one of the two. Its card shows them side by side;
+  ordering one takes the other off, unless it is taken back. Both keep the
+  Watch Post's 80 HP and 2 damage every 1.2 s.
 
 - Ordering one pays for it, by day or at night, and makes the building a
   **work site**: the new shape rises as a ghost over the old one, with a

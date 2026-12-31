@@ -19,6 +19,9 @@ const MARGIN_SIDE: float = 10.0
 ## Pixels between the building and the card.
 const GAP: float = 26.0
 const _BUTTON_HEIGHT: float = 44.0
+## More actions than this (a choice of upgrades) stand in two columns: one
+## would run off the bottom of the screen.
+const _MOST_IN_A_COLUMN: int = 3
 
 ## The building the card is for, or null while it is closed.
 var building: Building = null
@@ -27,7 +30,7 @@ var _panel: PanelContainer = null
 var _name: Label = null
 var _hp: HudWidgets.StatBar = null
 var _hint: Label = null
-var _rows: VBoxContainer = null
+var _rows: GridContainer = null
 var _actions: Array[BuildingAction] = []
 var _shown_hp: int = -1
 var _shown_stage: Upgrade.Stage = Upgrade.Stage.NONE
@@ -66,7 +69,9 @@ func _ready() -> void:
 	column.add_child(_hp)
 	_hint = _line("", UiKit.COLOR_LEAF)
 	column.add_child(_hint)
-	_rows = UiKit.vbox(6)
+	_rows = GridContainer.new()
+	_rows.add_theme_constant_override("h_separation", 14)
+	_rows.add_theme_constant_override("v_separation", 6)
 	column.add_child(_rows)
 	ResourceManager.resource_changed.connect(func(_id: StringName, _value: int, _delta: int) -> void: _refresh())
 	ResourceManager.caps_changed.connect(_refresh)
@@ -147,6 +152,7 @@ func _refresh() -> void:
 		return
 	_clear_rows()
 	_actions = now
+	_rows.columns = 1 if now.size() <= _MOST_IN_A_COLUMN else 2
 	for action in now:
 		_rows.add_child(_make_row(action))
 	_panel.reset_size()
@@ -182,6 +188,7 @@ func _right_click_hint() -> String:
 ## why it is off.
 func _make_row(action: BuildingAction) -> Control:
 	var row: VBoxContainer = UiKit.vbox(2)
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(UiKit.divider(WIDTH - 40.0))
 	var button: Button = HudWidgets.icon_button(action.glyph, action.label, _on_action.bind(action),
 		UiKit.COLOR_GOLD_LIGHT, action.picture, false, _BUTTON_HEIGHT)
