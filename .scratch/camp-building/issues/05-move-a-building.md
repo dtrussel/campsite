@@ -13,7 +13,7 @@ Blocked by: 04
 - [x] A Crafting Table or Storage Crate being moved never drops the stash cap or loses stored items.
 - [x] Paths and dressing follow the building to its new spot and free the old one.
 - [x] A smoke scenario moves a damaged building, cancels a move, has night fall during one, and continues a run with a moved building.
-- [ ] `tools/check.sh` passes.
+- [x] `tools/check.sh` passes.
 
 ## Comments
 
