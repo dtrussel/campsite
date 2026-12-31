@@ -11,6 +11,7 @@ extends Node3D
 ## and camera.
 
 const GROUND_MATERIAL: Material = preload("res://assets/materials/painted_ground.tres")
+const WorldLighting: GDScript = preload("res://scripts/world/world_lighting.gd")
 const CAMPFIRE_SCENE: PackedScene = preload("res://scenes/base/CampfireCore.tscn")
 const ASSETS: String = "res://assets/"
 
@@ -103,6 +104,7 @@ func _build_environment() -> void:
 	var dusk: Dictionary = {
 		"sun_color": Color(1.0, 0.5, 0.35), "sun_energy": 0.55,
 		"ambient": Color(0.38, 0.3, 0.5), "ambient_energy": 0.55,
+		"shadow": Color(0.48, 0.42, 0.52), "shadow_energy": 0.08,
 		"sky_top": Color(0.08, 0.08, 0.25), "sky_horizon": Color(0.85, 0.42, 0.35),
 		"fog": Color(0.35, 0.22, 0.35),
 	}
@@ -139,6 +141,7 @@ func _build_environment() -> void:
 	sun.light_energy = dusk["sun_energy"]
 	sun.shadow_enabled = true
 	add_child(sun)
+	WorldLighting.fill_shadows(dusk["shadow"], dusk["shadow_energy"])
 	# The same tilt-shift and warm grade as in a run, at dusk.
 	var post: PostFx = PostFx.new()
 	post.follow_time = false

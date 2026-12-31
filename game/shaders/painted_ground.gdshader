@@ -1,5 +1,7 @@
 shader_type spatial;
-render_mode diffuse_lambert, specular_disabled;
+render_mode specular_disabled;
+
+#include "res://shaders/painted_world_light.gdshaderinc"
 
 // Hand-painted ground: tiling painted textures baked by
 // art/ground/textures.py (grass, packed dirt, autumn leaf litter). Where

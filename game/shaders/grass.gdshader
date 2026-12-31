@@ -1,5 +1,7 @@
 shader_type spatial;
-render_mode cull_disabled, diffuse_lambert, specular_disabled;
+render_mode cull_disabled, specular_disabled;
+
+#include "res://shaders/painted_world_light.gdshaderinc"
 
 // Stylized grass tufts for a MultiMesh. Blades sway in a slow wind
 // that travels across the field; colour grades from a dark base to the

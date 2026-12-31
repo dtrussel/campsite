@@ -17,7 +17,8 @@ By night it becomes **a deep blue world with warm pools of fire and lantern ligh
    - The top and bottom of the frame blur softly; the play band in the middle stays crisp. Since playtest 1 (044) the default blur is Soft (half the old radius, a wider crisp band); Strong keeps the original look. The full look described here is the High graphics quality; Medium, the default, leaves out the blur, the ink line on props and the far forest's shadows, and Low also the sun shadows, the glow and half the grass.
    - The UI is never blurred.
 2. **Golden hour by day.**
-   - Light is warm amber and saturated. Shadows are deep but warm: brown and plum, never grey.
+   - The gold is in the sunlight on lit tops, not a wash over the picture: the day's sun is only slightly golden, so grass is fresh green, wood red-brown and canvas pale, each apart from the ochre dirt. The heavy amber belongs to sunset.
+   - Shadows are deep but warm: brown and plum, never grey or black. Each phase of `world_lighting.gd` has their colour (`shadow`); the ground and the grass take it through `painted_world_light.gdshaderinc`.
    - The dirt clearing glows orange-ochre.
 3. **Dense, flowery nature.**
    - Wildflowers are everywhere: yellow, white daisies and purple lupine spikes.

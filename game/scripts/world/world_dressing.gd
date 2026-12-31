@@ -21,6 +21,12 @@ extends Node3D
 
 const GRASS_SHADER: Shader = preload("res://shaders/grass.gdshader")
 const WATER_SHADER: Shader = preload("res://shaders/pond_water.gdshader")
+## The camp's wood is deeper and redder than the dirt it stands on, so
+## each keeps its own colour by day. The wooden buildings have the same
+## tint in their scenes, and the tent's canvas has its own in Cosmetics.
+const WOOD_TINT: Color = Color(0.82, 0.71, 0.66)
+const WOODEN: PackedStringArray = ["crate", "barrel", "camp_sign", "log_seat", "stump_seat", "lantern_post", "woodpile",
+	"cook_tripod", "market_stall"]
 
 @export var dressing_seed: int = 1337
 @export var grass_count: int = 3400
@@ -774,6 +780,8 @@ func _spawn_model(path: String, position: Vector3, uniform_scale: float, yaw: fl
 	# out the hand-painted texture.
 	if (path.contains("tree_") or path.contains("pine_") or path.contains("bush")) and not path.contains("dead"):
 		node.set_meta(Stylize.FOLIAGE_META, true)
+	if WOODEN.has(path.get_file().get_basename()):
+		node.set_meta(Stylize.TINT_META, WOOD_TINT)
 	add_child(node)
 	return node
 
