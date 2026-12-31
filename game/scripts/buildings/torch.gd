@@ -31,6 +31,8 @@ extends Node3D
 @export var ring_path: NodePath = ^"Radius"
 @export var light_path: NodePath = ^"Fire"
 
+## The ground its lantern stands on (a Glow Lantern's is its building's).
+const FOOT: Rect2 = Rect2(-0.16, -0.16, 0.32, 0.32)
 const EMBER_HEART: StringName = &"ember_heart"
 ## Every lit torch (and Glow Lantern aura); a torch leaves it as it goes out.
 const GROUP: StringName = &"torches"
@@ -54,6 +56,7 @@ func _ready() -> void:
 	add_to_group(GROUP)
 	if burns_out_at_dawn:
 		TimeManager.dawn_started.connect(_on_dawn_started)
+		add_child(Footprint.new(FOOT))
 
 
 ## Lit by `placer`: applies the placer's torch perks (Ember Heart).

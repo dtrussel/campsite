@@ -251,6 +251,7 @@ The plan lives in `WorldLayout`. `GroundPaint` paints it on the ground once, whe
 - **Calm, and visibly painted.** Broad brush strokes and little fans of blades, no grain, no thin single blades. Dark tufts are few and soft, so that heroes, mobs and pickups stand out.
 - **A crisp edge.** Grass meets dirt in whole painted blades with a plum shade under them; small clumps lean over the edge. `WorldLayout.dirt_edge()` is that line for anything placed along it (the same wobble is in `ground_plan.gdshader`: change both).
 - **Plants** are `PlantField`s, one per kind, of meshes built with `PlantMesh` (broad folded leaves in vertex colours). `GrassField` places the grass.
+- **Dressing makes way.** What stands under a building, a blueprint or a torch is hidden while that stands. `PlantField`s take part by themselves; any other small thing joins with one call, `MakesWay.join(node)`. Give it no collider.
 - **Lamps light the ground through `GroundGlow`.** Godot lights one object with at most eight lamps and drops the rest in no set order, which could put the campfire out on the ground. `GroundGlow` paints every lamp's light into one small texture that the ground and the plants look up, the campfire first, up to 32 lamps. New lamps take part by themselves; a new ground or plant shader has to include `ground_glow.gdshaderinc`. Models are still lit by Godot, eight lamps at most each.
 
 ## UI: "campcraft" (feature 033)

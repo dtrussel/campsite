@@ -4,9 +4,8 @@ extends MultiMeshInstance3D
 ## PlantField
 ##
 ## All the plants of one kind on the map, drawn in one go (plant.gdshader).
-## `spots` says where each stands. The graphics card's copy cannot be read
-## back in a headless run, so to hide one, give its instance in `multimesh`
-## an empty transform, and to bring it back the one in `spots`.
+## `spots` says where each stands. Those under a building are hidden while
+## it stands (MakesWay).
 
 const SHADER: Shader = preload("res://shaders/plant.gdshader")
 ## Every field, for whoever has to find the plants at a spot.
@@ -34,3 +33,4 @@ func _init(kind: String, mesh: ArrayMesh, at: Array[Transform3D], colours: Array
 	paint.set_shader_parameter("gold_amount", gold)
 	material_override = paint
 	GroundGlow.light(self, paint)
+	MakesWay.join(self, spots)

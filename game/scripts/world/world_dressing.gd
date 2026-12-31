@@ -28,6 +28,14 @@ const WOOD_TINT: Color = Color(0.82, 0.71, 0.66)
 const WOODEN: PackedStringArray = ["crate", "barrel", "camp_sign", "log_seat", "stump_seat", "lantern_post", "woodpile",
 	"cook_tripod", "market_stall"]
 
+## Low things that one can build on: they make way (MakesWay). Trees,
+## posts and what blocks the way stay. Up to LARGEST_SMALL in scale, or
+## LARGEST_STONE.
+const SMALL: PackedStringArray = ["crate", "barrel", "water_bucket", "log_seat", "stump_seat", "cook_tripod", "camp_lantern",
+	"toadstools", "flower_bush", "tree_stump", "pumpkin_small", "rock_a", "rock_b", "rock_c"]
+const LARGEST_SMALL: float = 1.5
+const LARGEST_STONE: float = 0.6
+
 ## Where _rng goes on for the flowers and for the forest: neither moves
 ## when something before it is placed differently.
 const FLOWERS_STATE: int = 8566093123150836312
@@ -135,6 +143,7 @@ func _add_flower_multimesh(node_name: String, mesh: ArrayMesh, data: Array, colo
 	material.set_shader_parameter("wind_strength", wind)
 	instance.material_override = material
 	GroundGlow.light(instance, material)
+	MakesWay.join(instance, Array(data[0], TYPE_TRANSFORM3D, &"", null))
 	add_child(instance)
 
 
@@ -698,6 +707,8 @@ func _spawn_model(path: String, position: Vector3, uniform_scale: float, yaw: fl
 		node.set_meta(Stylize.FOLIAGE_META, true)
 	if WOODEN.has(path.get_file().get_basename()):
 		node.set_meta(Stylize.TINT_META, WOOD_TINT)
+	if SMALL.has(path.get_file().get_basename()) and uniform_scale <= (LARGEST_STONE if path.contains("rock_") else LARGEST_SMALL):
+		MakesWay.join(node)
 	add_child(node)
 	return node
 

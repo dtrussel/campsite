@@ -4,12 +4,13 @@ extends Node
 ## camp by day, and by night with a full field of mobs, on each graphics
 ## quality. Counts, not
 ## milliseconds, so any machine gives the same answer. Also checks that
-## GroundPaint has painted the ground. Needs a renderer
+## GroundPaint has painted the ground and that grass makes way for a
+## building. Needs a renderer
 ## but no graphics card, and a 1280x720 window (mesh detail follows it):
 ##   xvfb-run -a -s "-screen 0 1280x720x24" godot --path game \
 ##     --resolution 1280x720 --fixed-fps 60 res://tests/sim/frame_budget.tscn
 ## Over budget on purpose? Raise the number here and say why in the commit.
-## Exits 1 when a view is over or the ground is bare.
+## Exits 1 when a view is over or a check fails.
 
 ## view -> the most draw calls and triangles; about 5% over what it draws.
 const BUDGET: Dictionary = {
@@ -56,6 +57,7 @@ func _ready() -> void:
 		_over += 1
 	await _measure("night")
 	await _check_firelight()
+	await _check_makes_way()
 	print("frame_budget: PASSED" if _over == 0 else "frame_budget: FAILED")
 	get_tree().quit(0 if _over == 0 else 1)
 
@@ -109,6 +111,25 @@ func _check_firelight() -> void:
 	print("frame_budget: %s the campfire lights the ground among 20 lamps: %.2f, the lamps %.2f" % [
 		"ok  " if shines else "FAIL", lit.r, lit.b])
 	if not shines:
+		_over += 1
+
+
+## A plant under a blueprint is really gone from what is drawn, and back
+## after (MakesWay): a headless run keeps no copy to look at.
+func _check_makes_way() -> void:
+	var grass: PlantField = get_tree().root.find_child("Grass", true, false) as PlantField
+	var sizes: Array[float] = []
+	var crate: Building = BuildManager.place_blueprint(BuildManager.get_definition(&"storage_crate"),
+		Transform3D(Basis.IDENTITY, grass.spots[0].origin))
+	await _frames(3)
+	sizes.append(grass.multimesh.get_instance_transform(0).basis.y.length())
+	crate.queue_free()
+	await _frames(3)
+	sizes.append(grass.multimesh.get_instance_transform(0).basis.y.length())
+	var works: bool = sizes[0] == 0.0 and sizes[1] > 0.1
+	print("frame_budget: %s grass makes way for a blueprint: size %.2f under it, %.2f after" % [
+		"ok  " if works else "FAIL", sizes[0], sizes[1]])
+	if not works:
 		_over += 1
 
 
