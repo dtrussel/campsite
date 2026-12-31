@@ -22,7 +22,7 @@ Blocked by: 10
 - **Haunted ends:** the dead trees are new models (clawed limbs of broad planes, about 430 to 690 triangles instead of 1,400). They and the jack-o'-lanterns stood in the lanes, over the knee; now they stand beside them, and the lanterns face the camera.
 - **Trails:** they taper off toward the camp instead of ending in a blunt patch, and no flowers grow on them. The forest floor's edge is ragged where it ran in a straight line.
 - **Checks:** `_validate_lanes` (nothing over the knee in a lane past 8 m from the fire; no dressing between the camera and a mob, by a ray to its chest, every metre from 8 to 16 m). It failed on 16 counts before. It looks at the dressing only: the Woodlot's trees one can fell are not checked.
-- **Mobs seen as early:** imps held still at 11, 13.5 and 16 m in every lane, Medium, by day and night, each photographed with and without the imp, here and in the code from before the feature. Visible pixels per imp are 98% to 123% of before, their contrast 95% or more of it. In the south lane the two further ones are below the picture's edge, then as now.
+- **Mobs seen as early:** imps held still at 11, 13.5 and 16 m in every lane, Medium, by day and night, each photographed with and without the imp, here and in the code from before the feature. Visible pixels per imp are 98% to 123% of before, their contrast 93% to 119% (the lowest: one imp in the west lane by night). In the south lane the two further ones are below the picture's edge, then as now.
 
 **Measured on Medium** (draw calls / triangles, before this ticket and now; the night with 14 imps around the hero)
 
