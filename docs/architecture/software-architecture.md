@@ -253,8 +253,8 @@ announcements.
 
 **What is on offer** has one home,
 `game/scripts/buildings/build_offer.gd`. `BuildOffer.reason_off(definition)`
-is "" or why a building cannot be built yet (today its
-`needs_camp_rank`); the bar, `BuildManager.choose()` and
+is "" or why a building cannot be built yet (not unlocked, its
+`needs_camp_rank`, or `one_at_a_time` and one stands); the bar, `BuildManager.choose()` and
 `enter_build_mode()` and the HUD's build slot all ask it.
 `rank_reason(rank)` answers for anything else with a rank, and
 `opened_by(rank)` lists what a rank opens. The rank itself is
@@ -1002,7 +1002,7 @@ which a run ending never deletes.
   `last_hero_pick`, `record_starting_perk_pick` / `starting_perk_pick`,
   `record_outfit_pick(hero, id)` / `outfit_pick(hero)`,
   `record_tent_pick` / `tent_pick`. Chapters: `record_chapter_won`,
-  `is_chapter_won`, `is_chapter_unlocked`. Endless: `record_endless`,
+  `is_chapter_won`, `has_beaten_chapter`, `is_chapter_unlocked`. Endless: `record_endless`,
   `endless_best_night`, `endless_best_hero`, `is_endless_unlocked`.
   Badges: `is_badge_earned`, `stat_total`, `has_won_with`, and the
   test-only `grant_badge_for_tests(id)`. Plus `delete` and `reload`.
@@ -1127,6 +1127,15 @@ state, so Delete profile resets it and a run never saves it.
   hands it to `PerkManager.take_starting` when a new run's scene is
   ready (never on Continue), and the run save keeps it with the hero's
   perks.
+- **Buildings:** `BuildingUnlocks`
+  (`game/scripts/meta/building_unlocks.gd`) lists the buildings a chapter
+  or a badge opens and asks the profile (`has_beaten_chapter`,
+  `is_badge_earned`) each time; nothing is stored.
+  `BuildManager.get_known_definitions()`, the build bar's list, leaves
+  out those not open, and `get_all_definitions()` has every one (the
+  warm-up shows them all). `told_by(badge)` is what the scrapbook card
+  and the toast say. A new unlocked building is one line in the list;
+  `one_at_a_time` in its data makes `BuildOffer` refuse a second.
 
 ## I. Testing strategy
 

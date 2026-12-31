@@ -36,6 +36,16 @@ STRIPE = (0.86, 0.26, 0.2)
 CANVAS_SHADE = (0.8, 0.68, 0.5)
 ROOF = (0.72, 0.22, 0.16)
 ROOF_LIGHT = (0.92, 0.42, 0.24)
+STRAW = (0.86, 0.66, 0.28)
+STRAW_LIGHT = (0.97, 0.83, 0.45)
+STRAW_DARK = (0.56, 0.38, 0.15)
+SHIRT = (0.8, 0.27, 0.2)
+SHIRT_DARK = (0.46, 0.13, 0.13)
+PATCH = (0.35, 0.5, 0.6)
+SACK = (0.88, 0.74, 0.5)
+HAT = (0.36, 0.25, 0.17)
+HAT_LIGHT = (0.52, 0.37, 0.24)
+INK = (0.13, 0.09, 0.08)
 
 
 # --- Primitive builders -----------------------------------------------------
@@ -1422,11 +1432,141 @@ def moon_lantern():
     detail.bake_prop(parts, "moon_lantern", budget=2400, size=1024, preview_elevation=15, ray=0.04)
 
 
+def _straw(root, direction, count, length, spread, seed=0, width=0.022):
+    """A tuft of flat, pointed straws from `root` along `direction`."""
+    rng = random.Random(seed)
+    axis = Vector(direction).normalized()
+    side = axis.orthogonal().normalized()
+    up = axis.cross(side)
+    bm = bmesh.new()
+    colours = []
+    for k in range(count):
+        a = math.tau * (k + rng.uniform(-0.2, 0.2)) / count
+        out = side * math.cos(a) + up * math.sin(a)
+        tip = Vector(root) + axis * length * rng.uniform(0.75, 1.1) + out * spread * rng.uniform(0.7, 1.1)
+        foot = Vector(root) + out * spread * 0.35
+        across = axis.cross(out).normalized() * width
+        ring = [bm.verts.new(foot + across), bm.verts.new(foot + out * width * 0.7), bm.verts.new(foot - across)]
+        point = bm.verts.new(tip)
+        for i in range(3):
+            bm.faces.new((ring[i], ring[(i + 1) % 3], point))
+        bm.faces.new(list(reversed(ring)))
+        tone = common.lerp(STRAW, STRAW_LIGHT, rng.random())
+        colours += [common.lerp(tone, STRAW_DARK, 0.6)] * 3 + [tone]
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    obj = common.mesh_object("straw", bm)
+    _vertex_colours(obj, colours)
+    return obj
+
+
+def _shirt_colour(p, _n):
+    """Red camp flannel: broad darker checks and a cream line."""
+    c = SHIRT
+    if math.sin(p.x * 24.0) > 0.15:
+        c = common.lerp(c, SHIRT_DARK, 0.55)
+    if math.sin(p.z * 24.0) > 0.15:
+        c = common.lerp(c, SHIRT_DARK, 0.55)
+    return common.lerp(c, CANVAS, _clamp(noise.noise(p * 9.0)) * 0.18)
+
+
+def scarecrow():
+    """A post and a crosspiece in an old flannel camp shirt stuffed with
+    straw, a stitched sack head under a felt hat, and a small lantern on
+    one arm: what an imp takes for a kid with a light."""
+    common.reset(12)
+    parts = [detail.bark_log(1.4, 0.055, rotation=(0, math.radians(-90), 0), location=(0, 0, 0.7), seed=3, segments=36),
+             detail.bark_log(1.3, 0.04, rotation=(0, math.radians(4), 0), location=(0, 0, 1.2), seed=5, segments=30)]
+
+    def slim(a, z, r):
+        return r * (1.0 - 0.32 * abs(math.sin(a)) + 0.03 * math.cos(a * 5 + z * 9))
+    shirt = revolve([(0.0, 0.6), (0.24, 0.58), (0.27, 0.62), (0.27, 0.72), (0.23, 0.8), (0.23, 0.88), (0.25, 0.97),
+                     (0.27, 1.06), (0.27, 1.14), (0.25, 1.22), (0.19, 1.3), (0.1, 1.35), (0.0, 1.36)], 64,
+                    shape=slim, name="shirt")
+    bm = bmesh.new()
+    bm.from_mesh(shirt.data)
+    bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=3, use_grid_fill=True)
+    bm.to_mesh(shirt.data)
+    bm.free()
+    common.color_by(shirt, _shirt_colour, smooth=True)
+    parts.append(shirt)
+    parts.append(rope_loop(0.235, 0.022, (0, 0, 0.84), squash=0.72))
+    parts.append(_straw((0, 0, 0.64), (0, 0, -1), 11, 0.2, 0.25, seed=2, width=0.055))
+    for sx in (-1, 1):
+        sleeve = _roll(0.36, 0.1, _shirt_colour, segments=32)
+        parts.append(place(sleeve, (sx * 0.37, 0, 1.2 - sx * 0.025), (0, math.radians(4), 0)))
+        parts.append(_straw((sx * 0.52, 0, 1.2 - sx * 0.036), (sx, 0, -0.15), 7, 0.2, 0.11, seed=4 + sx, width=0.045))
+    parts.append(board((0.13, 0.02, 0.13), location=(0.1, -0.19, 1.02), rotation=(0, 0.2, 0.12), seed=8, base=PATCH, light=PATCH,
+                       dark=CANVAS_SHADE, knots=False))
+
+    # The sack head, its face to the front.
+    bm = bmesh.new()
+    bmesh.ops.create_icosphere(bm, subdivisions=6, radius=0.21)
+    for v in bm.verts:
+        v.co.z *= 0.98
+        v.co.x *= 1.06
+        if v.co.z < -0.1:
+            v.co.xy *= 1.0 - (-0.1 - v.co.z) * 3.0
+        v.co += v.normal * noise.noise(v.co * 9.0) * 0.012
+    head = common.mesh_object("head", bm)
+    common.shade_smooth(head)
+
+    def face(p, _n):
+        weave = 0.5 + 0.5 * math.sin(p.x * 230.0) * math.sin(p.z * 230.0)
+        c = common.lerp(SACK, CANVAS_SHADE, 0.35 * weave + 0.3 * _clamp(noise.noise(p * 8.0)))
+        if p.y > 0:
+            return c
+        for sx in (-1, 1):
+            if (p.x - sx * 0.085) ** 2 + ((p.z - 0.005) * 0.85) ** 2 < 0.034 ** 2:
+                return INK
+            if (p.x - sx * 0.135) ** 2 + (p.z + 0.055) ** 2 < 0.03 ** 2:
+                c = common.lerp(c, STRIPE, 0.45)
+        smile = -0.095 + p.x * p.x * 5.0
+        if abs(p.x) < 0.095 and abs(p.z - smile) < 0.011:
+            return INK
+        if abs(p.x) < 0.095 and abs(p.z - smile) < 0.026 and abs(math.sin(p.x * 78.0)) > 0.86:
+            return INK
+        return c
+    common.color_by(head, face, smooth=True)
+    head.scale = (1.18, 1.12, 1.18)
+    parts.append(place(head, (0, -0.03, 1.57), (-0.12, 0.09, 0)))
+    parts.append(rope_loop(0.12, 0.024, (0, -0.01, 1.375)))
+    parts.append(_straw((0, -0.01, 1.4), (0, 0, -1), 9, 0.13, 0.22, seed=9, width=0.045))
+
+    # A wide felt hat, its crown knocked to one side.
+    hat = revolve([(0.0, 0.0), (0.2, -0.005), (0.33, -0.035), (0.345, -0.02), (0.21, 0.035), (0.19, 0.06), (0.17, 0.17),
+                   (0.12, 0.27), (0.05, 0.31), (0.0, 0.315)], 56,
+                  shape=lambda a, z, r: r * (1.0 + 0.045 * math.sin(a * 3 + 1.0)), name="hat")
+    bm = bmesh.new()
+    bm.from_mesh(hat.data)
+    bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=3, use_grid_fill=True)
+    for v in bm.verts:
+        v.co.x += max(0.0, v.co.z - 0.1) ** 2 * 1.6
+    bm.to_mesh(hat.data)
+    bm.free()
+
+    def felt(p, _n):
+        c = common.lerp(HAT, HAT_LIGHT, _clamp(0.45 + noise.noise(p * 7.0)))
+        return STRIPE if 0.055 < p.z < 0.105 and Vector((p.x, p.y)).length < 0.2 else c
+    common.color_by(hat, felt, smooth=True)
+    parts.append(place(hat, (0, 0.05, 1.71), (-0.34, 0.13, 0)))
+    parts.append(_straw((0, 0.0, 1.68), (0, -0.4, -1), 9, 0.1, 0.2, seed=14, width=0.03))
+
+    # The lantern on its left arm.
+    x = 0.6
+    parts.append(rope_tube([(x, 0, 1.17), (x, 0, 1.0)], 0.014))
+    lamp = revolve([(0.0, 0.76), (0.075, 0.76), (0.08, 0.785), (0.062, 0.795), (0.075, 0.85), (0.062, 0.915), (0.085, 0.925),
+                    (0.05, 0.965), (0.02, 1.0), (0.0, 1.005)], 28, name="lamp")
+    common.color_by(lamp, lambda p, n: (1.0, 0.76, 0.3) if 0.797 < p.z < 0.912 and abs(math.sin(math.atan2(p.y, p.x) * 2)) > 0.2
+                    else IRON, smooth=False)
+    parts.append(place(lamp, (x, 0, 0)))
+    detail.bake_prop(parts, "scarecrow", budget=1450, size=512, preview_elevation=20, ray=0.04)
+
+
 PROPS = {
     "campfire": campfire, "tent": tent, "fence": fence, "gate_posts": gate_posts, "gate_leaf": gate_leaf,
     "watch_post": watch_post, "torch": torch,
     "woodpile": woodpile, "crate": crate, "barrel": barrel,
-    "hammer": hammer, "moon_lantern": moon_lantern,
+    "hammer": hammer, "moon_lantern": moon_lantern, "scarecrow": scarecrow,
 }
 
 if __name__ == "__main__":

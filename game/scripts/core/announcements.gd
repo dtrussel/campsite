@@ -171,7 +171,10 @@ func _hook_progress() -> void:
 	ProgressionManager.level_up.connect(_on_level_up)
 	CraftingManager.crafted.connect(_on_crafted)
 	Profile.badge_earned.connect(func(badge: BadgeDefinition) -> void:
-		toast("Badge earned: %s!" % badge.display_name, badge.icon))
+		toast("Badge earned: %s!" % badge.display_name, badge.icon)
+		if GameManager.is_playing():  # the end screen names what a win opens
+			for building in BuildingUnlocks.told_by(badge):
+				toast("New building: %s!" % building.display_name, building.icon.resource_path.get_file().get_basename()))
 	GameManager.day_chest_placed.connect(_on_day_chest_placed)
 
 

@@ -140,10 +140,11 @@ func _check_says_whether_it_can_be_placed() -> void:
 	await _press(&"toggle_build_mode")
 
 
-## Eleven buildings (three stand in for those to come): the keys end at the
+## Eleven buildings (two stand in for those to come): the keys end at the
 ## tenth, and the bar stays clear of the rest of the HUD.
 func _check_eleven() -> void:
-	var known: Array[BuildingDefinition] = BuildManager.get_known_definitions()
+	Profile.record_chapter_won(1)  # everything on the list is on the bar
+	var known: Array[BuildingDefinition] = BuildManager.get("_definitions")
 	var real: int = known.size()
 	for i in ELEVEN - real:
 		var extra: BuildingDefinition = BuildManager.get_definition(&"crafting_table").duplicate() as BuildingDefinition

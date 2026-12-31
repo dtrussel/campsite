@@ -50,6 +50,14 @@ func test_a_chapter_won_reads_as_won() -> void:
 	check(not profile.is_chapter_won(2), "winning Chapter 1 does not win Chapter 2")
 
 
+func test_the_story_seen_stands_in_for_an_old_win() -> void:
+	check(not profile.has_beaten_chapter(1) and not profile.has_beaten_chapter(2), "a new profile has beaten no chapter")
+	profile.mark_seen(StoryLibrary.TRUE_ENDING)
+	check(profile.has_beaten_chapter(2) and not profile.is_chapter_won(2), "the true ending seen counts as beating Chapter 2")
+	profile.record_chapter_won(1)
+	check(profile.has_beaten_chapter(1), "and a win counts, of course")
+
+
 func test_chapter_2_unlocks_when_chapter_1_is_won() -> void:
 	check(profile.is_chapter_unlocked(1), "Chapter 1 is always unlocked")
 	check(not profile.is_chapter_unlocked(2), "Chapter 2 starts locked")

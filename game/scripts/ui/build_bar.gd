@@ -124,6 +124,8 @@ func _refresh() -> void:
 	_name.text = chosen.display_name
 	if BuildManager.can_place_here():
 		_say(CAN_PUT_DOWN if BuildManager.is_moving() else CAN_PLACE, _GOOD_COLOR)
+	elif not BuildManager.is_moving() and not BuildOffer.is_on(chosen):
+		_say(BuildOffer.reason_off(chosen), _BAD_COLOR)  # the one just placed was the only one
 	elif BuildManager.is_moving() or ResourceManager.can_afford(BuildManager.cost_of(chosen)):
 		_say(BLOCKED, _BAD_COLOR)
 	else:

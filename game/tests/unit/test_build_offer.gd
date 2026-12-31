@@ -7,7 +7,12 @@ const CAMPFIRE: PackedScene = preload("res://scenes/base/CampfireCore.tscn")
 var _fire: BaseCore = null
 
 
+func _init() -> void:
+	Profile.use_memory()
+
+
 func after_each() -> void:
+	Profile.use_memory()
 	if _fire != null:
 		_fire.free()
 
@@ -37,6 +42,8 @@ func test_a_locked_building_says_which_rank_it_needs() -> void:
 func test_what_a_rank_opened() -> void:
 	check_eq(_ids(BuildOffer.opened_by(2)), [&"reinforced_wall", &"watch_post", &"snap_trap"], "rank 2")
 	check_eq(_ids(BuildOffer.opened_by(3)), [&"glow_lantern"], "rank 3")
+	Profile.record_chapter_won(1)
+	check_eq(_ids(BuildOffer.opened_by(2)), [&"reinforced_wall", &"watch_post", &"snap_trap", &"scarecrow"], "rank 2 with the Scarecrow unlocked")
 
 
 func test_which_upgrades_a_rank_opened() -> void:

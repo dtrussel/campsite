@@ -7,7 +7,8 @@ extends CharacterBody3D
 ## campfire and attack whatever blocks the way (fences first, then the
 ## campfire itself). If the boy or a companion comes within
 ## `aggro_radius`, the mob chases and attacks them instead until they
-## escape or are knocked out. Lit torches slow mobs down.
+## escape or are knocked out. Lit torches slow mobs down, and a Scarecrow
+## draws imps to itself.
 ##
 ## Mobs rise out of the ground when spawned (they cannot move or be
 ## targeted by their own AI until the rise finishes) and collapse into
@@ -48,6 +49,8 @@ var state: int = State.MOVING_TO_TARGET
 var _base: Node3D = null
 var _chase_target: Node3D = null
 var _attack_target: Node = null
+## The Scarecrow it goes for, until that falls or a character comes close.
+var _lure: Scarecrow = null
 var _attack_cooldown_remaining: float = 0.0
 var _last_damage_source: Node = null
 var _knockback: Vector3 = Vector3.ZERO
@@ -343,8 +346,12 @@ func _physics_process(delta: float) -> void:
 
 	var destination: Vector3 = global_position
 	var siege_target: Node3D = null
-	if _chase_target == null and definition.prefers_buildings:
+	if _chase_target != null:
+		_lure = null
+	elif definition.prefers_buildings:
 		siege_target = _find_siege_target()
+	elif definition.follows_lures:
+		siege_target = _find_lure()
 	if _chase_target != null:
 		destination = _chase_target.global_position
 	elif siege_target != null:
@@ -515,6 +522,12 @@ func _find_siege_target() -> Node3D:
 			best_d = d
 			best = building
 	return best
+
+
+func _find_lure() -> Scarecrow:
+	if not is_instance_valid(_lure) or not _lure.is_standing():
+		_lure = Scarecrow.luring(get_tree(), global_position)
+	return _lure
 
 
 func _footprint_radius(node: Node3D) -> float:

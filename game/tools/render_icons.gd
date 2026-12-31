@@ -56,6 +56,7 @@ func _ready() -> void:
 		["stone_ring", _camp_rank.bind(2), 3.2, 2.4, 0.25, 0.3],
 		["hearth", _camp_rank.bind(3), 3.2, 2.4, 0.25, 0.3],
 		# Buildings and Crafting Table recipes.
+		["scarecrow", func() -> Node3D: return _custom("scarecrow.glb", 1.0), 3.4, 1.8, 0.95, 0.35],
 		["wall", func() -> Node3D: return _custom("reinforced_wall.glb", 1.0), 3.0, 1.6, 0.55, 0.35],
 		["bramble_wall", func() -> Node3D: return _custom("bramble_wall.glb", 1.0), 3.0, 1.6, 0.55, 0.35],
 		["big_lantern", func() -> Node3D: return _custom("big_lantern.glb", 1.0), 4.0, 2.4, 0.9, 0.5],

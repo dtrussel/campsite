@@ -24,6 +24,10 @@ extends Resource
 ## down before going for the campfire; they only turn on characters who
 ## come within aggro_radius.
 @export var prefers_buildings: bool = false
+## Imps go for a Scarecrow whose lure reaches them instead of the
+## campfire, until it falls; they still turn on characters who come
+## within aggro_radius.
+@export var follows_lures: bool = false
 ## Attack damage multiplier against buildings (not the campfire).
 @export var building_damage_multiplier: float = 1.0
 ## Attack damage multiplier against the campfire.

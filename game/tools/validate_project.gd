@@ -646,6 +646,8 @@ func _validate_badges() -> void:
 		_fail("only %d badges in %s (about 15 planned)" % [badges.size(), Badges.BADGES_DIR])
 	for problem in StartingPerks.problems():
 		_fail("StartingPerks %s" % problem)
+	for problem in BuildingUnlocks.problems():
+		_fail("BuildingUnlocks %s" % problem)
 	if badges.size() != Badges.definitions().size():
 		_fail("Badges loaded %d badges, %s has %d" % [Badges.definitions().size(), Badges.BADGES_DIR, badges.size()])
 	# Every cosmetic tint is unlocked by a real badge.

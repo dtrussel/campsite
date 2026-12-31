@@ -1,0 +1,23 @@
+[gd_scene load_steps=5 format=3 uid="uid://b0campsitebuildscarecrow1"]
+
+[ext_resource type="PackedScene" path="res://assets/custom/scarecrow.glb" id="m_new"]
+[ext_resource type="Script" path="res://scripts/buildings/scarecrow.gd" id="1_build"]
+[ext_resource type="Resource" uid="uid://b0campsitebuilddefscarecrow" path="res://resources/buildings/scarecrow.tres" id="2_def"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_scarecrow"]
+size = Vector3(1.0, 1.8, 0.5)
+
+[node name="Scarecrow" type="StaticBody3D"]
+collision_layer = 4
+collision_mask = 1
+script = ExtResource("1_build")
+definition = ExtResource("2_def")
+hp_label_height = 2.2
+
+[node name="Visual" type="Node3D" parent="."]
+
+[node name="Model" parent="Visual" instance=ExtResource("m_new")]
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+shape = SubResource("BoxShape3D_scarecrow")

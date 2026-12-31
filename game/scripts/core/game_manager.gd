@@ -62,7 +62,7 @@ func _ready() -> void:
 ## and gameplay scene from the PCK, prints a summary, and exits.
 func _run_selftest() -> void:
 	var items: int = ResourceManager.get_definitions().size()
-	var buildings: int = BuildManager.get_known_definitions().size()
+	var buildings: int = BuildManager.get_all_definitions().size()
 	var recipes: int = CraftingManager.get_recipes().size()
 	var scene: PackedScene = load(GAME_SCENE) as PackedScene
 	var instance: Node = scene.instantiate() if scene != null else null

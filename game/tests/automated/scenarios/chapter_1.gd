@@ -781,6 +781,9 @@ func _check_bramble_beast(player: Node3D) -> void:
 	while fence.current_hp == before and windup < beast_def.attack_hit_delay + 0.25:
 		await get_tree().process_frame
 		windup += get_process_delta_time()
+	# A frame's timers run after its process_frame: when a hitch ends the
+	# loop, the blow lands later in that same frame.
+	await get_tree().process_frame
 	_check(windup >= beast_def.attack_hit_delay - 0.01, "the slam has not landed during the windup")
 	_check(fence.current_hp < before, "the slam lands at impact (%.2fs)" % beast_def.attack_hit_delay)
 	# A kid who steps away during the windup is not hit.
