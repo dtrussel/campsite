@@ -17,6 +17,7 @@ func run() -> void:
 	await _run_companion_scenario()
 	await _run_continue_scenario()
 	await _run_destroyed_scenario()
+	await _run_other_kind_scenario()
 
 
 func _run_order_scenario() -> void:
@@ -179,6 +180,31 @@ func _run_destroyed_scenario() -> void:
 	await get_tree().process_frame
 	_check(_stash() == [0, 0] and _buildings_at(NEAR) == 0 and BuildManager.next_build_site() == null,
 		"what was paid is lost, and nothing is left to work on")
+
+
+## With a made-up upgrade between two kinds of building: a fence to a Gate.
+func _run_other_kind_scenario() -> void:
+	print("smoke: --- upgrades: to a building of another kind ---")
+	await _start_fresh_run()
+	_hold_heroes()
+	_raise_rank(2)
+	var fence: Building = await _fence_at(NEAR)
+	var fence_layer: int = fence.collision_layer
+	var to_gate: UpgradeOption = UpgradeOption.new()
+	to_gate.becomes = &"gate"
+	to_gate.cost = {&"stone": 1}
+	_stock()
+	_check(Upgrade.order(fence, to_gate), "a fence is ordered to become a Gate")
+	fence.add_build_progress(1.0)
+	_check(fence.collision_layer == fence_layer and fence.find_children("*", "NavigationLink3D", true, false).is_empty(),
+		"half-way it stops the heroes as a fence does")
+	fence.add_build_progress(1.1)
+	await get_tree().process_frame
+	var gate: Building = _building_at(NEAR)
+	var plain: Building = await _built(&"gate", AWAY, null)
+	_check(gate is Gate and gate.collision_layer == plain.collision_layer and gate.collision_layer != fence_layer
+		and gate.find_children("*", "NavigationLink3D", true, false).size() == 1,
+		"finished, it lets heroes through like any other Gate")
 
 
 # --- Helpers -----------------------------------------------------------------

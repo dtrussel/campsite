@@ -17,7 +17,7 @@ const GROUP: StringName = &"upgrading"
 const UNDER_WAY: String = "Being upgraded"
 const NOT_BUILT: String = "Not finished yet"
 const TOO_DEAR: String = "You need more for it"
-const STARTED: String = "Work has started"
+const WORK_STARTED: String = "Work has started"
 ## The new shape stands a little out from the old one, so that surfaces
 ## they share do not flicker.
 const SHAPE_SCALE: float = 1.02
@@ -127,7 +127,7 @@ func hit() -> void:
 
 ## Why it cannot be taken back now, or "" when it can.
 func reason_not_taken_back() -> String:
-	return STARTED if progress > 0.0 else ""
+	return WORK_STARTED if progress > 0.0 else ""
 
 
 ## Gives back all that was paid for it and leaves the building as it was.
