@@ -253,8 +253,8 @@ announcements.
 
 **What is on offer** has one home,
 `game/scripts/buildings/build_offer.gd`. `BuildOffer.reason_off(definition)`
-is "" or why a building cannot be built yet (today its
-`needs_camp_rank`); the bar, `BuildManager.choose()` and
+is "" or why a building cannot be built yet (not unlocked, its
+`needs_camp_rank`, or `one_at_a_time` and one stands); the bar, `BuildManager.choose()` and
 `enter_build_mode()` and the HUD's build slot all ask it.
 `rank_reason(rank)` answers for anything else with a rank, and
 `opened_by(rank)` lists what a rank opens. The rank itself is
