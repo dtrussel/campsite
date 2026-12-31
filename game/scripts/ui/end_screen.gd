@@ -12,7 +12,8 @@ extends CanvasLayer
 ## An endless run says how far it got, and "New record!" when it beat
 ## the best. Under the stats, the Camp Badges this run earned: the win
 ## badges are awarded as the run ends, after the HUD is paused and
-## hidden under this screen, so this is where they are seen.
+## hidden under this screen, so this is where they are seen. Under them,
+## the buildings the run unlocked for good.
 
 var _root: Control = null
 var _title: Label = null
@@ -23,6 +24,9 @@ var _log_path: Label = null
 var _story: VBoxContainer = null
 var _record: Label = null
 var _badges_row: HBoxContainer = null
+var _buildings_row: HBoxContainer = null
+## The unlocked buildings open when this screen's run began.
+var _open_before: Array[StringName] = BuildingUnlocks.opened()
 ## The badges earned since this screen's run began, in order.
 var _earned: Array[BadgeDefinition] = []
 
@@ -67,6 +71,10 @@ func _ready() -> void:
 	_badges_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	_badges_row.add_theme_constant_override("separation", 18)
 	column.add_child(_badges_row)
+	_buildings_row = HBoxContainer.new()
+	_buildings_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_buildings_row.add_theme_constant_override("separation", 18)
+	column.add_child(_buildings_row)
 	var buttons: HBoxContainer = HBoxContainer.new()
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
 	buttons.add_theme_constant_override("separation", 12)
@@ -110,6 +118,24 @@ func badges_text() -> PackedStringArray:
 	for badge in _earned:
 		out.append(badge.display_name)
 	return out
+
+
+## The buildings this run unlocked for good.
+func _new_buildings() -> Array[BuildingDefinition]:
+	var out: Array[BuildingDefinition] = []
+	for id in BuildingUnlocks.opened():
+		if not _open_before.has(id):
+			out.append(BuildManager.get_definition(id))
+	return out
+
+
+func _show_buildings() -> void:
+	for child in _buildings_row.get_children():
+		child.queue_free()
+	var opened: Array[BuildingDefinition] = _new_buildings()
+	_buildings_row.visible = not opened.is_empty()
+	for building in opened:
+		_buildings_row.add_child(HudWidgets.icon_count(building.icon, "", "New building: %s!" % building.display_name, 34.0))
 
 
 func _on_badge_earned(badge: BadgeDefinition) -> void:
@@ -197,4 +223,5 @@ func _show_summary(won: bool) -> void:
 		_stats_row.add_child(HudWidgets.icon_count(RunSession.config.hero().portrait, "",
 			"Lv %d" % ProgressionManager.get_level(player)))
 	_show_badges()
+	_show_buildings()
 	_log_path.text = PlaytestLog.get_absolute_path()

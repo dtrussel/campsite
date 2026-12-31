@@ -1,6 +1,6 @@
 # 12: Berry Planter
 
-Status: ready-for-agent
+Status: claimed
 Blocked by: 11
 
 **What to build:** The Gatherer badge opens the Berry Planter: berries in the camp, which gremlins like too.

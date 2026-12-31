@@ -188,7 +188,8 @@ func _build_badges() -> Control:
 
 
 ## One badge: cream canvas and its icon in colour when earned, a dark
-## slot with the icon as a silhouette when not; how to earn it on both.
+## slot with the icon as a silhouette when not; how to earn it and the
+## buildings it opens on both.
 func _badge_card(badge: BadgeDefinition, earned: bool) -> Control:
 	var card: PanelContainer = PanelContainer.new()
 	card.custom_minimum_size = CARD_SIZE
@@ -216,6 +217,10 @@ func _badge_card(badge: BadgeDefinition, earned: bool) -> Control:
 	how.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	how.custom_minimum_size = Vector2(CARD_SIZE.x - 24.0, 0)
 	column.add_child(how)
+	for building in BuildingUnlocks.told_by(badge):
+		var opens: Label = UiKit.label("Opens the %s." % building.display_name, 13, UiKit.COLOR_INK if earned else UiKit.COLOR_TEXT)
+		opens.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		column.add_child(opens)
 	return card
 
 
