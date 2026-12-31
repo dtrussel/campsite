@@ -8,6 +8,8 @@ const MEADOW: Vector3 = Vector3(-6.4, 0.0, -9.0)
 ## The camp's barrel: a small thing with no collider, so one can build on it.
 const BARREL: Vector3 = Vector3(-5.8, 0.0, 0.5)
 const TURN: float = 0.6
+## The kids' cart, one of the yard's small things, with room round it.
+const CART: Vector3 = Vector3(-4.0, 0.0, 1.55)
 
 
 func run() -> void:
@@ -98,10 +100,14 @@ func _run_camp_scenario() -> void:
 	var table: Building = _place(&"crafting_table", tuft)
 	table.complete_construction()
 	_place(&"wooden_fence", BARREL)
+	_check(_is_free(&"storage_crate", CART), "the spot of the cart in the yard can be built on")
+	_place(&"storage_crate", CART)
 	await _settle()
 	var before: Dictionary = _all_hidden()
 	_check(before.get("Grass", []).has(tuft) and before.get("Models", []).has(BARREL),
 		"grass under a table and the barrel under a fence's blueprint are gone")
+	_check(before.get("Cart", []).has(CART) and not before.has("Blanket"),
+		"so is the cart under a crate's, and what lies elsewhere in the yard stays")
 
 	await _continue_from(SaveManager.parse(SaveManager.serialize(RunSession.snapshot())))
 	_hold_heroes()
@@ -174,25 +180,25 @@ func _pebble(at: Vector3) -> MeshInstance3D:
 	return pebble
 
 
-## Which plants of `field` are hidden.
-func _hidden(field: PlantField) -> Array:
+## Which of the plants or yard things of `field` are hidden.
+func _hidden(field: MultiMeshInstance3D) -> Array:
 	return range(field.spots.size()).filter(func(i: int) -> bool: return MakesWay.of(field).is_hidden(i))
 
 
-## Where all that is hidden in the camp stood: by kind of plant, and the
-## single models together.
+## Where all that is hidden in the camp stood: by kind of plant or yard
+## thing, and the single models together.
 func _all_hidden() -> Dictionary:
 	var out: Dictionary = {}
 	for part: MakesWay in get_tree().get_nodes_in_group(MakesWay.GROUP):
 		var node: Node3D = part.get_parent() as Node3D
 		var spots: Array = []
-		if node is PlantField:
+		if node is MultiMeshInstance3D and "spots" in node:
 			for i in _hidden(node):
-				spots.append((node as PlantField).spots[i].origin)
+				spots.append(node.spots[i].origin)
 		elif not node.visible:
 			spots.append(node.position)
 		if not spots.is_empty():
-			var kind: String = String(node.name) if node is PlantField else "Models"
+			var kind: String = String(node.name) if "spots" in node else "Models"
 			out[kind] = out.get(kind, []) + spots
 	return out
 

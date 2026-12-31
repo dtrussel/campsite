@@ -23,6 +23,7 @@ const LIGHT_GREENS: Array[Color] = [Color(0.86, 0.9, 0.8), Color(1.0, 1.0, 1.0),
 const DARK_GREENS: Array[Color] = [Color(0.95, 1.0, 0.95), Color(1.1, 1.1, 1.0)]
 
 var _taken: Callable
+var _covered: Callable
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _drifts: FastNoiseLite = FastNoiseLite.new()
 var _spots: Array[Transform3D] = []
@@ -30,22 +31,28 @@ var _colours: Array[Color] = []
 
 
 ## `taken` tells whether something stands within a margin of a spot:
-## func(spot: Vector2, margin: float) -> bool.
-func _init(taken: Callable) -> void:
+## func(spot: Vector2, margin: float) -> bool. `covered` tells whether one
+## of the yard's small things lies on it: nothing grows there, and what
+## grows elsewhere does not move for it.
+func _init(taken: Callable, covered: Callable) -> void:
 	_taken = taken
+	_covered = covered
 	_rng.seed = 4104
 	_drifts.seed = 9
 	_drifts.frequency = 0.16
 	_drifts.fractal_octaves = 2
 
 
-func build(world: Node3D) -> void:
+## `nooks`: spots in the yard, on bare dirt, that nobody treads on.
+func build(world: Node3D, nooks: Array[Vector2] = []) -> void:
 	# Turn about, so that Low, which draws the first half, thins both alike.
 	for i in maxi(MEADOW, EDGE):
 		if i < MEADOW:
 			_grow_in_drift(0.0, LIGHT_GREENS, 0.7, 1.15)
 		if i < EDGE:
 			_grow_on_edge()
+	for nook in nooks:
+		_grow(nook, LIGHT_GREENS, 0.55, 0.8)
 	_plant(world, "Grass", _clump(8, 0.27, 0.11, 0.8, Color(0.18, 0.36, 0.14), Color(0.52, 0.65, 0.2)), 0.3)
 	for i in DARK:
 		_grow_in_drift(0.16, DARK_GREENS, 0.8, 1.2)
@@ -116,8 +123,11 @@ func _is_taken(p: Vector2, margin: float) -> bool:
 
 func _grow(p: Vector2, greens: Array[Color], small: float, big: float) -> void:
 	var size: float = _rng.randf_range(small, big)
-	_spots.append(Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * size), Vector3(p.x, 0.0, p.y)))
-	_colours.append(greens[_rng.randi() % greens.size()])
+	var basis: Basis = Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * size)
+	var green: Color = greens[_rng.randi() % greens.size()]
+	if not _covered.call(p):
+		_spots.append(Transform3D(basis, Vector3(p.x, 0.0, p.y)))
+		_colours.append(green)
 
 
 ## A clump of broad folded blades, fanning out.

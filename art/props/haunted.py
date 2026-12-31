@@ -241,8 +241,9 @@ def brass_colour(seed):
 
 
 def camp_lantern():
-    """A floor lantern: square base, four posts, a roof and a handle,
-    with a warm flame inside (separate emissive mesh)."""
+    """A floor lantern: square base, four posts, an iron roof and cap and a
+    brass ring to carry it by, with a warm flame inside (separate emissive
+    mesh)."""
     common.reset(43)
     parts = []
     parts.append(dense_block((0.5, 0.5, 0.1), location=(0, 0, 0.05), bevel=0.02, density=0.012, colour=iron_colour(1, rust=0.12),
@@ -256,8 +257,8 @@ def camp_lantern():
                        dent=0.003, seed=2)
     parts.append(roof)
     parts.append(rivets([(sx * 0.2, sy * 0.2, 0.72) for sx in (-1, 1) for sy in (-1, 1)], 0.014))
-    parts.append(dense_block((0.3, 0.3, 0.1), location=(0, 0, 0.77), bevel=0.02, density=0.012, colour=brass_colour(3),
-                             dent=0.003, seed=3))
+    parts.append(dense_block((0.3, 0.3, 0.1), location=(0, 0, 0.77), bevel=0.02, density=0.012,
+                             colour=iron_colour(3, rust=0.2), dent=0.003, seed=3))
     # Vent holes around the cap.
     parts.append(rivets([((sx * 0.152, y, 0.77), (sx, 0, 0)) for sx in (-1, 1) for y in (-0.08, 0.0, 0.08)], 0.012,
                         colour=(0.1, 0.08, 0.08)))

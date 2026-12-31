@@ -27,15 +27,19 @@ const CAMP_BEDS: Array = [[Vector2(2.5, 6.1), true], [Vector2(4.1, 5.6), false],
 	[Vector2(1.6, -6.4), true]]
 
 var _taken: Callable
+var _covered: Callable
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _spots: Dictionary = {}  # kind -> Array[Transform3D]
 var _colours: Dictionary = {}  # kind -> Array[Color]
 
 
 ## `taken` tells whether something stands within a margin of a spot:
-## func(spot: Vector2, margin: float) -> bool.
-func _init(taken: Callable) -> void:
+## func(spot: Vector2, margin: float) -> bool. `covered` tells whether one
+## of the yard's small things lies on it: nothing grows there, and what
+## grows elsewhere does not move for it.
+func _init(taken: Callable, covered: Callable) -> void:
 	_taken = taken
+	_covered = covered
 	for kind in ["Daisies", "Buttercups", "Lupines"]:
 		_spots[kind] = [] as Array[Transform3D]
 		_colours[kind] = [] as Array[Color]
@@ -108,7 +112,7 @@ func _drift_centre(i: int) -> Vector2:
 
 
 func _grow(kind: String, p: Vector2, size: float, turn: float, shade: int = 0) -> void:
-	if WorldLayout.dirt_edge(p) < 0.12 or _taken.call(p, 0.3):
+	if WorldLayout.dirt_edge(p) < 0.12 or _taken.call(p, 0.3) or _covered.call(p):
 		return
 	var at: Vector3 = Vector3(p.x, 0.0, p.y)
 	for other: Transform3D in _spots[kind]:

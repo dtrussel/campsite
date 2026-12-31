@@ -92,6 +92,17 @@ static func apply_mesh(mesh: MeshInstance3D, profile: String) -> void:
 	mesh.set_meta(&"stylized", profile)
 
 
+## Gives a painted prop's own material, one that apply() does not make, the
+## props' ink line where they have it.
+static func outline_prop(material: ShaderMaterial) -> void:
+	var outline: ShaderMaterial = ShaderMaterial.new()
+	outline.shader = OUTLINE_SHADER
+	outline.set_shader_parameter("outline_color", PROP_OUTLINE_COLOR)
+	outline.set_shader_parameter("thickness", PROP_OUTLINE_THICKNESS)
+	_prop_outlines[material] = outline
+	material.next_pass = outline if _outline_props else null
+
+
 ## Draws painted props with their ink line, or without (GraphicsQuality).
 ## Heroes and mobs always have theirs.
 static func set_prop_outlines(on: bool) -> void:
@@ -157,6 +168,9 @@ static func _make_painted(base: StandardMaterial3D, profile: String, tint: Color
 		# Characters move: lighter texel noise and no ground contact shade.
 		material.set_shader_parameter("texel_amount", 0.02)
 		material.set_shader_parameter("contact_dark", 0.0)
+	if not character:
+		outline_prop(material)
+		return material
 	var outline: ShaderMaterial = ShaderMaterial.new()
 	outline.shader = OUTLINE_SHADER
 	match profile:
@@ -170,12 +184,7 @@ static func _make_painted(base: StandardMaterial3D, profile: String, tint: Color
 			outline.set_shader_parameter("thickness", 0.007)
 			outline.set_shader_parameter("tint_texture", base.albedo_texture)
 			outline.set_shader_parameter("tinted", 1.0)
-		_:
-			outline.set_shader_parameter("outline_color", PROP_OUTLINE_COLOR)
-			outline.set_shader_parameter("thickness", PROP_OUTLINE_THICKNESS)
-	if not character:
-		_prop_outlines[material] = outline
-	material.next_pass = outline if character or _outline_props else null
+	material.next_pass = outline
 	return material
 
 

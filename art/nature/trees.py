@@ -1,7 +1,7 @@
 """Stylized broadleaf trees (LoL-like): a chunky, slightly twisted trunk
-with flared roots splitting into two or three limbs, and a clumpy canopy
-of fused leaf lumps painted from a dark, cool underside to a sunlit,
-yellow-green top. Outputs tree_a/b/c.glb and tree_stump.glb."""
+with flared roots splitting into two or three limbs, and a crown of round
+lobes, covered with round leaves like the bushes, from a dark, cool
+underside to a sunlit, yellow-green top. Outputs tree_a/b/c.glb and tree_stump.glb."""
 
 import math
 import os
@@ -19,10 +19,10 @@ from lib import common, detail, paint_bake, preview  # noqa: E402
 BARK_DARK = (0.3, 0.19, 0.13)
 BARK = (0.52, 0.34, 0.22)
 BARK_LIGHT = (0.66, 0.47, 0.3)
-LEAF_SHADE = (0.05, 0.16, 0.12)
-LEAF_DARK = (0.12, 0.3, 0.2)
-LEAF = (0.27, 0.55, 0.22)
-LEAF_LIGHT = (0.64, 0.8, 0.26)
+# The leaves, from between the lobes to the crown.
+TONES = [(0.06, 0.18, 0.13), (0.11, 0.31, 0.15), (0.21, 0.45, 0.17), (0.37, 0.59, 0.19), (0.57, 0.72, 0.25)]
+# Leaves laid on each lobe; about half of them are left where lobes meet.
+LEAVES = 95
 WOOD_RING = (0.85, 0.66, 0.42)
 MOSS = (0.34, 0.46, 0.16)
 
@@ -96,62 +96,12 @@ def skin_trunk(rng, height, limbs, base_radius, subsurf=1, budget=700):
     return obj, tips
 
 
-def canopy(rng, tips, height, spread, seed):
-    """Separate leaf clumps arranged in a dome over the limbs. Clumps
-    overlap, so the bake's AO paints dark gaps between them - the
-    classic stylized-tree read."""
-    center = Vector((0, 0, height * 0.8))
-    radius = spread * 1.25
-    anchors = [t.copy() for t in tips]
-    # Fill the dome with clumps (golden-angle spiral, upper half only).
-    count = 11
-    for i in range(count):
-        t = (i + 0.5) / count
-        polar = math.acos(1.0 - t * 1.1)
-        azimuth = i * 2.39996 + rng.random() * 0.3
-        d = Vector((math.sin(polar) * math.cos(azimuth), math.sin(polar) * math.sin(azimuth), math.cos(polar) * 0.75))
-        anchors.append(center + d * radius)
-    clumps = []
-    for i, anchor in enumerate(anchors):
-        bm = bmesh.new()
-        bmesh.ops.create_icosphere(bm, subdivisions=3, radius=1.0)
-        r = rng.uniform(0.6, 0.85) * spread
-        for v in bm.verts:
-            n = noise.noise(v.co * 1.8 + Vector((i * 3.1, seed, i)))
-            v.co *= r * (1.0 + n * 0.18)
-            v.co.z *= 0.82
-            if v.co.z < -r * 0.35:
-                v.co.z = -r * 0.35 + (v.co.z + r * 0.35) * 0.4  # flatter underside
-            v.co += anchor
-        clumps.append(common.mesh_object("clump%d" % i, bm))
-    obj = common.join(clumps, "canopy")
-    common.decimate(obj, 1900)
-    common.shade_smooth(obj)
-    return obj
-
-
 def color_trunk(obj, seed):
     def colour(pos, normal):
         streak = noise.noise(Vector((pos.x * 9.0, pos.y * 9.0, pos.z * 1.5 + seed)))
         c = common.lerp(BARK, BARK_LIGHT, max(0.0, min(1.0, 0.5 + streak)))
         if streak < -0.25:
             c = common.lerp(c, BARK_DARK, min(1.0, (-0.25 - streak) * 3.0))
-        return c
-    common.color_by(obj, colour)
-
-
-def color_canopy(obj, seed):
-    zs = [v.co.z for v in obj.data.vertices]
-    lo, hi = min(zs), max(zs)
-
-    def colour(pos, normal):
-        h = (pos.z - lo) / max(hi - lo, 0.01)
-        clump = noise.noise(pos * 1.6 + Vector((seed, 0, seed)))
-        up = max(0.0, normal.z)
-        t = max(0.0, min(1.0, h * 0.6 + up * 0.55 + clump * 0.35 - 0.1))
-        c = common.lerp(LEAF_DARK, LEAF, min(1.0, t * 1.6))
-        if t > 0.62:
-            c = common.lerp(c, LEAF_LIGHT, min(1.0, (t - 0.62) * 2.6))
         return c
     common.color_by(obj, colour)
 
@@ -192,11 +142,10 @@ def bark_trunk(rng, height, limbs, base_radius, seed):
     return obj, tips
 
 
-def leafy_canopy(rng, tips, height, spread, seed):
-    """The canopy() dome of clumps, each a dense leaf_clump with tufts.
-    Uses the rng exactly as canopy() so the tree keeps its shape."""
-    center = Vector((0, 0, height * 0.8))
-    radius = spread * 1.25
+def lobes(rng, tips, height, spread):
+    """[centre, radius] of the crown's round lobes: one on each limb and
+    eleven in a dome over them."""
+    centre = Vector((0, 0, height * 0.8))
     anchors = [t.copy() for t in tips]
     count = 11
     for i in range(count):
@@ -204,30 +153,28 @@ def leafy_canopy(rng, tips, height, spread, seed):
         polar = math.acos(1.0 - t * 1.1)
         azimuth = i * 2.39996 + rng.random() * 0.3
         d = Vector((math.sin(polar) * math.cos(azimuth), math.sin(polar) * math.sin(azimuth), math.cos(polar) * 0.75))
-        anchors.append(center + d * radius)
-    clumps = []
-    for i, anchor in enumerate(anchors):
-        r = rng.uniform(0.6, 0.85) * spread
-        clumps.append(detail.leaf_clump(anchor, r, seed * 31 + i, tufts=13, bump=0.2,
-                                        noise_offset=(i * 3.1, seed, i), name="clump%d" % i))
-    return clumps
+        anchors.append(centre + d * spread * 1.25)
+    return [(anchor, rng.uniform(0.58, 0.82) * spread * (0.8 if i < len(tips) else 1.0)) for i, anchor in enumerate(anchors)]
 
 
 def build_tree(name, seed, height, limbs, spread):
+    """The trunk under a crown of round lobes, covered with leaves like
+    the bushes: a dark shell, and round leaves over it in clear tones."""
     common.reset(seed)
     rng = random.Random(seed)
     trunk, tips = bark_trunk(rng, height, limbs, 0.34, seed)
-    clumps = leafy_canopy(rng, tips, height, spread, seed)
+    balls = lobes(rng, tips, height, spread)
+    clumps = [detail.leaf_clump(c, r * 0.86, seed * 31 + i, tufts=13, bump=0.08, squash=1.0, under=10.0, wobble=0.05,
+                                noise_offset=(i * 3.1, seed, i), name="clump%d" % i) for i, (c, r) in enumerate(balls)]
     detail.cull_hidden(clumps + [trunk], clumps, margin=0.04)
     shell = common.join(clumps, "canopy")
     common.shade_smooth(shell)
     zs = [v.co.z for v in shell.data.vertices]
     lo, hi = min(zs), max(zs)
-    # The shell is the shade between the leaves (M8): dark and cool.
-    detail.colour_foliage(shell, LEAF_SHADE, LEAF_DARK, LEAF, seed, lo=lo, hi=hi, fleck=0.3)
-    leaves = detail.scatter_leaves(shell, seed, length=0.42, width=0.32, coverage=3.2, max_count=1000, tilt=0.3,
-                                   droop=0.2, min_up=-0.7,
-                                   colour=detail.leaf_colour(LEAF_DARK, LEAF, LEAF_LIGHT, lo, hi, seed))
+    detail.colour_foliage(shell, TONES[0], TONES[1], TONES[1], seed, lo=lo, hi=hi, fleck=0.0)
+    middle = Vector((0, 0, lo + (hi - lo) * 0.35))
+    leaves = detail.shingle_leaves(rng, balls, LEAVES, (0.36, 0.44), (0.33, 0.4), TONES, lambda c: (c - middle).normalized(),
+                                   lambda spot, out: 0.16 + (spot.z - lo) / (hi - lo) * 0.36 + out.z * 0.5)
     leaves_high = leaves.copy()
     leaves_high.data = leaves.data.copy()
     leaves.users_collection[0].objects.link(leaves_high)

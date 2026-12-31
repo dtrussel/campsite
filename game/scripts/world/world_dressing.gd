@@ -15,7 +15,8 @@ extends Node3D
 ##     the woodcutters' stumps and woodpile, the old stump's fairy ring,
 ##   - a forest wall that matches the grove behind it, with gaps where
 ##     the mob lanes come in (dead trees and jack-o'-lanterns there),
-##   - the camp props and the homestead decor.
+##   - the camp props, the homestead decor and the small things that lie
+##     round them in the yard (YardField).
 ## Nothing here affects gameplay except the colliders of the tent,
 ## woodpile, stall, well and pond. Solid decor stays off the mob lanes.
 
@@ -62,13 +63,15 @@ func _ready() -> void:
 	_apply_ground()
 	_build_camp()
 	_build_groves()
-	GrassField.new(_blocked).build(self)
+	var yard: YardField = YardField.new(_blocked)
+	yard.build(self)
+	GrassField.new(_blocked, yard.covers).build(self, YardField.NOOKS)
 	_rng.state = BORDER_STATE
 	_build_border()
 	_build_haunted_edges()
 	var bushes: BushField = BushField.new(_blocked)
 	bushes.build(self, _wild_bushes)
-	FlowerField.new(_blocked).build(self, bushes.beds)
+	FlowerField.new(_blocked, yard.covers).build(self, bushes.beds)
 
 
 func _apply_ground() -> void:
@@ -212,7 +215,7 @@ func _build_camp() -> void:
 	_spawn_model("custom/crate.glb", Vector3(-5.3, 0, -0.8), 0.9, 0.4)
 	_spawn_model("custom/crate.glb", Vector3(-4.7, 0, 0.1), 0.65, 1.1)
 	_spawn_model("custom/barrel.glb", Vector3(-5.8, 0, 0.5), 0.9, 0.0)
-	_spawn_model("custom/water_bucket.glb", Vector3(1.6, 0, -3.6), 1.2, 0.0)
+	_spawn_model("custom/water_bucket.glb", Vector3(5.75, 0, 4.55), 1.0, 0.0)
 	_build_homestead(tent)
 	_rng.state = GROVES_STATE
 	for pos in [Vector3(-2.1, 0, 2.9), Vector3(3.1, 0, 1.2)]:

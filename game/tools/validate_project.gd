@@ -22,8 +22,9 @@ extends Node
 ## 5. Opens the world and holds its dressing (WorldDressing) to the rules
 ##    that keep it out of the way: no colliders but those of the few solid
 ##    things, nothing over a hero's knee where they fight, no bush or
-##    flower close to what can be gathered, and no bush as tall as the
-##    berry bush.
+##    flower close to what can be gathered, no bush as tall as the berry
+##    bush, and the yard's small things beside the props they belong to,
+##    off the open floor, making way for buildings and the same each time.
 ## Exits 0 when clean, 1 otherwise.
 
 const ClipChecks: GDScript = preload("res://tools/clip_checks.gd")
@@ -486,7 +487,57 @@ func _validate_dressing() -> void:
 			_fail("%d %s crowd what can be gathered" % [close, field.name])
 		if towering > 0:
 			_fail("%d %s are as tall as the berry bush (%.2f m)" % [towering, field.name, berry_height])
+	_validate_yard(world.get_node("WorldDressing") as Node3D, resources, knee)
 	world.free()
+
+
+## The floor south of the fire, where most fights are: its middle and how
+## far it reaches. Nothing lies there.
+const OPEN_FLOOR: Vector2 = Vector2(0.4, 3.6)
+const OPEN_FLOOR_REACH: float = 1.6
+## What is lower than this is stepped over: flagstones, pebbles, boards.
+const FLAT: float = 0.1
+## Metres from a thing in the yard to the prop it belongs to, middle to
+## middle.
+const BESIDE: float = 1.9
+
+
+## The small things of the yard (YardThings).
+func _validate_yard(dressing: Node3D, resources: Array[Node], knee: float) -> void:
+	var things: Array[Node] = dressing.find_children("*", "YardThings", true, false)
+	if things.is_empty():
+		_fail("the camp yard is bare, so its things were not checked")
+	var props: Array[Node] = dressing.get_children().filter(func(node: Node) -> bool: return node.scene_file_path != "")
+	for kind: YardThings in things:
+		var shape: AABB = kind.multimesh.mesh.get_aabb()
+		if kind.spots.is_empty() or MakesWay.of(kind) == null:
+			_fail("yard: %s lies nowhere, or does not make way for buildings" % kind.name)
+		for spot in kind.spots:
+			var at: Vector2 = Vector2(spot.origin.x, spot.origin.z)
+			var top: float = spot.origin.y + shape.end.y * spot.basis.get_scale().y
+			var reach: float = maxf(shape.size.x, shape.size.z) * 0.5 * spot.basis.get_scale().x
+			if top > knee:
+				_fail("yard: %s at %.1v stands over a hero's knee (%.2f m, not %.2f)" % [kind.name, at, top, knee])
+			if at.distance_to(OPEN_FLOOR) < OPEN_FLOOR_REACH + reach:
+				_fail("yard: %s at %.1v lies on the open floor" % [kind.name, at])
+			if top > FLAT and not props.any(func(prop: Node3D) -> bool:
+					return Vector2(prop.position.x, prop.position.z).distance_to(at) < BESIDE):
+				_fail("yard: %s at %.1v belongs to nothing beside it" % [kind.name, at])
+			if resources.any(func(node: Node3D) -> bool:
+					return Vector2(node.global_position.x, node.global_position.z).distance_to(at) - reach < RESOURCE_GAP):
+				_fail("yard: %s at %.1v crowds what can be gathered" % [kind.name, at])
+	var again: Node = (load("res://scenes/world/TestWorld.tscn") as PackedScene).instantiate()
+	add_child(again)
+	if _yard_plan(again) != _yard_plan(dressing):
+		_fail("yard: its things lie elsewhere the second time the world is built")
+	again.free()
+
+
+func _yard_plan(world: Node) -> Dictionary:
+	var plan: Dictionary = {}
+	for kind: YardThings in world.find_children("*", "YardThings", true, false):
+		plan[kind.name] = kind.spots
+	return plan
 
 
 ## Inside the forest wall, where the player can walk.

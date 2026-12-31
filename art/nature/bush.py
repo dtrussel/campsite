@@ -61,51 +61,11 @@ def leafy_mound(rng, radius, seed, budget, per_lobe=34):
 
 
 def shingles(rng, balls, radius, per_lobe):
-    bm = bmesh.new()
-    colours = []
-    for middle, r in balls:
-        outward = Vector((middle.x, middle.y, 0.1 + middle.z * 0.4)).normalized() if middle.z < radius * 0.68 else Vector((0, 0, 1))
-        for k in range(per_lobe):
-            z = 1.0 - 2.0 * (k + 0.3) / per_lobe
-            ring = math.sqrt(1.0 - z * z)
-            out = Vector((math.cos(k * 2.39996) * ring, math.sin(k * 2.39996) * ring, z))
-            spot = middle + out * r
-            if out.dot(outward) < -0.05 or spot.z < radius * 0.05:
-                continue
-            if any((spot - c).length < other * 0.86 for c, other in balls if c is not middle):
-                continue
-            down = Vector((rng.gauss(0, 0.35), rng.gauss(0, 0.35), -1.0)) + outward * 0.3
-            along = ((down - out * down.dot(out)).normalized() + out * 0.26).normalized()
-            across = along.cross(out).normalized()
-            up = along.cross(across)
-            if up.dot(out) < 0:
-                up = -up
-            length, width = radius * rng.uniform(0.27, 0.33), radius * rng.uniform(0.25, 0.3)
-            light = 0.2 + spot.z / radius * 0.36 + z * 0.42 + rng.uniform(-0.06, 0.06)
-            tone = max(0, min(len(TONES) - 1, int(light * len(TONES))))
-            foot, tip = TONES[max(tone - 2, 0)], TONES[tone]
-            base = spot - along * length * 0.42
-            outline = [(0.0, 0.0), (0.4, 0.5), (0.85, 0.34), (1.0, 0.0), (0.85, -0.34), (0.4, -0.5)]
-            vs = [bm.verts.new(base + along * length * a + across * width * b - (up * width * 0.12 if b else Vector()))
-                  for a, b in outline]
-            for tri in ((0, 1, 5), (1, 2, 4), (1, 4, 5), (2, 3, 4)):
-                bm.faces.new([vs[i] for i in tri])
-            for a, b in outline:
-                c = common.lerp(foot, tip, a) if tone else TONES[0]
-                shade = 1.07 if b > 0 else 0.88 if b < 0 else 1.0
-                colours.append(tuple(min(1.0, x * shade) for x in c))
-    obj = common.mesh_object("shingles", bm)
-    for poly in obj.data.polygons:
-        poly.use_smooth = False
-    common.color_by(obj, lambda pos, normal: (0, 0, 0))
-    col = obj.data.color_attributes["Col"]
-    per_vertex = [common.srgb(c) for c in colours]
-    for loop in obj.data.loops:
-        col.data[loop.index].color = (*per_vertex[loop.vertex_index], 1.0)
-    near = obj.data.attributes.new("cage_near", "FLOAT", "POINT")
-    for a in near.data:
-        a.value = 1.0
-    return obj
+    def outward(middle):
+        return Vector((middle.x, middle.y, 0.1 + middle.z * 0.4)).normalized() if middle.z < radius * 0.68 else Vector((0, 0, 1))
+    return detail.shingle_leaves(
+        rng, balls, per_lobe, (radius * 0.27, radius * 0.33), (radius * 0.25, radius * 0.3), TONES, outward,
+        lambda spot, out: 0.2 + spot.z / radius * 0.36 + out.z * 0.42, lowest=radius * 0.05)
 
 
 def bake_bush(low_parts, high_parts, name, size=512, **params):
