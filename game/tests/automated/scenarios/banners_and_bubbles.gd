@@ -122,6 +122,9 @@ func _start_quiet_night() -> void:
 func _raise_banner(subtitle: String) -> Rect2:
 	_hud().call(&"show_banner", "Bramble Beast!", Announcements.COLOR_BEAST, subtitle)
 	_check(await _wait_until(func() -> bool: return _label_on_screen(_hud(), "BRAMBLE BEAST!"), 3.0), "the banner shows")
+	# Its plates get their size as the frame that raised it ends, so bubbles
+	# move clear in the next one. On a slow machine it can be read before that.
+	await get_tree().process_frame
 	return _banner_rect(subtitle)
 
 
