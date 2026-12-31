@@ -26,6 +26,8 @@ const CAMP_RADIUS: float = 5.8
 const CLEARING_RADIUS: float = 5.2
 ## Lane corridors along the axes stay clear of anything solid.
 const LANE_HALF_WIDTH: float = 3.0
+## Just under a hero's knee: plants are no taller where mobs are fought.
+const KNEE: float = 0.24
 
 ## Grove: [zone, centre, radius]. The ground shader paints each one.
 const GROVES: Array = [
@@ -79,6 +81,11 @@ static func in_lane(p: Vector2, margin: float = 0.0) -> bool:
 	if p.length() < CAMP_RADIUS:
 		return false
 	return absf(p.x) < LANE_HALF_WIDTH + margin or absf(p.y) < LANE_HALF_WIDTH + margin
+
+
+## The yard and the mob lanes, where nothing may hide a mob.
+static func is_fought_on(p: Vector2) -> bool:
+	return p.length() < CAMP_RADIUS or in_lane(p)
 
 
 static func in_pond(p: Vector2, margin: float = 0.0) -> bool:

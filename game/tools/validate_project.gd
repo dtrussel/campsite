@@ -19,6 +19,11 @@ extends Node
 ##    for each mapped state, loop wraps, foot slide and action lengths.
 ##    Checks on "report" print one summary line; `-- --clips` prints
 ##    every number. Only enforced ones fail.
+## 5. Opens the world and holds its dressing (WorldDressing) to the rules
+##    that keep it out of the way: no colliders but those of the few solid
+##    things, nothing over a hero's knee where they fight, no bush or
+##    flower close to what can be gathered, and no bush as tall as the
+##    berry bush.
 ## Exits 0 when clean, 1 otherwise.
 
 const ClipChecks: GDScript = preload("res://tools/clip_checks.gd")
@@ -98,6 +103,7 @@ func _ready() -> void:
 	_validate_comments(files)
 	_validate_hero_clips()
 	_validate_clip_review_data()
+	_validate_dressing()
 	if _errors.is_empty():
 		print("validate_project: OK (%d files checked)" % files.size())
 		get_tree().quit(0)
@@ -432,6 +438,73 @@ func _validate_hero_models() -> void:
 			_validate_face_atlas("Mum", mum, load(MumArrival.FACE_PATH) as FaceAtlas,
 				[FaceAtlas.NEUTRAL, FaceAtlas.BLINK] as Array[StringName])
 		mum.free()
+
+
+## The only dressing a hero walks into: the tent, two woodpiles, the
+## stall, the well and the pond.
+const SOLID_DRESSING: Array[Vector2] = [Vector2(-3.4, -2.7), Vector2(3.0, -2.5), Vector2(-12.4, 6.4), Vector2(3.9, -5.7),
+	Vector2(6.8, 3.7), Vector2(12.0, -12.0)]
+## Metres between a bush's or flower's leaves and the middle of what can
+## be gathered; the berry bush itself is about that wide.
+const RESOURCE_GAP: float = 0.9
+
+
+func _validate_dressing() -> void:
+	var world: Node = (load("res://scenes/world/TestWorld.tscn") as PackedScene).instantiate()
+	add_child(world)
+	for body: Node3D in world.get_node("WorldDressing").find_children("*", "CollisionObject3D", true, false):
+		var at: Vector2 = Vector2(body.global_position.x, body.global_position.z)
+		if not SOLID_DRESSING.any(func(spot: Vector2) -> bool: return spot.distance_to(at) < 0.1):
+			_fail("dressing at %.1v has a collider: only the tent, woodpiles, stall, well and pond may" % at)
+	var resources: Array[Node] = world.find_children("*", "ResourceNode", true, false)
+	var knee: float = _lowest_knee()
+	var berry_model: MeshInstance3D = world.get_node("Resources/Bush1/Visual").find_children("*", "MeshInstance3D", true, false)[0]
+	var berry_height: float = (berry_model.global_transform * berry_model.mesh.get_aabb()).end.y
+	var fields: Array[Node] = get_tree().get_nodes_in_group(PlantField.GROUP)
+	if fields.is_empty() or resources.is_empty():
+		_fail("the world has no plants or nothing to gather, so its dressing was not checked")
+	for field: PlantField in fields:
+		var shape: AABB = field.multimesh.mesh.get_aabb()
+		var reach: float = maxf(maxf(-shape.position.x, shape.end.x), maxf(-shape.position.z, shape.end.z))
+		var tall: int = 0
+		var close: int = 0
+		var towering: int = 0
+		for spot in field.spots:
+			var at: Vector2 = Vector2(spot.origin.x, spot.origin.z)
+			var size: float = spot.basis.get_scale().y
+			if (at.length() < WorldLayout.CAMP_RADIUS or WorldLayout.in_lane(at)) and shape.end.y * size > knee:
+				tall += 1
+			if resources.any(func(node: Node3D) -> bool:
+					return Vector2(node.global_position.x, node.global_position.z).distance_to(at) - reach * size < RESOURCE_GAP):
+				close += 1
+			if String(field.name).contains("Bushes") and _in_play(at) and shape.end.y * size >= berry_height:
+				towering += 1
+		if tall > 0:
+			_fail("%d %s in the yard or a mob lane stand over a hero's knee (%.2f m)" % [tall, field.name, knee])
+		# Grass and ferns are nothing one would walk up to and gather.
+		if close > 0 and not field.name in [&"Grass", &"DarkGrass", &"Ferns"]:
+			_fail("%d %s crowd what can be gathered" % [close, field.name])
+		if towering > 0:
+			_fail("%d %s are as tall as the berry bush (%.2f m)" % [towering, field.name, berry_height])
+	world.free()
+
+
+## Inside the forest wall, where the player can walk.
+func _in_play(at: Vector2) -> bool:
+	return maxf(absf(at.x), absf(at.y)) < 18.0
+
+
+## Metres from the ground to the knee of the smallest hero.
+func _lowest_knee() -> float:
+	var lowest: float = INF
+	for hero in HeroRoster.all():
+		var model: Node3D = hero.model_scene.instantiate() as Node3D
+		add_child(model)
+		var skeleton: Skeleton3D = model.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+		var knee: Transform3D = skeleton.global_transform * skeleton.get_bone_global_rest(skeleton.find_bone("lowerleg.l"))
+		lowest = minf(lowest, knee.origin.y * hero.model_scale)
+		model.free()
+	return lowest
 
 
 ## The hero texture budget (art/README.md): a face atlas is one small

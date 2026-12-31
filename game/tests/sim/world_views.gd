@@ -22,6 +22,11 @@ const PLACES: Dictionary = {"pine-grove": Vector3(-9.0, 0.0, -8.6), "pond": Vect
 	"woodlot": Vector3(-9.4, 0.0, 8.6), "fairy-ring": Vector3(9.8, 0.0, 9.6),
 	"east-lane": Vector3(13.0, 0.0, 0.5), "road": Vector3(0.9, 0.0, 9.6)}
 
+## Asked for by name only: as near as the camera goes, by day and by night,
+## at a berry bush with bushes of the dressing beside it.
+const CLOSE: String = "close"
+const CLOSE_LEO: Vector3 = Vector3(4.4, 0.0, 6.2)
+
 ## Where the heroes stand; the camera follows the played one.
 const LEO_CAMP: Vector3 = Vector3(1.6, 0.0, 1.9)
 const NELA_CAMP: Vector3 = Vector3(0.1, 0.0, 2.6)
@@ -58,13 +63,15 @@ func _ready() -> void:
 	await _frames(480)
 	await _take("day")
 	await _go_round("day")
-	if _wants(["sunset", "night", "night-fight", GROVES]):
+	await _go_close("day")
+	if _wants(["sunset", "night", "night-fight", GROVES, CLOSE]):
 		await _next_phase()
 		await _take("sunset")
-	if _wants(["night", "night-fight", GROVES]):
+	if _wants(["night", "night-fight", GROVES, CLOSE]):
 		await _next_phase()
 		await _take("night")
 		await _go_round("night")
+	await _go_close("night")
 	if _wants(["night-fight"]):
 		await _stage_fight()
 		await _take("night-fight")
@@ -80,8 +87,8 @@ func _read_options(options: PackedStringArray) -> bool:
 		printerr("world_views: give an output folder and a quality (low, medium or high)")
 		return false
 	for view in options.slice(2):
-		if not VIEWS.has(view) and view != GROVES:
-			printerr("world_views: no view '%s'; there are %s, %s" % [view, ", ".join(VIEWS), GROVES])
+		if not VIEWS.has(view) and not [GROVES, CLOSE].has(view):
+			printerr("world_views: no view '%s'; there are %s, %s, %s" % [view, ", ".join(VIEWS), GROVES, CLOSE])
 			return false
 		_views.append(view)
 	if _views.is_empty():
@@ -148,6 +155,18 @@ func _go_round(time: String) -> void:
 		await _stand(PLACES[place], PLACES[place] + Vector3(-1.5, 0.0, 0.7))
 		_views.append("%s-%s" % [place, time])
 		await _take(_views.back())
+	await _stand(LEO_CAMP, NELA_CAMP)
+
+
+func _go_close(time: String) -> void:
+	if not _views.has(CLOSE):
+		return
+	var rig: Node3D = get_tree().get_first_node_in_group("camera_rig") as Node3D
+	rig._zoom_target = rig.min_zoom
+	await _stand(CLOSE_LEO, CLOSE_LEO + Vector3(-1.5, 0.0, 0.5))
+	_views.append("close-%s" % time)
+	await _take(_views.back())
+	rig._zoom_target = 1.0
 	await _stand(LEO_CAMP, NELA_CAMP)
 
 

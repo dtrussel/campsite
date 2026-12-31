@@ -88,6 +88,8 @@ func _run_camp_scenario() -> void:
 		"what makes way has no collider: it never stands in a building's way")
 	_check(_is_free(&"wooden_fence", BARREL), "the barrel's spot can be built on")
 
+	await _check_bush_shadows()
+
 	var grass: PlantField = get_tree().current_scene.find_child("Grass", true, false) as PlantField
 	var tuft: Vector3 = Vector3.INF
 	for spot in grass.spots:
@@ -109,6 +111,25 @@ func _run_camp_scenario() -> void:
 		(node as Building).take_damage(9999)
 	await _settle()
 	_check(_all_hidden() == {}, "and all are back when what covered them is destroyed")
+
+
+## A bush is two plants, its leaves and what casts its shadow: from a
+## building right on it to one well beside it they go and come together.
+func _check_bush_shadows() -> void:
+	var bushes: PlantField = get_tree().current_scene.find_child("Bushes", true, false) as PlantField
+	var bush: Vector3 = bushes.spots[0].origin
+	var trap: Building = _place(&"snap_trap", bush)
+	var together: bool = true
+	var seen: Dictionary = {}
+	for step in 16:
+		trap.global_position = bush + Vector3.RIGHT * step * 0.1
+		await _settle()
+		var hidden: Dictionary = _all_hidden()
+		seen[hidden.get("Bushes", []).has(bush)] = true
+		together = together and hidden.get("Bushes", []).has(bush) == hidden.get("BushShadows", []).has(bush)
+	_check(together and seen.size() == 2, "a bush and its shadow go and come together")
+	trap.queue_free()
+	await _settle()
 
 
 ## Nobody builds, fights or walks into the scene.

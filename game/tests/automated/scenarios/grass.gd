@@ -9,7 +9,7 @@ func run() -> void:
 	await _start_fresh_run()
 	var spots: Array[Vector2] = []
 	for field: PlantField in get_tree().get_nodes_in_group(PlantField.GROUP):
-		if not field.is_in_group(GraphicsQuality.GRASS):
+		if not String(field.name).ends_with("Grass"):
 			continue
 		for spot in field.spots:
 			spots.append(Vector2(spot.origin.x, spot.origin.z))

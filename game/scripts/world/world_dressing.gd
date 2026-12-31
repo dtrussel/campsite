@@ -8,9 +8,9 @@ extends Node3D
 ## in the corners between the mob lanes, footpaths out to them and the
 ## old road south. It builds:
 ##   - the painted ground's paths and grove grounds (via WorldLayout),
-##   - the grass (GrassField), wildflower drifts
-##     (daisies, buttercups, lupines) thickest round the Fairy Ring,
-##     ferns in the shady groves and reeds round the pond,
+##   - the grass (GrassField), the bushes that frame the camp
+##     (BushField), wildflowers (FlowerField), thickest round the Fairy
+##     Ring, ferns in the shady groves and reeds round the pond,
 ##   - each grove's dressing and landmark: the giant pine, the pond,
 ##     the woodcutters' stumps and woodpile, the old stump's fairy ring,
 ##   - a forest wall that matches the grove behind it, with gaps where
@@ -32,17 +32,19 @@ const WOODEN: PackedStringArray = ["crate", "barrel", "camp_sign", "log_seat", "
 ## posts and what blocks the way stay. Up to LARGEST_SMALL in scale, or
 ## LARGEST_STONE.
 const SMALL: PackedStringArray = ["crate", "barrel", "water_bucket", "log_seat", "stump_seat", "cook_tripod", "camp_lantern",
-	"toadstools", "flower_bush", "tree_stump", "pumpkin_small", "rock_a", "rock_b", "rock_c"]
+	"toadstools", "tree_stump", "pumpkin_small", "rock_a", "rock_b", "rock_c"]
 const LARGEST_SMALL: float = 1.5
 const LARGEST_STONE: float = 0.6
 
-## Where _rng goes on for the flowers and for the forest: neither moves
-## when something before it is placed differently.
-const FLOWERS_STATE: int = 8566093123150836312
+## Where _rng goes on for what comes after the camp's decor, and for the
+## forest: neither moves when something before it is placed differently.
+const GROVES_STATE: int = -607302921812080681
 const BORDER_STATE: int = 7264902402324706588
 
+## Among the models to scatter: a bush, which BushField grows there.
+const BUSH: String = "bush"
+
 @export var dressing_seed: int = 1337
-@export var flower_drifts: int = 70
 @export var border_inner: float = 21.5
 @export var border_outer: float = 36.0
 ## Mob spawn directions (degrees) get the haunted props.
@@ -51,6 +53,7 @@ const BORDER_STATE: int = 7264902402324706588
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _keep_out: Array = []  # [Vector2 center, float radius]
 var _scene_cache: Dictionary = {}
+var _wild_bushes: Array[Transform3D] = []
 
 
 func _ready() -> void:
@@ -60,11 +63,12 @@ func _ready() -> void:
 	_build_camp()
 	_build_groves()
 	GrassField.new(_blocked).build(self)
-	_rng.state = FLOWERS_STATE
-	_build_flowers()
 	_rng.state = BORDER_STATE
 	_build_border()
 	_build_haunted_edges()
+	var bushes: BushField = BushField.new(_blocked)
+	bushes.build(self, _wild_bushes)
+	FlowerField.new(_blocked).build(self, bushes.beds)
 
 
 func _apply_ground() -> void:
@@ -80,148 +84,6 @@ func _apply_ground() -> void:
 ## True when `p` (x, z) lies on a footpath or the road (plus `margin`).
 func on_path(p: Vector2, margin: float = 0.0) -> bool:
 	return WorldLayout.on_path(p, margin)
-
-
-# --- Wildflowers ---------------------------------------------
-
-const FLOWER_COLORS: Array = [Color(1.0, 0.82, 0.2), Color(1.0, 0.9, 0.35), Color(0.98, 0.97, 0.92)]
-const LUPINE_COLORS: Array = [Color(0.6, 0.44, 0.92), Color(0.76, 0.5, 0.9), Color(0.5, 0.42, 0.86)]
-
-
-## Drifts of flowers: each drift is one colour family, so the meadow reads
-## in painted patches like the concept art, thickest around the camp's
-## edge and toward the trees.
-func _build_flowers() -> void:
-	var clumps: Array = [[], []]   # transforms, colors
-	var spikes: Array = [[], []]
-	for i in range(flower_drifts):
-		var center: Vector2 = _drift_centre(i)
-		var lupine: bool = _rng.randf() < 0.3
-		var target: Array = spikes if lupine else clumps
-		var family: Color = (LUPINE_COLORS if lupine else FLOWER_COLORS)[_rng.randi() % 3]
-		for k in range(_rng.randi_range(6, 13)):
-			var p: Vector2 = center + Vector2(_rng.randfn(0.0, 0.9), _rng.randfn(0.0, 0.9))
-			if p.length() < WorldLayout.CAMP_RADIUS + 0.3 or _blocked(p, 0.3) or on_path(p, 0.2) \
-					or WorldLayout.in_pond(p, 0.6) or WorldLayout.zone_at(p) == WorldLayout.Zone.PINE_GROVE:
-				continue
-			var s: float = _rng.randf_range(0.8, 1.25)
-			var basis: Basis = Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3(s, s, s))
-			target[0].append(Transform3D(basis, Vector3(p.x, 0.0, p.y)))
-			target[1].append(family.lerp(Color.WHITE, _rng.randf_range(0.0, 0.15)))
-	_add_flower_multimesh("Flowers", _make_flower_mesh(), clumps)
-	_add_flower_multimesh("Lupines", _make_lupine_mesh(), spikes)
-
-
-## Drift centres: two in five ring the camp yard, two in five fill the
-## Fairy Ring, the rest are spread over the meadow and the woodlot.
-func _drift_centre(i: int) -> Vector2:
-	if i % 5 == 1 or i % 5 == 3:
-		var hollow: Array = WorldLayout.GROVES[3]
-		return hollow[1] + Vector2.from_angle(_rng.randf() * TAU) * _rng.randf_range(0.0, hollow[2])
-	var angle: float = _rng.randf() * TAU
-	var radius: float = _rng.randf_range(WorldLayout.CAMP_RADIUS + 0.8, 10.0) if i % 5 == 0 else _rng.randf_range(9.0, 19.0)
-	return Vector2(cos(angle), sin(angle)) * radius
-
-
-func _add_flower_multimesh(node_name: String, mesh: ArrayMesh, data: Array, color_height: float = 0.26,
-		wind: float = 0.08) -> void:
-	var multimesh: MultiMesh = MultiMesh.new()
-	multimesh.transform_format = MultiMesh.TRANSFORM_3D
-	multimesh.use_colors = true
-	multimesh.mesh = mesh
-	multimesh.instance_count = data[0].size()
-	for i in range(data[0].size()):
-		multimesh.set_instance_transform(i, data[0][i])
-		multimesh.set_instance_color(i, data[1][i])
-	var instance: MultiMeshInstance3D = MultiMeshInstance3D.new()
-	instance.name = node_name
-	instance.multimesh = multimesh
-	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var material: ShaderMaterial = ShaderMaterial.new()
-	material.shader = GRASS_SHADER
-	material.set_shader_parameter("color_height", color_height)
-	material.set_shader_parameter("wind_strength", wind)
-	instance.material_override = material
-	GroundGlow.light(instance, material)
-	MakesWay.join(instance, Array(data[0], TYPE_TRANSFORM3D, &"", null))
-	add_child(instance)
-
-
-## Four stems, each topped by a shallow cup of five rounded petals
-## around a warm centre (about 0.3-0.4 m). Vertex colours multiply the
-## instance colour: white petals keep the drift colour, the centre
-## goes golden.
-func _make_flower_mesh() -> ArrayMesh:
-	var st: SurfaceTool = SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var heads: Array = [Vector3(0.0, 0.36, 0.0), Vector3(0.12, 0.3, 0.05), Vector3(-0.08, 0.32, 0.11),
-		Vector3(-0.04, 0.28, -0.12)]
-	var centre_colour: Color = Color(1.0, 0.62, 0.16)
-	for head in heads:
-		_add_stem(st, Vector3(head.x * 0.6, 0.0, head.z * 0.6), head, 0.012)
-		var petal_r: float = 0.075
-		for k in range(5):
-			var a: float = TAU * float(k) / 5.0
-			var dir: Vector3 = Vector3(cos(a), 0.0, sin(a))
-			var side: Vector3 = Vector3(-dir.z, 0.0, dir.x)
-			# A petal: narrow at the centre, wide and lifted at the rim.
-			var base: Vector3 = head + dir * petal_r * 0.18
-			var mid_l: Vector3 = head + dir * petal_r * 0.6 + side * petal_r * 0.32 + Vector3(0, 0.012, 0)
-			var mid_r: Vector3 = head + dir * petal_r * 0.6 - side * petal_r * 0.32 + Vector3(0, 0.012, 0)
-			var tip: Vector3 = head + dir * petal_r + Vector3(0, 0.022, 0)
-			for v in [base, mid_r, mid_l, mid_l, mid_r, tip]:
-				st.set_color(Color.WHITE)
-				st.set_normal(Vector3.UP)
-				st.add_vertex(v)
-		# Raised centre.
-		for k in range(5):
-			var a0: float = TAU * float(k) / 5.0
-			var a1: float = TAU * float(k + 1) / 5.0
-			for v in [head + Vector3(0, 0.014, 0), head + Vector3(cos(a1), 0.0, sin(a1)) * petal_r * 0.26,
-					head + Vector3(cos(a0), 0.0, sin(a0)) * petal_r * 0.26]:
-				st.set_color(centre_colour)
-				st.set_normal(Vector3.UP)
-				st.add_vertex(v)
-	return st.commit()
-
-
-## A stem with a tapering spike of floret tiers on three crossed planes:
-## a lupine (~0.65 m). Each tier flares out a little, so the spike reads
-## as stacked florets, darker toward the base.
-func _make_lupine_mesh() -> ArrayMesh:
-	var st: SurfaceTool = SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for spike in [Vector3(0.0, 0.0, 0.0), Vector3(0.14, 0.0, 0.06)]:
-		var size: float = 1.0 if spike == Vector3.ZERO else 0.75
-		_add_stem(st, spike, spike + Vector3(0, 0.3 * size, 0), 0.014)
-		var bottom: float = 0.26 * size
-		var top: float = 0.68 * size
-		var tiers: int = 6
-		for side in [Vector3(1, 0, 0), Vector3(0.5, 0, 0.866), Vector3(-0.5, 0, 0.866)]:
-			for t in range(tiers):
-				var f0: float = float(t) / tiers
-				var f1: float = float(t + 1) / tiers
-				var y0: float = lerpf(bottom, top, f0)
-				var y1: float = lerpf(bottom, top, f1)
-				# Flared tier: wide at its bottom, pinched at its top.
-				var w0: Vector3 = side * lerpf(0.065, 0.016, f0) * size
-				var w1: Vector3 = side * lerpf(0.065, 0.016, f1) * size * 0.55
-				var shade: Color = Color.WHITE.darkened(0.25 * (1.0 - f0))
-				var a: Vector3 = spike + Vector3(0, y0, 0)
-				var b: Vector3 = spike + Vector3(0, y1, 0)
-				for v in [a - w0, a + w0, b + w1, a - w0, b + w1, b - w1]:
-					st.set_color(shade)
-					st.set_normal(Vector3.UP)
-					st.add_vertex(v)
-	return st.commit()
-
-
-func _add_stem(st: SurfaceTool, from: Vector3, to: Vector3, width: float) -> void:
-	var side: Vector3 = Vector3(width, 0.0, 0.0)
-	for v in [from - side, from + side, to + side, from - side, to + side, to - side]:
-		st.set_color(Color.WHITE)
-		st.set_normal(Vector3.UP)
-		st.add_vertex(v)
 
 
 # --- Forest border ---------------------------------------------------------
@@ -242,7 +104,7 @@ const WALL_NEAR: Dictionary = {
 	WorldLayout.Zone.WOODLOT: [["custom/tree_a.glb", 0.85, 1.15], ["custom/tree_b.glb", 0.85, 1.15],
 		["custom/tree_c.glb", 0.85, 1.15], ["custom/pine_d.glb", 0.85, 1.0]],
 	WorldLayout.Zone.BERRY_HOLLOW: [["custom/tree_a.glb", 0.85, 1.15], ["custom/tree_b.glb", 0.85, 1.15],
-		["custom/tree_c.glb", 0.85, 1.15], ["custom/flower_bush.glb", 0.9, 1.3]],
+		["custom/tree_c.glb", 0.85, 1.15], [BUSH, 1.4, 2.0]],
 }
 const WALL_FAR: Dictionary = {
 	WorldLayout.Zone.PINE_GROVE: [["custom/pine_c.glb", 1.1, 1.5], ["custom/pine_d.glb", 1.1, 1.5],
@@ -352,6 +214,7 @@ func _build_camp() -> void:
 	_spawn_model("custom/barrel.glb", Vector3(-5.8, 0, 0.5), 0.9, 0.0)
 	_spawn_model("custom/water_bucket.glb", Vector3(1.6, 0, -3.6), 1.2, 0.0)
 	_build_homestead(tent)
+	_rng.state = GROVES_STATE
 	for pos in [Vector3(-2.1, 0, 2.9), Vector3(3.1, 0, 1.2)]:
 		var lantern: Node3D = _spawn_model("custom/camp_lantern.glb", pos, 1.0, _rng.randf() * TAU)
 		if lantern != null:
@@ -364,9 +227,9 @@ func _build_camp() -> void:
 
 
 ## The cozy decor of concept 01/02. Lantern
-## posts mark where the footpaths and the road leave the yard; flower
-## bushes ring the yard between them. Warm lights in the lantern posts
-## and inside the tent make the night pools of light of concept 03.
+## posts mark where the footpaths and the road leave the yard. Warm lights in
+## the lantern posts and inside the tent make the night pools of light of
+## concept 03.
 func _build_homestead(tent: Node3D) -> void:
 	_spawn_model("custom/log_seat.glb", Vector3(-1.95, 0, 0.7), 1.0, deg_to_rad(75.0))
 	_spawn_model("custom/stump_seat.glb", Vector3(1.75, 0, 1.25), 0.95, 0.4)
@@ -382,11 +245,6 @@ func _build_homestead(tent: Node3D) -> void:
 	_add_blocker(stall, Vector3(2.0, 1.0, 1.1))
 	var well: Node3D = _spawn_model("custom/stone_well.glb", Vector3(6.8, 0, 3.7), 1.0, deg_to_rad(10.0))
 	_add_blocker(well, Vector3(1.6, 1.0, 1.6))
-	for i in range(14):
-		var angle: float = TAU * (float(i) + _rng.randf_range(-0.3, 0.3)) / 14.0
-		var p: Vector2 = Vector2(cos(angle), sin(angle)) * _rng.randf_range(6.3, 7.4)
-		if _clear(p, 0.9):
-			_spawn_model("custom/flower_bush.glb", Vector3(p.x, 0, p.y), _rng.randf_range(0.55, 0.8), _rng.randf() * TAU)
 	if tent != null:
 		tent.add_child(_warm_light(Vector3(-0.55, 0.5, 0.0), 0.8, 2.6))
 
@@ -459,7 +317,7 @@ func _build_pond() -> void:
 				var s: float = _rng.randf_range(0.8, 1.2)
 				reeds[0].append(Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3(s, s, s)), Vector3(q.x, 0, q.y)))
 				reeds[1].append(Color(0.5, 0.6, 0.26).lerp(Color(0.7, 0.68, 0.34), _rng.randf()))
-	_add_flower_multimesh("Reeds", _make_reed_mesh(), reeds, 0.5, 0.1)
+	_add_water_plants("Reeds", _make_reed_mesh(), reeds, 0.5, 0.1)
 	# Lily pads.
 	var pads: Array = [[], []]
 	for i in range(9):
@@ -467,7 +325,7 @@ func _build_pond() -> void:
 		var s2: float = _rng.randf_range(0.7, 1.2)
 		pads[0].append(Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3(s2, 1, s2)), Vector3(q2.x, 0.04, q2.y)))
 		pads[1].append(Color(0.36, 0.56, 0.22).lerp(Color(0.5, 0.66, 0.26), _rng.randf()))
-	_add_flower_multimesh("LilyPads", _make_lily_mesh(), pads, 0.005, 0.015)
+	_add_water_plants("LilyPads", _make_lily_mesh(), pads, 0.005, 0.015)
 	_scatter_grove(1, BOULDERS, 6, 14.5, 0.9, 1.6, 1.4)
 	_scatter_grove(1, GREEN_PINES, 4, 15.5, 0.85, 1.15, 1.4, true)
 
@@ -496,7 +354,7 @@ func _build_fairy_ring() -> void:
 		var q: Vector2 = stump + Vector2.from_angle(a) * _rng.randf_range(1.9, 2.3)
 		if _clear(q, 0.3, false):
 			_spawn_model("custom/toadstools.glb", Vector3(q.x, 0, q.y), _rng.randf_range(0.55, 0.8), _rng.randf() * TAU)
-	_scatter_grove(3, ["custom/flower_bush.glb"], 6, 8.0, 0.7, 1.05, 1.0)
+	_scatter_grove(3, [BUSH], 6, 8.0, 0.7, 1.05, 1.0)
 	_scatter_grove(3, BROADLEAF, 4, 14.5, 0.9, 1.2, 1.6, true)
 
 
@@ -580,6 +438,38 @@ func _make_fern_mesh() -> ArrayMesh:
 				mesh.vertex(p1, Vector3.UP, shade, t1, t1)
 				mesh.vertex(tip, Vector3.UP, shade * 1.08, t1, t1)
 	return mesh.commit()
+
+
+func _add_water_plants(node_name: String, mesh: ArrayMesh, data: Array, color_height: float = 0.26,
+		wind: float = 0.08) -> void:
+	var multimesh: MultiMesh = MultiMesh.new()
+	multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	multimesh.use_colors = true
+	multimesh.mesh = mesh
+	multimesh.instance_count = data[0].size()
+	for i in range(data[0].size()):
+		multimesh.set_instance_transform(i, data[0][i])
+		multimesh.set_instance_color(i, data[1][i])
+	var instance: MultiMeshInstance3D = MultiMeshInstance3D.new()
+	instance.name = node_name
+	instance.multimesh = multimesh
+	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var material: ShaderMaterial = ShaderMaterial.new()
+	material.shader = GRASS_SHADER
+	material.set_shader_parameter("color_height", color_height)
+	material.set_shader_parameter("wind_strength", wind)
+	instance.material_override = material
+	GroundGlow.light(instance, material)
+	MakesWay.join(instance, Array(data[0], TYPE_TRANSFORM3D, &"", null))
+	add_child(instance)
+
+
+func _add_stem(st: SurfaceTool, from: Vector3, to: Vector3, width: float) -> void:
+	var side: Vector3 = Vector3(width, 0.0, 0.0)
+	for v in [from - side, from + side, to + side, from - side, to + side, to - side]:
+		st.set_color(Color.WHITE)
+		st.set_normal(Vector3.UP)
+		st.add_vertex(v)
 
 
 ## A clump of tall reed blades and two cattail heads (about 0.9 m).
@@ -691,6 +581,9 @@ func _clear(p: Vector2, margin: float, keep_lanes_open: bool = true) -> bool:
 
 
 func _spawn_model(path: String, position: Vector3, uniform_scale: float, yaw: float) -> Node3D:
+	if path == BUSH:
+		_wild_bushes.append(BushField.standing(Vector2(position.x, position.z), uniform_scale, yaw))
+		return null
 	if not _scene_cache.has(path):
 		_scene_cache[path] = load("res://assets/" + path) as PackedScene
 	var scene: PackedScene = _scene_cache[path]

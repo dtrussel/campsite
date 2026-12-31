@@ -17,6 +17,8 @@
 #
 # groves is a fifth view, taken only when asked for: the four groves, the
 # east lane and the road, each as <place>-day.png and <place>-night.png.
+# close is a sixth: the nearest zoom, at a berry bush with dressing beside
+# it, as close-day.png and close-night.png.
 #
 # It prints a line on what each picture shows (camera, health, mobs,
 # messages), the same in every run of the same build, and the day's

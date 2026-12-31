@@ -24,13 +24,13 @@ gather_burst = &"berries"
 metadata/foliage = true
 
 [node name="Model0" parent="Visual" instance=ExtResource("c1")]
-transform = Transform3D(0.687842, 0, -0.212775, 0, 0.72, 0, 0.212775, 0, 0.687842, 0, 0, 0)
+transform = Transform3D(0.764269, 0, -0.236417, 0, 0.8, 0, 0.236417, 0, 0.764269, 0, 0, 0)
 
 [node name="DepletedVisual" type="Node3D" parent="."]
 visible = false
 
 [node name="Model0" parent="DepletedVisual" instance=ExtResource("c2")]
-transform = Transform3D(0.687842, 0, -0.212775, 0, 0.72, 0, 0.212775, 0, 0.687842, 0, 0, 0)
+transform = Transform3D(0.764269, 0, -0.236417, 0, 0.8, 0, 0.236417, 0, 0.764269, 0, 0, 0)
 
 [node name="Collision" type="CollisionShape3D" parent="."]
 transform = Transform3D(1, 0, -0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
