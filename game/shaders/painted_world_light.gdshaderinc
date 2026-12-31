@@ -1,7 +1,7 @@
-// How the sun and the moon fall on the ground and the grass (world
-// restyle): plain Lambert, but where they do not reach there is a
-// colour, plum-brown by day and blue at night, never black. More ambient
-// light cannot do that: the grade (post_tiltshift.gdshader) crushes it.
+// How the sun and the moon fall on the ground and the grass: plain
+// Lambert, but where they do not reach there is a colour, plum-brown by
+// day and blue at night, never black. More ambient light cannot do that:
+// the grade (post_tiltshift.gdshader) crushes it.
 // WorldLighting sets the colour for each phase, as linear light.
 // Lamps and fires are left out: they come from ground_glow.gdshaderinc.
 

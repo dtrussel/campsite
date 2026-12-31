@@ -11,8 +11,7 @@ extends RefCounted
 ## draws half of the first two.
 
 const DRIFTS: int = 70
-## Where its random numbers start: the drifts have stood there since
-## before the flowers had this shape.
+## Where its random numbers start: it settles where the drifts stand.
 const DRIFTS_STATE: int = 8566093123150836312
 ## By the family each drift rolls: two in three are yellow.
 const KINDS: PackedStringArray = ["Buttercups", "Buttercups", "Daisies"]
@@ -94,7 +93,7 @@ func _grow_drift(i: int) -> void:
 			continue
 		var size: float = _rng.randf_range(0.8, 1.25)
 		var turn: float = _rng.randf() * TAU
-		_rng.randf()  # was the shade of each; the drifts stay where they are
+		_rng.randf()  # unused: without it the later drifts would stand elsewhere
 		if is_lupine:
 			# They are tall, or nothing: in the lanes daisies stand in for them.
 			var is_low: bool = WorldLayout.is_fought_on(p)
@@ -121,7 +120,7 @@ func _grow(kind: String, p: Vector2, size: float, turn: float, shade: int = 0) -
 	for other: Transform3D in _spots[kind]:
 		if other.origin.distance_to(at) < APART:
 			return
-	_spots[kind].append(Transform3D(Basis(Vector3.UP, turn).scaled(Vector3.ONE * size), at))
+	_spots[kind].append(PlantField.standing(p, size, turn))
 	_colours[kind].append(LUPINE_SHADES[shade] if kind == "Lupines" else Color.WHITE)
 
 

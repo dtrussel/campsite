@@ -28,14 +28,12 @@ static func keep_clear(plate: Control) -> void:
 	plate.add_to_group(PLATES)
 
 
-## The places of the plates that show now.
-static func plates(tree: SceneTree) -> Array[Rect2]:
-	var out: Array[Rect2] = []
+## Adds the places of the plates that show now to `out`.
+static func add_plates(tree: SceneTree, out: Array[Rect2]) -> void:
 	for node in tree.get_nodes_in_group(PLATES):
 		var plate: Control = node as Control
 		if plate != null and plate.is_visible_in_tree() and plate.get_global_rect().has_area():
 			out.append(plate.get_global_rect())
-	return out
 
 
 ## The places of the heroes and mobs in view, each from its feet to its

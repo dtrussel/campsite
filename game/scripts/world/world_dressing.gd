@@ -479,10 +479,10 @@ func _clear(p: Vector2, margin: float, keep_lanes_open: bool = true) -> bool:
 
 func _spawn_model(path: String, position: Vector3, uniform_scale: float, yaw: float) -> Node3D:
 	if path == BUSH:
-		_wild_bushes.append(BushField.standing(Vector2(position.x, position.z), uniform_scale, yaw))
+		_wild_bushes.append(PlantField.standing(Vector2(position.x, position.z), uniform_scale, yaw))
 		return null
 	if path == TOADSTOOLS:
-		_wild_toadstools.append(BushField.standing(Vector2(position.x, position.z), uniform_scale, yaw))
+		_wild_toadstools.append(PlantField.standing(Vector2(position.x, position.z), uniform_scale, yaw))
 		return null
 	if not _scene_cache.has(path):
 		_scene_cache[path] = load("res://assets/" + path) as PackedScene

@@ -39,6 +39,7 @@ uniform vec4 groves[4];
 uniform vec3 pond = vec3(0.0, 0.0, 0.0);
 uniform float shore = 0.9;
 uniform vec2 old_stump = vec2(0.0, 0.0);
+uniform float fairy_ring = 0.0;
 
 float hash(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -135,7 +136,7 @@ void fragment() {
 			// Fairy Ring: lush, deep green.
 			grass *= mix(vec3(1.0), lush_tint, w);
 			// The ring itself: a band of darker grass under the toadstools.
-			float ring = abs(length(p - old_stump) - 2.65 + wobble(p) * 0.25);
+			float ring = abs(length(p - old_stump) - fairy_ring + wobble(p) * 0.25);
 			grass *= mix(vec3(1.0), ring_tint, 1.0 - smoothstep(0.25, 0.6, ring));
 		}
 	}

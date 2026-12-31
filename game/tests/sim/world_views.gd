@@ -17,7 +17,7 @@ const VIEWS: Array[String] = ["day", "sunset", "night", "night-fight"]
 ## Asked for by name only: the map outside the camp, by day, at sunset and
 ## by night, saved as <place>-day.png and so on.
 const GROVES: String = "groves"
-## Where Leo stands for each.
+## Where Leo stands for each (frame_budget.gd measures the groves there).
 const PLACES: Dictionary = {"pine-grove": Vector3(-9.0, 0.0, -8.6), "pond": Vector3(9.4, 0.0, -8.4),
 	"woodlot": Vector3(-9.4, 0.0, 8.6), "fairy-ring": Vector3(9.8, 0.0, 9.6),
 	"east-lane": Vector3(13.0, 0.0, 0.5), "road": Vector3(0.9, 0.0, 9.6)}

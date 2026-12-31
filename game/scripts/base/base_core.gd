@@ -13,7 +13,9 @@ extends StaticBody3D
 ## file under "campfire".
 
 signal damaged(new_hp: int)
-signal repaired(new_hp: int)
+## Whenever the HP or its maximum changes: hit, repaired, loaded, reset or
+## given a hearth.
+signal health_changed(new_hp: int, new_max_hp: int)
 signal destroyed
 
 @export var max_hp: int = 150
@@ -41,6 +43,7 @@ func take_damage(amount: int, _source: Node = null) -> void:
 		return
 	current_hp = max(0, current_hp - amount)
 	damaged.emit(current_hp)
+	health_changed.emit(current_hp, max_hp)
 	Fx.flash(self)
 	AudioManager.play_sfx(&"camp_hit", global_position)
 	_log_quarters()
@@ -63,7 +66,7 @@ func load_state(data: Dictionary) -> void:
 	if bool((saved as Dictionary).get("hearth", false)):
 		build_hearth()
 	current_hp = clampi(int((saved as Dictionary).get("hp", max_hp)), 1, max_hp)
-	repaired.emit(current_hp)
+	health_changed.emit(current_hp, max_hp)
 
 
 ## A fresh campfire: no hearth, full HP, lit.
@@ -77,7 +80,7 @@ func reset() -> void:
 	current_hp = max_hp
 	is_destroyed = false
 	_last_logged_quarter = 4
-	repaired.emit(current_hp)
+	health_changed.emit(current_hp, max_hp)
 
 
 func _log_quarters() -> void:
@@ -99,7 +102,7 @@ func repair(amount: int) -> void:
 	if amount <= 0 or is_destroyed:
 		return
 	current_hp = min(max_hp, current_hp + amount)
-	repaired.emit(current_hp)
+	health_changed.emit(current_hp, max_hp)
 
 
 ## Lays the clay-brick ring: +hearth_bonus_hp max HP and a full heal.
@@ -118,5 +121,5 @@ func build_hearth() -> void:
 	tween.tween_property(ring, "scale", Vector3.ONE, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	Fx.burst(&"level_up", global_position)
 	Fx.float_text(self, "STONE HEARTH!", Color(1.0, 0.8, 0.45), 2.6)
-	repaired.emit(current_hp)
+	health_changed.emit(current_hp, max_hp)
 	PlaytestLog.write("stone_hearth_built day=%d" % TimeManager.day_number)

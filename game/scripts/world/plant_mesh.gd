@@ -90,3 +90,23 @@ func blossom(at: Vector3, up: Vector3, radius: float, petals: int, petal: Color,
 		vertex(at + up * radius * 0.28, Vector3.UP, heart, sway)
 		vertex(at + (x * cos(from) + z * sin(from)) * radius * 0.34 + up * radius * 0.1, Vector3.UP, heart * 0.75, sway)
 		vertex(at + (x * cos(to) + z * sin(to)) * radius * 0.34 + up * radius * 0.1, Vector3.UP, heart * 0.75, sway)
+
+
+## A shape turned round its upright axis on a `foot`: `outline` (radius,
+## height) from the bottom up, ending or starting in a point where the
+## radius is 0. `paint` lays each corner: func(place: Vector3, out: Vector3,
+## ring: int, strip: int, side: int), with the way out from the axis, the
+## corner's ring, and the strip (the ring below it) and side it is part of.
+static func turn(foot: Vector3, sides: int, outline: Array, size: float, paint: Callable) -> void:
+	for strip in outline.size() - 1:
+		var corners: Array[Vector2i] = [Vector2i(0, 0), Vector2i(0, 1), Vector2i(1, 1), Vector2i(0, 0), Vector2i(1, 1), Vector2i(1, 0)]
+		if outline[strip + 1].x <= 0.0:
+			corners = [Vector2i(0, 0), Vector2i(0, 1), Vector2i(1, 0)]
+		elif outline[strip].x <= 0.0:
+			corners = [Vector2i(0, 0), Vector2i(0, 1), Vector2i(1, 1)]
+		for side in sides:
+			for corner in corners:
+				var angle: float = TAU * (side + corner.x) / sides
+				var out: Vector3 = Vector3(cos(angle), 0, sin(angle))
+				var at: Vector2 = outline[strip + corner.y]
+				paint.call(foot + (out * at.x + Vector3(0, at.y, 0)) * size, out, strip + corner.y, strip, side)

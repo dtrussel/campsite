@@ -24,14 +24,7 @@ func _init(kind: String, mesh: ArrayMesh, at: Array[Transform3D], colours: Array
 		if size * height > WorldLayout.KNEE and WorldLayout.is_fought_on(Vector2(spot.origin.x, spot.origin.z)):
 			spot.basis = spot.basis.scaled(Vector3.ONE * (WorldLayout.KNEE / (size * height)))
 		spots.append(spot)
-	multimesh = MultiMesh.new()
-	multimesh.transform_format = MultiMesh.TRANSFORM_3D
-	multimesh.use_colors = true
-	multimesh.mesh = mesh
-	multimesh.instance_count = spots.size()
-	for i in spots.size():
-		multimesh.set_instance_transform(i, spots[i])
-		multimesh.set_instance_color(i, colours[i])
+	multimesh = many(mesh, spots, colours)
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var paint: ShaderMaterial = ShaderMaterial.new()
 	paint.shader = SHADER
@@ -40,6 +33,24 @@ func _init(kind: String, mesh: ArrayMesh, at: Array[Transform3D], colours: Array
 	material_override = paint
 	GroundGlow.light(self, paint)
 	MakesWay.join(self, spots)
+
+
+## `mesh` once at each of `at`, each in its own colour.
+static func many(mesh: Mesh, at: Array[Transform3D], colours: Array[Color]) -> MultiMesh:
+	var all: MultiMesh = MultiMesh.new()
+	all.transform_format = MultiMesh.TRANSFORM_3D
+	all.use_colors = true
+	all.mesh = mesh
+	all.instance_count = at.size()
+	for i in at.size():
+		all.set_instance_transform(i, at[i])
+		all.set_instance_color(i, colours[i])
+	return all
+
+
+## A plant at `p`, `size` times as big as its mesh and turned by `turn`.
+static func standing(p: Vector2, size: float, turn: float) -> Transform3D:
+	return Transform3D(Basis(Vector3.UP, turn).scaled(Vector3.ONE * size), Vector3(p.x, 0.0, p.y))
 
 
 ## Never seen, only its shadow: a simple shape under detailed plants that

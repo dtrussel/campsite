@@ -47,6 +47,8 @@ const POND_RADIUS: float = 3.1
 const SHORE: float = 0.9
 ## The landmark of the Fairy Ring.
 const OLD_STUMP: Vector2 = Vector2(12.8, 12.2)
+## Metres from its middle to the ring of toadstools round it.
+const FAIRY_RING: float = 2.65
 
 ## Paths: [width, points]. The first is the old road out south.
 const PATHS: Array = [
@@ -147,6 +149,7 @@ static func apply_to_ground(material: ShaderMaterial) -> void:
 	material.set_shader_parameter("pond", Vector3(POND_CENTRE.x, POND_CENTRE.y, POND_RADIUS))
 	material.set_shader_parameter("shore", SHORE)
 	material.set_shader_parameter("old_stump", OLD_STUMP)
+	material.set_shader_parameter("fairy_ring", FAIRY_RING)
 	material.set_shader_parameter("clearing_radius", CLEARING_RADIUS)
 
 

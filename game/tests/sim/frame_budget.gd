@@ -22,10 +22,10 @@ const BUDGET: Dictionary = {
 	"night low": [420, 540000],
 }
 const MOBS: int = 14
-## Where Leo stands in each grove (world_views.gd has the same spots). A
-## grove may draw as much as the camp at that time.
-const GROVES: Dictionary = {"pine-grove": Vector3(-9.0, 0.0, -8.6), "pond": Vector3(9.4, 0.0, -8.4),
-	"woodlot": Vector3(-9.4, 0.0, 8.6), "fairy-ring": Vector3(9.8, 0.0, 9.6)}
+## The groves, seen from where world_views.gd takes their pictures. One
+## may draw as much as the camp at that time.
+const GROVES: Array[String] = ["pine-grove", "pond", "woodlot", "fairy-ring"]
+const WorldViews: GDScript = preload("res://tests/sim/world_views.gd")
 
 var _over: int = 0
 
@@ -78,7 +78,7 @@ func _measure_groves(time: String) -> void:
 	var leo: Hero = Party.player_hero()
 	var camp: Vector3 = leo.global_position
 	for grove: String in GROVES:
-		leo.global_position = GROVES[grove]
+		leo.global_position = WorldViews.PLACES[grove]
 		await _frames(150)  # the camera eases after him
 		await _measure(time, grove)
 	leo.global_position = camp
@@ -123,7 +123,7 @@ func _check_firelight() -> void:
 	RenderingServer.render_loop_enabled = true
 	await _frames(4)
 	RenderingServer.render_loop_enabled = false
-	var spot: Vector2 = (Vector2(1.2, 1.2) / GroundGlow.EXTENT + Vector2(0.5, 0.5)) * GroundGlow.PIXELS
+	var spot: Vector2 = (Vector2(1.2, 1.2) / GroundGlow.EXTENT + Vector2(0.5, 0.5)) * glow.get_width()
 	var lit: Color = glow.get_image().get_pixelv(Vector2i(spot))
 	var shines: bool = lit.r > 0.3 and lit.b > 0.3
 	print("frame_budget: %s the campfire lights the ground among 20 lamps: %.2f, the lamps %.2f" % [

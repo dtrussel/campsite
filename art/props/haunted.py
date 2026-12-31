@@ -7,7 +7,7 @@ dressing keeps its positions and (mostly) its scales.
 - camp_lantern:    a floor lantern with a warm glowing flame
 - water_bucket:    staved bucket with iron bands and water
 - dead_tree_a/b/c: bare, clawed trees at the haunted ends of the lanes
-- hill_a/b/c, mountain_a/b: far wooded mounds
+- hill_c, mountain_a/b: far wooded mounds
   (unit-sized like the KayKit hex tiles; the dressing scales them up)
 
 Run: python art/props/haunted.py [prop ...]"""
@@ -23,10 +23,10 @@ import bpy  # noqa: E402
 import bmesh  # noqa: E402
 from mathutils import Vector, noise  # noqa: E402
 
-from lib import common, detail, paint_bake, preview  # noqa: E402
-from props.camp import IRON, WOOD, WOOD_DARK, WOOD_LIGHT, block, colour_wood, rope_ring  # noqa: E402
-from props.forage import (_decimate_to, _place, _wood_grain, board, dense_block, dense_cylinder, displace,  # noqa: E402
-                          finish_prop, iron_colour, rivets, torus)
+from lib import common, detail, paint_bake  # noqa: E402
+from props.camp import WOOD, WOOD_DARK, WOOD_LIGHT  # noqa: E402
+from props.forage import (_wood_grain, board, dense_block, dense_cylinder, displace, iron_colour,  # noqa: E402
+                          rivets, torus)
 
 PUMPKIN = (0.95, 0.5, 0.12)
 PUMPKIN_DARK = (0.66, 0.26, 0.06)
@@ -528,8 +528,6 @@ PROPS = {
     "dead_tree_a": lambda: dead_tree("dead_tree_a", 51, 4.6, 3),
     "dead_tree_b": lambda: dead_tree("dead_tree_b", 52, 3.8, 4),
     "dead_tree_c": lambda: dead_tree("dead_tree_c", 53, 3.0, 2),
-    "hill_a": lambda: backdrop_mound("hill_a", 61, 1.76, 0.75, 17, False),
-    "hill_b": lambda: backdrop_mound("hill_b", 62, 1.76, 0.9, 18, False),
     "hill_c": lambda: backdrop_mound("hill_c", 63, 1.8, 1.0, 18, False),
     "mountain_a": lambda: backdrop_mound("mountain_a", 64, 1.86, 1.9, 13, True),
     "mountain_b": lambda: backdrop_mound("mountain_b", 65, 1.86, 1.6, 14, True),

@@ -287,6 +287,34 @@ game/scenes/ui/HUD.tscn                     # Heads-up display
   scripts. They use `@export` properties for required dependencies so
   scenes stay reusable and refactor-safe.
 
+### The world's dressing and its light
+
+`WorldDressing` builds everything that is only there to look at when the
+camp opens, the same every time, from the plan in `WorldLayout`. Two
+modules serve it, and both work by themselves once a node has joined:
+
+- **Making way.** Dressing without a collider can be built on, so it is
+  hidden while something stands there. It joins with `MakesWay.join()`
+  (`game/scripts/world/makes_way.gd`): a single model as a whole, a
+  MultiMesh instance by instance. `PlantField` and `YardThings` join by
+  themselves, `WorldDressing` joins the models in its `BUILT_ON`, and a
+  scene of its own can carry the node. What the player puts down carries
+  a `Footprint` (`game/scripts/buildings/footprint.gd`), which tells the
+  dressing where it stands now and when it is gone. Nothing of this is
+  saved: a Continue puts the buildings back, and they hide the same
+  things. Trees, posts and the signpost stay.
+  `game/tools/dressing_checks.gd` (part of `validate_project`) names any
+  dressing that does neither.
+- **Lamplight on the ground.** The renderer lights an object with a fixed
+  number of lamps, and the ground is one object. `GroundGlow`
+  (`game/scripts/world/ground_glow.gd`) paints the light of all lamps
+  (up to 32, the campfire always among them) into one small texture that
+  the ground's and the plants' shaders read. A lamp takes part as soon as
+  it is in the tree; a new ground or plant node calls
+  `GroundGlow.light(node, material)`. It is painted again only when a
+  lamp has changed, and `GraphicsQuality` sets how fine it is and how
+  often it may be painted.
+
 ## D. Script conventions
 
 Recommended scripts (current and planned):

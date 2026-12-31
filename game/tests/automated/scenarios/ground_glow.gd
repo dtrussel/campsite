@@ -22,8 +22,41 @@ func run() -> void:
 	ring[0].visible = false
 	await get_tree().process_frame
 	_check(not GroundGlow.lamps().has(ring[0]), "a lamp that is out lights nothing")
+	await _check_repaints(ring[1])
 	await _close_main()
 	_check(not GroundGlow.lamps().has(null), "a camp that is gone leaves no lamp behind")
+
+
+## Its picture is painted again only when a lamp has changed; on Low it is
+## coarser and follows them every other frame.
+func _check_repaints(lamp: OmniLight3D) -> void:
+	_main.process_mode = Node.PROCESS_MODE_DISABLED  # no flicker, nobody moves
+	_check(await _paintings(20, func(_i: int) -> void: pass) == 0, "nothing changes: it is not painted again")
+	var dim: Callable = func(i: int) -> void: lamp.light_energy = 1.0 + 0.01 * i
+	_check(await _paintings(20, dim) == 20, "one lamp dims: it follows every frame")
+	var fine: int = _picture_width()
+	GraphicsQuality.show_level(GraphicsQuality.Level.LOW)
+	_check(_picture_width() < fine, "Low has a smaller picture (%d pixels wide, not %d)" % [_picture_width(), fine])
+	await get_tree().process_frame
+	_check(await _paintings(20, dim) == 10, "and follows every other frame")
+	GraphicsQuality.show_level(GraphicsQuality.DEFAULT)
+	_check(_picture_width() == fine, "back on Medium it is as fine as before")
+	_main.process_mode = Node.PROCESS_MODE_INHERIT
+
+
+## How often it is painted while `change` is called before each of `frames`.
+func _paintings(frames: int, change: Callable) -> int:
+	await get_tree().process_frame
+	var before: int = GroundGlow.paintings()
+	for i in frames:
+		change.call(i)
+		await get_tree().process_frame
+	return GroundGlow.paintings() - before
+
+
+func _picture_width() -> int:
+	var ground: MeshInstance3D = get_tree().get_first_node_in_group("ground").get_node("GroundMesh") as MeshInstance3D
+	return ((ground.get_surface_override_material(0) as ShaderMaterial).get_shader_parameter("ground_glow") as Texture2D).get_width()
 
 
 func _lanterns(count: int, away: float) -> Array[OmniLight3D]:

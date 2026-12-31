@@ -86,7 +86,7 @@ func build_wall(world: Node3D) -> void:
 			if spots.any(func(other: Transform3D) -> bool:
 					return other.origin.distance_to(Vector3(p.x, 0, p.y)) < 0.42 * (size + other.basis.get_scale().x)):
 				continue
-			spots.append(standing(p, size, turn))
+			spots.append(PlantField.standing(p, size, turn))
 		var field: PlantField = _plant(world, "WallBushes" + side, mesh, spots, 0.03, 0.06)
 		field.custom_aabb = AABB()  # its own: only so is it left out when it is out of sight
 
@@ -115,11 +115,7 @@ func _grow_group(at: Vector2, size: float, flowers: bool) -> void:
 func _grow(p: Vector2, size: float, flowers: bool) -> void:
 	if WorldLayout.dirt_edge(p) < 0.35 * size or _taken.call(p, 0.35 * size) or WorldLayout.is_fought_on(p):
 		return
-	(_flowering if flowers else _plain).append(standing(p, size, _rng.randf() * TAU))
-
-
-static func standing(p: Vector2, size: float, turn: float) -> Transform3D:
-	return Transform3D(Basis(Vector3.UP, turn).scaled(Vector3.ONE * size), Vector3(p.x, 0.0, p.y))
+	(_flowering if flowers else _plain).append(PlantField.standing(p, size, _rng.randf() * TAU))
 
 
 ## A mound of leafy lobes, painted in clear steps from teal-dark at the
@@ -188,14 +184,5 @@ func _shadow(room: AABB) -> ArrayMesh:
 ## A closed mound of `sides` sides through `rings` (radius, height), the
 ## last of them its top.
 func _dome(mesh: PlantMesh, sides: int, rings: Array[Vector2], colour: Color) -> void:
-	for ring in rings.size() - 1:
-		var low: Vector2 = rings[ring]
-		var high: Vector2 = rings[ring + 1]
-		for i in sides:
-			var a: Vector3 = Vector3(cos(TAU * i / sides), 0, sin(TAU * i / sides))
-			var b: Vector3 = Vector3(cos(TAU * (i + 1) / sides), 0, sin(TAU * (i + 1) / sides))
-			var corners: Array[Vector3] = [a * low.x + Vector3(0, low.y, 0), a * high.x + Vector3(0, high.y, 0), b * low.x + Vector3(0, low.y, 0)]
-			if high.x > 0.0:
-				corners.append_array([a * high.x + Vector3(0, high.y, 0), b * high.x + Vector3(0, high.y, 0), b * low.x + Vector3(0, low.y, 0)])
-			for corner in corners:
-				mesh.vertex(corner, (Vector3(corner.x, 0, corner.z) + Vector3.UP * 0.5).normalized(), colour, corner.y)
+	PlantMesh.turn(Vector3.ZERO, sides, rings, 1.0, func(place: Vector3, _out: Vector3, _ring: int, _strip: int, _side: int) -> void:
+		mesh.vertex(place, (Vector3(place.x, 0, place.z) + Vector3.UP * 0.5).normalized(), colour, place.y))

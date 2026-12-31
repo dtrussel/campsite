@@ -18,9 +18,8 @@ const FERN_GROUPS: Dictionary = {0: 19, 1: 4, 2: 8, 3: 3}
 ## clumps stand in each. The shore where the path arrives stays open.
 const REED_BEDS: Array = [[-108.0, 5], [-62.0, 7], [-18.0, 5], [22.0, 6], [178.0, 3]]
 const PADS: Array[Vector2] = [Vector2(1.5, -1.2), Vector2(0.4, -1.9), Vector2(2.1, 0.1), Vector2(1.0, 1.7), Vector2(-1.7, -1.1), Vector2(-0.9, 1.0)]
-## The ring round the old stump: metres from its middle, and how many
-## toadstools it would have if nothing stood in the way.
-const RING: float = 2.65
+## How many toadstools the ring round the old stump would have if nothing
+## stood in the way.
 const IN_RING: int = 15
 ## The brown mushrooms (scenery) that stand in the ring instead of one.
 const MUSHROOMS: Vector2 = Vector2(12.2, 9.6)
@@ -56,7 +55,7 @@ func build(world: Node3D, toadstools: Array[Transform3D]) -> void:
 	_plant(world, "Toadstools", _toadstools(), _toadstool_spots() + toadstools, [Color.WHITE], 0.0, 0.0)
 	var middle: Vector2 = WorldLayout.OLD_STUMP
 	for i in 24:
-		beds.append([middle + Vector2.from_angle(TAU * i / 24) * (RING + 0.55 + 0.3 * (i % 2)), true])
+		beds.append([middle + Vector2.from_angle(TAU * i / 24) * (WorldLayout.FAIRY_RING + 0.55 + 0.3 * (i % 2)), true])
 	for i in 9:
 		beds.append([WorldLayout.POND_CENTRE + Vector2.from_angle(deg_to_rad(148.0 + 5.0 * i)) * (WorldLayout.POND_RADIUS + 1.6 + 0.35 * (i % 3)), i % 3 > 0])
 
@@ -65,7 +64,7 @@ func bushes(flowering: bool) -> Array[Transform3D]:
 	var spots: Array[Transform3D] = []
 	for bush: Array in BUSHES:
 		if bush[2] == flowering:
-			spots.append(BushField.standing(bush[0], bush[1], bush[0].x))
+			spots.append(PlantField.standing(bush[0], bush[1], bush[0].x))
 	return spots
 
 
@@ -101,12 +100,12 @@ func _fern_spots() -> Array[Transform3D]:
 			if p.length() < 9.0 or not _is_free(p, 0.45) or big.any(func(other: Transform3D) -> bool:
 					return Vector2(other.origin.x, other.origin.z).distance_to(p) < 1.5):
 				continue
-			big.append(BushField.standing(p, _rng.randf_range(1.25, 1.6), _rng.randf() * TAU))
+			big.append(PlantField.standing(p, _rng.randf_range(1.25, 1.6), _rng.randf() * TAU))
 			var turn: float = _rng.randf() * TAU
 			for i in 2:
 				var q: Vector2 = p + Vector2.from_angle(turn + i * 1.9) * _rng.randf_range(0.62, 0.8)
 				if _is_free(q, 0.3):
-					small.append(BushField.standing(q, _rng.randf_range(0.7, 0.95), _rng.randf() * TAU))
+					small.append(PlantField.standing(q, _rng.randf_range(0.7, 0.95), _rng.randf() * TAU))
 			made += 1
 	return big + small
 
@@ -118,14 +117,14 @@ func _reed_spots() -> Array[Transform3D]:
 			var angle: float = deg_to_rad(bed[0] + (i - (bed[1] - 1) * 0.5) * 5.5)
 			var p: Vector2 = WorldLayout.POND_CENTRE + Vector2.from_angle(angle) * (WorldLayout.POND_RADIUS + (0.32 if i % 2 == 0 else -0.05))
 			if not _taken.call(p, 0.2):
-				spots.append(BushField.standing(p, _rng.randf_range(0.8, 1.15), _rng.randf() * TAU))
+				spots.append(PlantField.standing(p, _rng.randf_range(0.8, 1.15), _rng.randf() * TAU))
 	return spots
 
 
 func _pad_spots() -> Array[Transform3D]:
 	var spots: Array[Transform3D] = []
 	for pad in PADS:
-		var spot: Transform3D = BushField.standing(WorldLayout.POND_CENTRE + pad, _rng.randf_range(0.85, 1.15), _rng.randf() * TAU)
+		var spot: Transform3D = PlantField.standing(WorldLayout.POND_CENTRE + pad, _rng.randf_range(0.85, 1.15), _rng.randf() * TAU)
 		spot.origin.y = 0.04
 		spots.append(spot)
 	return spots
@@ -133,11 +132,11 @@ func _pad_spots() -> Array[Transform3D]:
 
 func _toadstool_spots() -> Array[Transform3D]:
 	# Two families lean on the fallen trunk under the pines.
-	var spots: Array[Transform3D] = [BushField.standing(Vector2(-11.7, -6.55), 1.15, 0.6), BushField.standing(Vector2(-13.7, -5.75), 0.85, 3.0)]
+	var spots: Array[Transform3D] = [PlantField.standing(Vector2(-11.7, -6.55), 1.15, 0.6), PlantField.standing(Vector2(-13.7, -5.75), 0.85, 3.0)]
 	for i in IN_RING:
-		var p: Vector2 = WorldLayout.OLD_STUMP + Vector2.from_angle(TAU * i / IN_RING) * RING
+		var p: Vector2 = WorldLayout.OLD_STUMP + Vector2.from_angle(TAU * i / IN_RING) * WorldLayout.FAIRY_RING
 		if not _taken.call(p, -0.1) and p.distance_to(MUSHROOMS) > 0.75:
-			spots.append(BushField.standing(p, _rng.randf_range(0.8, 1.15), _rng.randf() * TAU))
+			spots.append(PlantField.standing(p, _rng.randf_range(0.8, 1.15), _rng.randf() * TAU))
 	return spots
 
 
@@ -239,22 +238,8 @@ func _toadstools() -> ArrayMesh:
 ## A shape turned round its upright axis: `outline` (radius, height) from
 ## the bottom up, each ring with its colour.
 func _turned(mesh: PlantMesh, foot: Vector3, sides: int, outline: Array, colours: Array, size: float, sway: float) -> void:
-	for ring in outline.size() - 1:
-		var low: Vector2 = outline[ring]
-		var high: Vector2 = outline[ring + 1]
-		for k in sides:
-			var a: Vector3 = Vector3(cos(TAU * k / sides), 0, sin(TAU * k / sides))
-			var b: Vector3 = Vector3(cos(TAU * (k + 1) / sides), 0, sin(TAU * (k + 1) / sides))
-			var slope: Vector3 = Vector3(0, low.x - high.x, 0) * 2.0
-			var corners: Array = []
-			if high.x > 0.0:
-				corners.append_array([[a, low, ring], [a, high, ring + 1], [b, high, ring + 1]])
-			else:
-				corners.append_array([[a, low, ring], [a, high, ring + 1], [b, low, ring]])
-			if high.x > 0.0 and low.x > 0.0:
-				corners.append_array([[a, low, ring], [b, high, ring + 1], [b, low, ring]])
-			for corner: Array in corners:
-				var out: Vector3 = corner[0]
-				var at: Vector2 = corner[1]
-				mesh.vertex(foot + (out * at.x + Vector3(0, at.y, 0)) * size, (out * maxf(high.y - low.y, 0.02) + slope * 0.5).normalized(),
-					colours[corner[2]] * (1.05 if k % 2 == 0 else 0.95), sway)
+	PlantMesh.turn(foot, sides, outline, size, func(place: Vector3, out: Vector3, ring: int, strip: int, side: int) -> void:
+		var low: Vector2 = outline[strip]
+		var high: Vector2 = outline[strip + 1]
+		var normal: Vector3 = out * maxf(high.y - low.y, 0.02) + Vector3(0, low.x - high.x, 0)
+		mesh.vertex(place, normal.normalized(), colours[ring] * (1.05 if side % 2 == 0 else 0.95), sway))

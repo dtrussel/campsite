@@ -27,7 +27,7 @@ const OUTFITS: Array[Dictionary] = [
 ]
 
 ## The default takes the yellow out of the painted canvas: paler than the
-## dirt it stands on (world restyle).
+## dirt it stands on.
 const TENTS: Array[Dictionary] = [
 	{"id": &"canvas", "name": "Canvas", "color": Color(0.96, 0.98, 1.13), "badge": &""},
 	{"id": &"berry", "name": "Berry", "color": Color(1.0, 0.68, 0.74), "badge": &"builder"},

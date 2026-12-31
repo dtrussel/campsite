@@ -728,8 +728,7 @@ func _hook_world() -> void:
 	if lantern != null:
 		lantern.stage_changed.connect(_on_lantern_stage)
 	if _base_core != null:
-		_base_core.damaged.connect(func(_hp: int) -> void: _refresh_campfire())
-		_base_core.repaired.connect(func(_hp: int) -> void: _refresh_campfire())
+		_base_core.health_changed.connect(func(_hp: int, _max_hp: int) -> void: _refresh_campfire())
 		_refresh_campfire()
 
 

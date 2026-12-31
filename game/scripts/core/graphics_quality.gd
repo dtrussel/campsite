@@ -6,8 +6,8 @@ extends Node
 ## from the pause menu, kept in user://settings.cfg (section "video").
 ## LEVELS is the only place that knows what each level leaves out. It acts
 ## on whatever world is open, in a run or behind the title: any sun and
-## environment that enters the tree, and the nodes WorldDressing puts in
-## FAR_FOREST and GRASS. It never changes the rules of a run.
+## environment that enters the tree, the nodes WorldDressing puts in
+## FAR_FOREST and GRASS, and the lamps' light on the ground (GroundGlow). It never changes the rules of a run.
 
 enum Level { LOW, MEDIUM, HIGH }
 const NAMES: PackedStringArray = ["Low", "Medium", "High"]
@@ -20,15 +20,17 @@ const FAR_FOREST: StringName = &"far_forest"
 const GRASS: StringName = &"thinnable_grass"
 
 ## shadow_reach: how far the sun's shadows go, in metres (0: none).
+## lamp_pixels, lamp_beat: how fine the picture of the lamps' light on the
+## ground is, and how many frames may share one (GroundGlow).
 ## lines: the most lines the 3D picture has (0: as many as the window).
 ## Heroes and mobs keep their outlines on every level.
 const LEVELS: Dictionary = {
 	Level.HIGH: {"shadow_reach": 36.0, "far_forest_casts": true,
-		"prop_outlines": true, "glow": true, "grass": 1.0, "lines": 0, "blur": PostFx.Blur.SOFT},
+		"prop_outlines": true, "glow": true, "grass": 1.0, "lamp_pixels": 256, "lamp_beat": 1, "lines": 0, "blur": PostFx.Blur.SOFT},
 	Level.MEDIUM: {"shadow_reach": 26.0, "far_forest_casts": false,
-		"prop_outlines": false, "glow": true, "grass": 1.0, "lines": 720, "blur": PostFx.Blur.OFF},
+		"prop_outlines": false, "glow": true, "grass": 1.0, "lamp_pixels": 256, "lamp_beat": 1, "lines": 720, "blur": PostFx.Blur.OFF},
 	Level.LOW: {"shadow_reach": 0.0, "far_forest_casts": false,
-		"prop_outlines": false, "glow": false, "grass": 0.5, "lines": 540, "blur": PostFx.Blur.OFF},
+		"prop_outlines": false, "glow": false, "grass": 0.5, "lamp_pixels": 128, "lamp_beat": 2, "lines": 540, "blur": PostFx.Blur.OFF},
 }
 
 ## Long enough to read in the middle of a fight: it comes only once.
@@ -81,8 +83,9 @@ func show_level(new_level: int) -> void:
 	_fit_lines()
 	for node in get_tree().root.find_children("*", "Node3D", true, false):
 		dress(node)
-	for node in get_tree().root.find_children("*", "WorldEnvironment", true, false):
-		dress(node)
+	for kind in ["WorldEnvironment", "GroundGlow"]:
+		for node in get_tree().root.find_children("*", kind, true, false):
+			dress(node)
 	get_tree().call_group(&"post_fx", &"refresh_settings")
 
 
@@ -102,7 +105,7 @@ func _on_node_added(node: Node) -> void:
 
 
 ## Gives `node` this level's look. What enters the tree as a sun, an
-## environment or grass gets it by itself.
+## environment or grass gets it by itself, and GroundGlow asks for it.
 func dress(node: Node) -> void:
 	if not is_instance_valid(node):
 		return
@@ -117,6 +120,8 @@ func dress(node: Node) -> void:
 			else DirectionalLight3D.SHADOW_ORTHOGONAL
 	elif node is WorldEnvironment:
 		(node as WorldEnvironment).environment.glow_enabled = _now("glow")
+	elif node is GroundGlow:
+		(node as GroundGlow).set_detail(_now("lamp_pixels"), _now("lamp_beat"))
 	elif node.is_in_group(FAR_FOREST):
 		for mesh in node.find_children("*", "GeometryInstance3D", true, false):
 			(mesh as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if _now("far_forest_casts") \

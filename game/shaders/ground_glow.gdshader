@@ -2,7 +2,7 @@ shader_type canvas_item;
 render_mode unshaded, blend_disabled;
 
 // The light of every lamp and fire on flat ground, seen from above
-// (GroundGlow paints it anew each frame). The same falloff as Godot's
+// (GroundGlow paints it when one of them changes). The same falloff as Godot's
 // omni lights. ground_glow.gdshaderinc reads it.
 
 uniform float extent = 52.0;

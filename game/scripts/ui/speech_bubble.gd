@@ -42,6 +42,10 @@ const _UNPLACED: Vector2 = Vector2.INF
 static var _showing: Array[SpeechBubble] = []
 ## The frame the bubbles were last placed in.
 static var _placed_frame: int = -1
+## The plates and the bubbles placed so far, and what the bubble being
+## placed keeps off. Kept from frame to frame: they are filled in each.
+static var _blocked: Array[Rect2] = []
+static var _kept_off: Array[Rect2] = []
 
 var text: String = ""
 var _layer: CanvasLayer = null
@@ -138,20 +142,20 @@ func _process(delta: float) -> void:
 ## frame the rest know of it.
 static func _place_all(delta: float) -> void:
 	_placed_frame = Engine.get_process_frames()
-	var blocked: Array[Rect2] = []
+	_blocked.clear()
 	for bubble in _showing:
 		if bubble._card == null or bubble.is_queued_for_deletion():
 			continue
-		if blocked.is_empty():
-			blocked = ScreenRoom.plates(bubble.get_tree())
+		if _blocked.is_empty():
+			ScreenRoom.add_plates(bubble.get_tree(), _blocked)
 		bubble.position.y = move_toward(bubble.position.y, _height_over(bubble.get_parent() as Node3D), MAKE_ROOM_SPEED * delta)
-		bubble._place(blocked)
+		bubble._place()
 		if bubble._card.visible:
-			blocked.append(Rect2(bubble._card.position, bubble._card.size))
+			_blocked.append(Rect2(bubble._card.position, bubble._card.size))
 
 
-## Puts the card by the anchor's screen position, clear of `blocked`.
-func _place(blocked: Array[Rect2]) -> void:
+## Puts the card by the anchor's screen position, clear of `_blocked`.
+func _place() -> void:
 	var camera: Camera3D = get_viewport().get_camera_3d()
 	_card.visible = camera != null and not camera.is_position_behind(global_position)
 	if not _card.visible:
@@ -166,30 +170,30 @@ func _place(blocked: Array[Rect2]) -> void:
 		return
 	var margin: float = TAIL.y + GAP
 	var room: Rect2 = screen.grow(-margin)
-	var kept_off: Array[Rect2] = []
-	for rect in blocked:
-		kept_off.append(rect.grow(margin))
+	_kept_off.clear()
+	for rect in _blocked:
+		_kept_off.append(rect.grow(margin))
 	# Never over the speaker, nor their health bar.
-	kept_off.append(ScreenRoom.body_rect(camera, get_parent() as Node3D, position.y))
-	if _offset == _UNPLACED or _blocked_area(Rect2(tip + _offset, _card.size), room, kept_off) > 0.0:
-		_offset = _find_room(tip + over_head, room, kept_off) - tip
+	_kept_off.append(ScreenRoom.body_rect(camera, get_parent() as Node3D, position.y))
+	if _offset == _UNPLACED or _blocked_area(Rect2(tip + _offset, _card.size), room, _kept_off) > 0.0:
+		_offset = _find_room(tip + over_head, room) - tip
 	_card.position = (tip + _offset).round()
 	_tail.point_at(tip - _card.position, _card.size)
 	_card.pivot_offset = _tail.position
 
 
 ## The best top left corner for the card: near `wanted`, inside `room`,
-## clear of `kept_off` and, where that is not far, off the fighters. The
+## clear of `_kept_off` and, where that is not far, off the fighters. The
 ## nearest free place always touches the edges of what is in the way, so
 ## only those are tried.
-func _find_room(wanted: Vector2, room: Rect2, kept_off: Array[Rect2]) -> Vector2:
+func _find_room(wanted: Vector2, room: Rect2) -> Vector2:
 	var near: Rect2 = Rect2(wanted, _card.size).grow(maxf(_card.size.x, _card.size.y))
 	var fighters: Array[Rect2] = ScreenRoom.fighters(get_viewport()).filter(func(rect: Rect2) -> bool:
 		return rect.intersects(near))
 	var last: Vector2 = (room.end - _card.size).max(room.position)
 	var xs: Array[float] = [clampf(wanted.x, room.position.x, last.x)]
 	var ys: Array[float] = [clampf(wanted.y, room.position.y, last.y)]
-	for rect: Rect2 in kept_off + fighters:
+	for rect: Rect2 in _kept_off + fighters:
 		for x: float in [rect.position.x - _card.size.x, rect.end.x]:
 			if x >= room.position.x and x <= last.x:
 				xs.append(x)
@@ -205,7 +209,7 @@ func _find_room(wanted: Vector2, room: Rect2, kept_off: Array[Rect2]) -> Vector2
 			if cost >= best_cost:
 				continue
 			var rect: Rect2 = Rect2(at, _card.size)
-			cost += _blocked_area(rect, room, kept_off) * _BLOCKED_COST
+			cost += _blocked_area(rect, room, _kept_off) * _BLOCKED_COST
 			cost += ScreenRoom.covered(rect, fighters) / _FIGHTER_AREA_PER_PIXEL
 			if cost < best_cost:
 				best_cost = cost
