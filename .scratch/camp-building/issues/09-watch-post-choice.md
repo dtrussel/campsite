@@ -1,6 +1,6 @@
 # 09: The Watch Post's choice
 
-Status: claimed
+Status: done
 Blocked by: 07
 
 **What to build:** At rank 3 a Watch Post's card offers two upgrades, and the player picks one: the Long Sling Post or the Boulder Sling Post.
@@ -13,7 +13,7 @@ Blocked by: 07
 - [x] The two are told apart, and from a plain Watch Post, at the game camera's distance. Both have models and icons, are not in the build bar, and are part of the warm-up.
 - [x] *Start* costs and damage are noted under Comments.
 - [x] Smoke checks cover a mob hit at 7 m by the one and not by a plain post, and a group hit by the other. Continue keeps the choice.
-- [ ] `tools/check.sh` passes.
+- [x] `tools/check.sh` passes.
 
 ## Comments
 
