@@ -53,9 +53,9 @@ static func dismantle(building: Building) -> bool:
 		return false
 	# Before it goes, so that a crate's own room still counts.
 	var back: Dictionary = comes_back(building)
+	ResourceManager.refund(back)
 	var offset: float = -0.4 * (back.size() - 1)
 	for id in back.keys():
-		ResourceManager.add(id, int(back[id]))
 		Fx.icon_popup(building, ResourceManager.get_definition(id).icon, "+%d" % int(back[id]), Color.WHITE, false, 1.4, offset)
 		offset += 0.8
 	PlaytestLog.write("building_dismantled id=%s day=%d" % [building.definition.id, TimeManager.day_number])

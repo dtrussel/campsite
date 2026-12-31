@@ -121,7 +121,8 @@ func _process(_delta: float) -> void:
 	if not _is_still_up():
 		close()
 		return
-	if building.current_hp != _shown_hp or Upgrade.stage_of(building) != _shown_stage:
+	if building.current_hp != _shown_hp or Upgrade.stage_of(building) != _shown_stage \
+			or _right_click_hint() != _hint.text:
 		_refresh()
 	_place()
 
@@ -170,6 +171,8 @@ func _clear_rows() -> void:
 func _right_click_hint() -> String:
 	if building.is_build_site():
 		return "Right-click it to work on it"
+	if building is BerryPlanter and (building as BerryPlanter).is_ripe_for_picking():
+		return "Right-click it to pick %d Berries" % (building as BerryPlanter).berries()
 	if Repair.needs_repair(building):
 		return "Right-click it to repair"
 	return "Right-click it to craft" if building is CraftingTable else ""

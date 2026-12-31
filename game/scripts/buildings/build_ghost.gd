@@ -57,7 +57,8 @@ func blockers(except: Building = null) -> Array[Node]:
 	var out: Array[Node] = []
 	for hit in get_world_3d().direct_space_state.intersect_shape(query):
 		var body: Node = hit["collider"] as Node
-		if body != null and body != except and not body.is_in_group(BuildManager.GROUND_GROUP):
+		var is_except: bool = except != null and (body == except or except.is_ancestor_of(body))
+		if body != null and not is_except and not body.is_in_group(BuildManager.GROUND_GROUP):
 			out.append(body)
 	out.append_array(_flat_buildings_under(except))
 	return out

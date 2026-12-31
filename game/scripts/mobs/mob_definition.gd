@@ -42,10 +42,11 @@ extends Resource
 @export var impact_burst: StringName = &""
 ## How far hits push this mob back (0 = immovable, 1 = an imp).
 @export var knockback_scale: float = 1.0
-## Thieves (Mushroom Gremlin) ignore everyone, run to the
-## camp's stash (a Storage Crate, else the campfire), grab up to
-## `steal_amount` of the most plentiful resource and run back to the
-## forest. Caught, they drop the loot; escaped, it is gone.
+## Thieves (Mushroom Gremlin) ignore everyone and run to a Berry
+## Planter with berries on it, which they empty, or else to the camp's
+## stash (a Storage Crate, else the campfire), where they grab up to
+## `steal_amount` of the most plentiful resource. Then they run back to
+## the forest. Caught, they drop the loot; escaped, it is gone.
 @export var steals_resources: bool = false
 @export var steal_amount: int = 4
 ## Fx.burst kinds (and sounds) for rising out of the ground and dying.

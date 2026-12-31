@@ -329,8 +329,9 @@ func _on_dawn_started(day_number: int) -> void:
 
 func _on_resource_changed(_id: StringName, _new_value: int, delta: int) -> void:
 	# Only count gathering; crafting outputs are counted separately, and
-	# the inventory a save loads back was counted when it was gathered.
-	if delta > 0 and run_state == RunState.PLAYING and not CraftingManager.is_crafting and not RunSession.is_restoring():
+	# what a refund or a save gives back was counted when it was gathered.
+	if delta > 0 and run_state == RunState.PLAYING and not CraftingManager.is_crafting \
+			and not ResourceManager.is_refunding and not RunSession.is_restoring():
 		record(&"gathered", delta)
 
 

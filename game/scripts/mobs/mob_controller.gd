@@ -182,13 +182,17 @@ func _tick_thief(delta: float) -> void:
 			if _visual != null:
 				_visual.set_move_clip(&"flee")
 			return
-		var stash: Node3D = _find_stash()
+		var planter: BerryPlanter = BerryPlanter.tempting(get_tree(), global_position)
+		var stash: Node3D = planter if planter != null else _find_stash()
 		if stash == null:
 			is_fleeing = true
 			return
 		target = stash.global_position
 		if _flat_to(target).length() <= definition.attack_range + _footprint_radius(stash):
-			_steal()
+			if planter != null:
+				_raid(planter)
+			else:
+				_steal()
 			is_fleeing = true
 			if _visual != null:
 				_visual.set_move_clip(&"flee")
@@ -239,16 +243,26 @@ func _steal() -> void:
 		return
 	var amount: int = mini(definition.steal_amount, best_count)
 	ResourceManager.spend(best, amount)
-	loot_id = best
+	_carry_off(best, amount)
+
+
+## Takes all the berries off a planter.
+func _raid(planter: BerryPlanter) -> void:
+	var item: StringName = planter.patch().definition.id
+	_carry_off(item, planter.patch().take_all())
+
+
+func _carry_off(item: StringName, amount: int) -> void:
+	loot_id = item
 	loot_amount = amount
-	var item_def: ResourceDefinition = ResourceManager.get_definition(best)
+	var item_def: ResourceDefinition = ResourceManager.get_definition(item)
 	Fx.icon_popup(self, item_def.icon if item_def != null else null, "-%d" % amount, Color(1.0, 0.5, 0.45))
 	AudioManager.play_sfx(&"gremlin_steal", global_position)
 	GameManager.record(&"stolen", amount)
-	PlaytestLog.write("gremlin_stole id=%s amount=%d day=%d" % [best, amount, TimeManager.day_number])
+	PlaytestLog.write("gremlin_stole id=%s amount=%d day=%d" % [item, amount, TimeManager.day_number])
 	if _visual != null:
 		_visual.play_action(&"steal", 1.4)
-	stole.emit(self, best, amount)
+	stole.emit(self, item, amount)
 
 
 ## Reached the forest edge: gone, with whatever it carries.

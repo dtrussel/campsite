@@ -10,6 +10,8 @@ extends Node
 ##   Right/left click fire -> walk over and open crafting
 ##   Right/left click a blueprint -> walk over and build it
 ##   Right click a building being upgraded -> walk over and work on it
+##   Right click a Berry Planter with berries -> walk over and pick them
+##   (then, or with the stash full, a damaged one is repaired)
 ##   Right click a damaged building -> walk over and repair it
 ##   Left click a finished building -> open its card (BuildingCard)
 ##   Right/left click a downed companion -> walk over and help them up
@@ -86,7 +88,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			_player.command_attack(_hover_target)
 			_spawn_marker(_hover_target.global_position, Color(1.0, 0.3, 0.25))
 		Hover.RESOURCE:
-			_player.command_gather(_hover_target)
+			var planter: BerryPlanter = _hover_target as BerryPlanter
+			_player.command_gather(planter.patch() if planter != null else _hover_target)
 			_spawn_marker(_hover_target.global_position, Color(1.0, 0.85, 0.35))
 		Hover.REPAIR:
 			if _hover_target is Building and (_hover_target as Building).is_build_site():
@@ -146,6 +149,9 @@ func _pick_at(mouse: Vector2) -> void:
 			return
 		if collider.is_in_group("base_core"):
 			_set_hover(Hover.CAMPFIRE, collider as Node3D)
+			return
+		if collider is BerryPlanter and (collider as BerryPlanter).is_ripe_for_picking():
+			_set_hover(Hover.RESOURCE, collider as Node3D)
 			return
 		if collider is Building and ((collider as Building).is_build_site() or Repair.needs_repair(collider)):
 			_set_hover(Hover.REPAIR, collider as Node3D)
