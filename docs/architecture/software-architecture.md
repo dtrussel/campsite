@@ -1136,6 +1136,12 @@ state, so Delete profile resets it and a run never saves it.
   warm-up shows them all). `told_by(badge)` is what the scrapbook card
   and the toast say. A new unlocked building is one line in the list;
   `one_at_a_time` in its data makes `BuildOffer` refuse a second.
+- **Berry Planter:** a building that, once built, has a `BerryPatch`
+  (`game/scripts/resources/berry_patch.gd`), a `ResourceNode` that fills
+  up, so both heroes gather from it as from any other. A building saves
+  more than the shared line by overriding `save_entry()` and
+  `_load_entry()`. What is given back goes through
+  `ResourceManager.refund()`, which does not count as gathered.
 
 ## I. Testing strategy
 
