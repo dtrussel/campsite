@@ -486,6 +486,8 @@ the next rank.
   | Building | Becomes | Cost | Effect | Camp rank |
   |---|---|---|---|---|
   | Wooden Fence | Reinforced Wall | the difference: 3 stone, 2 clay | 150 HP instead of 50 | 2 |
+  | Gate | Reinforced Gate | the difference: 2 stone, 1 clay, 1 scrap | 150 HP instead of 40 | 2 |
+  | Snap Trap | Wide Trap | the difference: 2 wood, 2 scrap | up to 3 imps a snap | 2 |
 
 - Ordering one pays for it, by day or at night, and makes the building a
   **work site**: the new shape rises as a ghost over the old one, with a
