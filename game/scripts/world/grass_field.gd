@@ -6,7 +6,8 @@ extends RefCounted
 ## The camp's grass, on top of the painted one: clumps of broad blades in
 ## drifts over the meadows and all along the dirt's edge, leaning over it,
 ## and a few darker clumps where the drifts are thickest. It keeps off the
-## yard, the paths, the pond and whatever stands on the map, and thins out
+## yard (but for a few tufts at the props' feet), the paths, the pond and
+## whatever stands on the map, and thins out
 ## on the pines' needles and the mob lanes. Two PlantFields: Grass and
 ## DarkGrass. With its own random numbers, so that no change here moves
 ## anything else.
