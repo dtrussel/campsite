@@ -75,6 +75,8 @@ So the haze is a matter of colour, not of brightness: the hues sit too close tog
 
 **Rough versions**
 
+**Picked: B, with a slightly calmer ground** (ticket 04, 2026-12-31).
+
 Three, in the real game, with the same camp layout and the new day colours, differing in how far they push the painted look:
 
 - **A, Close to today:** the current grass, broader and calmer.

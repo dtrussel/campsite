@@ -1,6 +1,6 @@
 # 04: Three rough camps, and the user picks
 
-Status: ready-for-human
+Status: done
 Blocked by: 01
 
 **What to build:** The user compares three rough versions of the camp in the real game and picks one. All have the same layout, a fuller yard and the new day colours; they differ only in how far they push the painted look.
@@ -12,7 +12,7 @@ Blocked by: 01
 - [x] Each version is shown on Medium in all four views of ticket 01, side by side with today's game and the style target.
 - [x] Each one's draw calls and triangles are noted against the Medium budget; one that could not be finished within it is not offered.
 - [x] The rough versions are throwaway: they are not left switched on or reachable in the game.
-- [ ] The user has picked one, and the pick and their remarks are noted below. If none convinces, a concept image is made next.
+- [x] The user has picked one, and the pick and their remarks are noted below. If none convinces, a concept image is made next.
 
 ## Comments
 
@@ -48,4 +48,4 @@ Still rough in all three: only the camp was looked at closely, not the groves an
 
 The code is kept as `prototype/rough-versions.patch`, with notes in `prototype/notes.md`, and is not to be merged. With it applied, `CAMP_LOOK=b tools/world_views.sh <folder>` takes the pictures and `CAMP_LOOK=b godot --path game` plays it.
 
-**The user's pick and remarks:** (open)
+**The user's pick and remarks (2026-12-31):** B, "with a slightly calmer ground". So B's plants and brush strokes, with somewhat fewer and softer dark tufts, and a day no brighter than the style target. Only slightly calmer: the ground stays visibly painted, not flat like C's.
