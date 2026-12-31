@@ -1,6 +1,6 @@
 # 08: Reinforced Gate and Wide Trap
 
-Status: ready-for-agent
+Status: claimed
 Blocked by: 06, 07
 
 **What to build:** The other two upgrades that rank 2 opens.
