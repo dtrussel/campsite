@@ -159,6 +159,12 @@ player is never far behind.
   with that perk card already taken (never added again on Continue):
   Quick Hands (Gatherer), Builder's Knack (Builder), Ember Heart
   (Torch Bearer). The row is hidden until one is unlocked.
+- **Unlocked buildings:** winning Chapter 1 opens the **Scarecrow** for
+  good, from the next run on. Until then it is not on the build bar; the
+  scrapbook says on the badge what opens it. The end screen names what a
+  run unlocked, and a building opened by a badge mid-run is told by toast
+  and can be built at once. A run keeps one it has, whatever the profile
+  says.
 - **Delete profile:** under the pause menu's settings, it asks for
   confirmation, saying plainly that it erases all progress, then
   forgets badges, pages, unlocks, records, picks and the story beats
@@ -326,7 +332,7 @@ Pine trees give wood, and mushroom patches are now only scenery.
 | Stone       | Common   | 20  | Rocks | Watch Post, Crate, Table, Reinforced Wall, both camp ranks |
 | Berries     | Common   | 20  | Berry bushes | Eat (R), Berry Snack, Bandage |
 | Clay        | Uncommon | 20  | Clay pits in the NE and SW corners | Reinforced Wall, camp rank 3, tier 3 tools |
-| Scrap       | Rare     | 20  | Junk piles near the E and S spawn lanes | Trap, Lantern, Table, every tool tier, Trap Refill |
+| Scrap       | Rare     | 20  | Junk piles near the E and S spawn lanes | Trap, Lantern, Table, Scarecrow, every tool tier, Trap Refill |
 | Glow Shards | Rare     | 10  | Imps (12% chance per kill, and at least every 7th) and every bramble beast | Glow Lantern, the Moon Lantern, tier 2 and 3 tools |
 
 Each Storage Crate adds another cap's worth. The crafted items (Torch,
@@ -366,6 +372,7 @@ These are stored as `ResourceDefinition` `.tres` files; see the architecture doc
 | Reinforced Wall | *(019)* 150 HP, three times a fence. 3 Stone + 2 Clay + 1 Wood. |
 | Snap Trap      | *(017)* Snaps the first imp on it: 15 damage (as much as an imp has), held 2.5 s; 5 snaps. 3 Wood + 1 Scrap. |
 | Glow Lantern   | *(017)* A torch that never burns out: slows imps within 5 m and burns them for 2 damage/s. 2 Glow Shards + 1 Scrap + 2 Wood. |
+| Scarecrow      | Unlocked by winning Chapter 1; one at a time. Imps within 6 m go for it instead of the campfire until it falls, but still turn on a hero who comes close. Beasts treat it as any building; gremlins and the Moon-Eater ignore it. 80 HP. 6 Wood + 1 Scrap. |
 
 ### Prototype subset
 
@@ -382,7 +389,7 @@ the next rank.
 | Rank | Recipe | Campfire | Opens |
 |------|--------|----------|-------|
 | 1 | &ndash; | 150 HP | Wooden Fence, Storage Crate, Crafting Table |
-| 2 | Stone Ring | 175 HP, a ring of big stones | Reinforced Wall, Watch Post, Snap Trap |
+| 2 | Stone Ring | 175 HP, a ring of big stones | Reinforced Wall, Watch Post, Snap Trap, the unlocked buildings |
 | 3 | Stone Hearth | 225 HP, a ring of clay bricks | Glow Lantern |
 
 - Raising the rank finishes at once and heals the campfire fully, so it

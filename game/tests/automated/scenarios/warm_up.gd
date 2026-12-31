@@ -50,7 +50,7 @@ func _load_camp(start: Callable) -> void:
 func _check_ready(run: RunConfig) -> void:
 	for mob in WarmUp.mobs_of(run):
 		_check(mob.is_loaded(), "%s is loaded before the camp shows" % mob.display_name)
-	for building in BuildManager.get_known_definitions():
+	for building in BuildManager.get_all_definitions():
 		_check(building.is_loaded(), "%s is loaded" % building.display_name)
 	_check(get_tree().paused and get_tree().get_first_node_in_group("controls_overlay").is_open(), "the run waits under the controls overlay")
 	_check(get_tree().get_nodes_in_group("mobs").is_empty(), "no mob of the warm-up stays")

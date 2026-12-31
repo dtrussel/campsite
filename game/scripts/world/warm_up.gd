@@ -93,7 +93,8 @@ func _look_of(scene: PackedScene) -> Node3D:
 
 func _buildings() -> Node3D:
 	var all: Node3D = Node3D.new()
-	for building in BuildManager.get_known_definitions():
+	# Unlocked or not: a badge can open one mid-run, and a run keeps those it has.
+	for building in BuildManager.get_all_definitions():
 		all.add_child(_look_of(building.get_scene()))
 	all.add_child(_look_of(Torch.SCENE))
 	for rank in range(2, BaseCore.MAX_RANK + 1):

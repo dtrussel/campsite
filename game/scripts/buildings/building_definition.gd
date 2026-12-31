@@ -17,6 +17,8 @@ extends Resource
 @export var sort_order: int = 100        # lower comes first in the build bar
 ## The camp rank that opens it (BuildOffer).
 @export_range(1, 3) var needs_camp_rank: int = 1
+## Whether only one can stand or be under construction (BuildOffer).
+@export var one_at_a_time: bool = false
 ## Sound when placed (AudioLibrary id).
 @export var place_sound: StringName = &"place"
 ## Seconds of hammering from blueprint to building.

@@ -115,9 +115,14 @@ func _party_wood_discount() -> int:
 	return 0
 
 
-## The buildings on the build bar, in its order. BuildOffer says which of
-## them can be built yet.
+## The buildings on the build bar, in its order: all but those the profile
+## has not unlocked. BuildOffer says which of them can be built yet.
 func get_known_definitions() -> Array[BuildingDefinition]:
+	return _definitions.filter(func(definition: BuildingDefinition) -> bool: return BuildingUnlocks.is_open(definition.id))
+
+
+## Every building there is, unlocked or not.
+func get_all_definitions() -> Array[BuildingDefinition]:
 	return _definitions
 
 
@@ -187,7 +192,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if is_in_build_mode():
 			exit_build_mode()
 		else:
-			for definition in _definitions:
+			for definition in get_known_definitions():
 				if enter_build_mode(definition):
 					break
 		return
@@ -242,8 +247,9 @@ func _selected_number(event: InputEvent) -> int:
 
 
 func _select_index(idx: int) -> void:
-	if idx >= 0 and idx < _definitions.size():
-		choose(_definitions[idx])
+	var known: Array[BuildingDefinition] = get_known_definitions()
+	if idx >= 0 and idx < known.size():
+		choose(known[idx])
 
 
 ## The number key of the building at `idx` along the build bar: "1" to
@@ -494,7 +500,7 @@ func _compute_validity() -> bool:
 		return false
 	if _active_definition == null:
 		return false
-	if not is_moving() and not ResourceManager.can_afford(cost_of(_active_definition)):
+	if not is_moving() and not (BuildOffer.is_on(_active_definition) and ResourceManager.can_afford(cost_of(_active_definition))):
 		return false
 	return _ghost != null and _ghost.blockers(_moved_building()).is_empty()
 
