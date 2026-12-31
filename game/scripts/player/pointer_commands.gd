@@ -9,6 +9,7 @@ extends Node
 ##   Right/left click node -> walk over and gather
 ##   Right/left click fire -> walk over and open crafting
 ##   Right/left click a blueprint -> walk over and build it
+##   Right click a building being upgraded -> walk over and work on it
 ##   Right click a damaged building -> walk over and repair it
 ##   Left click a finished building -> open its card (BuildingCard)
 ##   Right/left click a downed companion -> walk over and help them up
@@ -88,7 +89,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			_player.command_gather(_hover_target)
 			_spawn_marker(_hover_target.global_position, Color(1.0, 0.85, 0.35))
 		Hover.REPAIR:
-			if _hover_target is Building and (_hover_target as Building).is_blueprint():
+			if _hover_target is Building and (_hover_target as Building).is_build_site():
 				_player.command_build(_hover_target)
 			else:
 				_player.command_repair(_hover_target)
@@ -146,7 +147,7 @@ func _pick_at(mouse: Vector2) -> void:
 		if collider.is_in_group("base_core"):
 			_set_hover(Hover.CAMPFIRE, collider as Node3D)
 			return
-		if collider is Building and ((collider as Building).is_blueprint() or Repair.needs_repair(collider)):
+		if collider is Building and ((collider as Building).is_build_site() or Repair.needs_repair(collider)):
 			_set_hover(Hover.REPAIR, collider as Node3D)
 			return
 		if collider is CraftingTable:
@@ -164,7 +165,7 @@ func _pick_at(mouse: Vector2) -> void:
 		return
 	var building: Building = collider as Building if collider is Building else _flat_building_at(ground)
 	if building != null:
-		_set_hover(Hover.REPAIR if building.is_blueprint() else Hover.BUILDING, building)
+		_set_hover(Hover.REPAIR if building.is_build_site() else Hover.BUILDING, building)
 		return
 	_set_hover(Hover.GROUND, null)
 

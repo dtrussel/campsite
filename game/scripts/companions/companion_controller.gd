@@ -344,14 +344,14 @@ func _tick_gather_nearest() -> void:
 	_walk_to(target.global_position)
 
 
-## Builds waiting blueprints first, then fixes the most
+## Builds waiting blueprints and upgrades first, then fixes the most
 ## damaged structure (the campfire first when it is low), fighting any
 ## imp that comes within reach. With nothing to do, or no wood left,
 ## the companion guards the camp instead. Hero works the site once the
 ## walker has the companion in reach.
 func _tick_repair(delta: float) -> void:
 	var mob: Node3D = nearest_mob(get_attack_range())
-	var site: Building = BuildManager.next_blueprint() if mob == null else null
+	var site: Building = BuildManager.next_build_site() if mob == null else null
 	if site != null:
 		_chosen_repair = null
 		if not in_work_reach(site):

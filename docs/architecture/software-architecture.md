@@ -274,6 +274,20 @@ action, add it to that list. A move is build mode with
 put down, so nothing about it is copied, and `building_moved` has the
 paths baked again.
 
+An **upgrade** is data: an `UpgradeOption` in the building's definition
+(`upgrades`: what it becomes, its cost, camp rank and a line for the
+card; with no cost of its own it costs the difference). A building that
+only an upgrade makes has `in_build_bar` off: it is in
+`BuildManager.get_all_definitions()` but not in `get_known_definitions()`.
+`Upgrade` (`game/scripts/buildings/upgrade.gd`) has the rules and is the
+one under way, held by `Building.upgrade` and saved in the building's line.
+When it is finished it puts the new building's own scene in the old one's
+place, so state other than HP and what was paid does not carry over by
+itself. Whoever looks for something to hammer up asks
+`Building.is_build_site()` and `BuildManager.next_build_site()`, which
+cover blueprints and upgrades. `SiteLook` draws both. Prices go through
+`BuildManager.less_perks()`.
+
 Tests do not reach into the HUD: rules are checked at `Announcements`
 through the recorder, and one smoke check (`announcements.gd`) hands
 the real HUD a banner, a story card and a toast and finds them on

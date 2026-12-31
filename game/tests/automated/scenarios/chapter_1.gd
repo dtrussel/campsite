@@ -615,10 +615,9 @@ func _check_construction(player: Node3D, companion: Node3D) -> void:
 	_check(crate.is_blueprint() and not crate.is_in_group(ResourceManager.STORAGE_GROUP) and ResourceManager.get_cap(&"wood") == cap_before,
 		"a fresh blueprint does nothing yet")
 	var ghost: Node3D = crate.get_node_or_null("Ghost") as Node3D
-	var ghost_material: ShaderMaterial = crate.get("_ghost_material") as ShaderMaterial
-	_check(ghost != null and ghost_material != null and crate.get_node_or_null("Site") != null and crate.current_hp < crate_def.max_hp,
+	_check(ghost != null and crate.get_node_or_null("Site") != null and crate.current_hp < crate_def.max_hp,
 		"it shows as a blue ghost on a staked-out site, with less HP")
-	var clip_start: float = float(ghost_material.get_shader_parameter("clip_y")) if ghost_material != null else 0.0
+	var clip_start: float = _build_line(crate)
 	var visual: CharacterVisual = player.get_node("Visual") as CharacterVisual
 	var hits_before: int = int(player.call("build_hits"))
 	var t: float = 0.0
@@ -630,8 +629,8 @@ func _check_construction(player: Node3D, companion: Node3D) -> void:
 		t += 0.1
 		hammered = hammered or bool(player.call("is_building"))
 		hammer_out = hammer_out or visual.tool_shown() == &"hammer"
-		if ghost_material != null and crate.is_blueprint():
-			clip_rose = clip_rose or float(ghost_material.get_shader_parameter("clip_y")) > clip_start + 0.2
+		if crate.is_blueprint():
+			clip_rose = clip_rose or _build_line(crate) > clip_start + 0.2
 	_check(hammered and crate.is_built(), "the idle hero walks over and builds it (%.1fs for %.0fs of work)" % [t, crate_def.build_seconds])
 	_check(hammer_out and int(player.call("build_hits")) > hits_before and clip_rose,
 		"with a hammer in hand (%d blows landed), the solid part rising inside the ghost" % (int(player.call("build_hits")) - hits_before))

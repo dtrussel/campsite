@@ -25,6 +25,7 @@ extends Node
 
 const ClipChecks: GDScript = preload("res://tools/clip_checks.gd")
 const DressingChecks: GDScript = preload("res://tools/dressing_checks.gd")
+const UpgradeChecks: GDScript = preload("res://tools/upgrade_checks.gd")
 const ClipReviewData: GDScript = preload("res://tools/clip_review_data.gd")
 const SKIP_DIRS: Array[String] = ["res://.godot", "res://addons"]
 ## Where the issue tracker keeps one folder per feature slug, so "<slug> NN"
@@ -179,6 +180,8 @@ func _validate_data() -> void:
 		if recipe.result_icon() == null:
 			_fail("%s has no result icon (output item icon or icon_name)" % recipe.resource_path)
 
+	for problem: String in UpgradeChecks.new().problems(item_ids.keys()):
+		_fail(problem)
 	_validate_camp_ranks()
 	_validate_heroes(recipe_ids)
 	_validate_hero_contact_times()
@@ -219,6 +222,8 @@ func _validate_data() -> void:
 	var needed: Dictionary = {}
 	for res in DefinitionLoader.load_all("res://resources/buildings/"):
 		needed.merge((res as BuildingDefinition).cost)
+		for option in (res as BuildingDefinition).upgrades:
+			needed.merge(option.cost)
 	for res in DefinitionLoader.load_all("res://resources/recipes/"):
 		needed.merge((res as CraftingRecipe).inputs)
 	for key in needed.keys():

@@ -151,6 +151,16 @@ func _spawn_building(id: StringName, position: Vector3) -> Building:
 	return building
 
 
+## The world height of the build line on `building`'s ghost: solid below,
+## see-through above. -INF when it has no ghost.
+func _build_line(building: Building) -> float:
+	var ghost: Node = building.get_node_or_null(^"Ghost")
+	if ghost == null:
+		return -INF
+	var mesh: MeshInstance3D = ghost.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	return float((mesh.get_surface_override_material(0) as ShaderMaterial).get_shader_parameter("clip_y"))
+
+
 func _recipe(id: StringName) -> CraftingRecipe:
 	for recipe in CraftingManager.get_recipes():
 		if recipe.id == id:

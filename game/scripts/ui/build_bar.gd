@@ -18,7 +18,7 @@ const PLACE_Y: float = -140.0
 const CAN_PLACE: String = "Click to place it"
 const CAN_PUT_DOWN: String = "Click to put it down"
 const BLOCKED: String = "It can't go here"
-const TOO_DEAR: String = "You need more for it"
+const TOO_DEAR: String = Upgrade.TOO_DEAR
 ## How long the line says why a building cannot be chosen.
 const REFUSED_SECONDS: float = 2.5
 const _GAP: float = 6.0

@@ -23,6 +23,8 @@ signal build_mode_exited
 signal choice_refused(definition: BuildingDefinition, reason: String)
 signal building_placed(building: Node)
 signal building_completed(building: Node)
+## A building stands here in place of the one it was upgraded from.
+signal building_upgraded(building: Node)
 signal blueprint_removed(building: Node)
 ## A building or blueprint is gone, for whatever reason.
 signal building_removed(building: Node)
@@ -86,7 +88,13 @@ func clear_cost_cache() -> void:
 func cost_of(definition: BuildingDefinition) -> Dictionary:
 	if definition == null:
 		return {}
-	var cost: Dictionary = definition.cost.duplicate()
+	return less_perks(definition.cost)
+
+
+## `price` as the party pays it. All that is built or upgraded is paid for
+## through this.
+func less_perks(price: Dictionary) -> Dictionary:
+	var cost: Dictionary = price.duplicate()
 	var wood_off: int = _wood_discount()
 	if wood_off > 0:
 		for key in cost.keys():
@@ -119,6 +127,13 @@ func _party_wood_discount() -> int:
 ## them can be built yet.
 func get_known_definitions() -> Array[BuildingDefinition]:
 	return _definitions
+
+
+## Every building there is: also those that only an upgrade makes.
+func get_all_definitions() -> Array[BuildingDefinition]:
+	var all: Array[BuildingDefinition] = []
+	all.assign(_by_id.values())
+	return all
 
 
 func get_definition(id: StringName) -> BuildingDefinition:
@@ -391,25 +406,38 @@ func remove_blueprint(building: Building) -> bool:
 	return true
 
 
-## The oldest blueprint still waiting (the hero's next job).
-func next_blueprint() -> Building:
-	for node in get_tree().get_nodes_in_group(Building.BLUEPRINT_GROUP):
-		var building: Building = node as Building
-		if building != null and is_instance_valid(building) and building.current_hp > 0 and not building.is_queued_for_deletion():
-			return building
-	return null
+## The blueprint or upgrade that has waited longest (the hero's next job).
+func next_build_site() -> Building:
+	var oldest: Building = null
+	for group in [Building.BLUEPRINT_GROUP, Upgrade.GROUP]:
+		for node in get_tree().get_nodes_in_group(group):
+			var building: Building = node as Building
+			if building != null and building.is_standing() and (oldest == null or building.site_number < oldest.site_number):
+				oldest = building
+	return oldest
 
 
 ## Called by Building.complete_construction(): the builder (or the
 ## player) gets the build XP.
 func on_construction_finished(building: Building, builder: Node) -> void:
+	_award_build_xp(builder, &"build")
+	building_completed.emit(building)
+
+
+## Called by Upgrade: `building` has become what it was upgraded to. Its XP
+## has a source of its own, since only new buildings count as built.
+func on_upgrade_finished(building: Building, builder: Node) -> void:
+	_award_build_xp(builder, &"upgrade")
+	building_upgraded.emit(building)
+
+
+func _award_build_xp(builder: Node, source: StringName) -> void:
 	var earner: Node = builder
 	if earner == null:
 		var players: Array = get_tree().get_nodes_in_group("player")
 		earner = players[0] if not players.is_empty() else null
 	if earner != null:
-		ProgressionManager.award_xp(earner, BUILD_XP_REWARD, &"build")
-	building_completed.emit(building)
+		ProgressionManager.award_xp(earner, BUILD_XP_REWARD, source)
 
 
 func _blueprint_under_ghost() -> Building:
@@ -520,7 +548,8 @@ func _load_definitions() -> void:
 		elif def.get_scene() == null:
 			push_warning("BuildManager: %s has no scene; skipping" % loaded.resource_path)
 		else:
-			_definitions.append(def)
+			if def.in_build_bar:
+				_definitions.append(def)
 			_by_id[def.id] = def
 	_definitions.sort_custom(_compare_definitions)
 

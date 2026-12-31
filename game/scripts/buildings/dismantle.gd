@@ -26,7 +26,12 @@ static func refund_of(building: Building) -> Dictionary:
 
 ## The part of the refund that the stash has room for now.
 static func comes_back(building: Building) -> Dictionary:
-	var fits: Dictionary = refund_of(building)
+	return what_fits(refund_of(building))
+
+
+## The part of `items` that the stash has room for now.
+static func what_fits(items: Dictionary) -> Dictionary:
+	var fits: Dictionary = items.duplicate()
 	for id in fits.keys():
 		fits[id] = mini(int(fits[id]), ResourceManager.room_for(id))
 		if int(fits[id]) <= 0:
@@ -37,7 +42,9 @@ static func comes_back(building: Building) -> Dictionary:
 ## Why `building` cannot be dismantled now, or "" when it can.
 static func reason_off(building: Building) -> String:
 	if not building.is_standing() or not building.is_built():
-		return "Not finished yet"
+		return Upgrade.NOT_BUILT
+	if building.upgrade != null:
+		return Upgrade.UNDER_WAY
 	return "" if TimeManager.is_daytime() else TimeManager.BY_DAY_ONLY
 
 

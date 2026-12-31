@@ -24,7 +24,7 @@ func _init(target: Building) -> void:
 	building = target
 	if _outline == null:
 		_outline = ShaderMaterial.new()
-		_outline.shader = Building.GHOST_SHADER
+		_outline.shader = SiteLook.GHOST_SHADER
 	var visual: Node = building.get_node_or_null(^"Visual")
 	if visual == null:
 		return
