@@ -18,16 +18,16 @@ func after_each() -> void:
 
 
 func test_with_no_campfire_only_rank_1_is_on_offer() -> void:
-	check_eq(_on_offer(), [&"wooden_fence", &"storage_crate", &"crafting_table"], "the first rank's buildings")
+	check_eq(_on_offer(), [&"wooden_fence", &"gate", &"storage_crate", &"crafting_table"], "the first rank's buildings")
 
 
 func test_each_rank_opens_more() -> void:
 	_camp()
-	check_eq(_on_offer(), [&"wooden_fence", &"storage_crate", &"crafting_table"], "rank 1")
+	check_eq(_on_offer(), [&"wooden_fence", &"gate", &"storage_crate", &"crafting_table"], "rank 1")
 	_fire.raise_rank()
-	check_eq(_on_offer(), [&"wooden_fence", &"reinforced_wall", &"watch_post", &"snap_trap", &"storage_crate", &"crafting_table"], "rank 2")
+	check_eq(_on_offer(), [&"wooden_fence", &"gate", &"reinforced_wall", &"watch_post", &"snap_trap", &"storage_crate", &"crafting_table"], "rank 2")
 	_fire.raise_rank()
-	check_eq(_on_offer().size(), 7, "rank 3 has all seven")
+	check_eq(_on_offer().size(), 8, "rank 3 has all eight")
 
 
 func test_a_locked_building_says_which_rank_it_needs() -> void:

@@ -7,8 +7,8 @@ extends Node3D
 ## where it cannot. It blocks nothing, and knows what is in its way.
 
 const NODE_NAME: StringName = &"_BuildGhost"
-## Resources, buildings, mobs and characters.
-const BLOCKING_LAYERS: int = 30
+## Resources, buildings, mobs, characters and gates.
+const BLOCKING_LAYERS: int = 62
 const VALID_COLOR: Color = Color(0.3, 1.0, 0.4, 0.55)
 const INVALID_COLOR: Color = Color(1.0, 0.3, 0.3, 0.55)
 

@@ -17,6 +17,7 @@ func run() -> void:
 	await _check_row_round_something()
 	await _check_row_from_a_blueprint()
 	await _check_dropped_drags()
+	await _check_gate()
 	await _check_other_buildings()
 	BuildManager.exit_build_mode()
 
@@ -152,6 +153,27 @@ func _check_dropped_drags() -> void:
 		await _let_go()
 		_check(_blueprints().is_empty() and ResourceManager.get_count(&"wood") == 20, "and nothing is placed")
 	await _clear()
+
+
+func _check_gate() -> void:
+	_stock_wood(20)
+	var fence: Building = _spawn_building(&"wooden_fence", _middle)
+	BuildManager.enter_build_mode(BuildManager.get_definition(&"gate"))
+	await _drag(_middle + Vector3(1.8, 0, 0.2), _middle + Vector3(5.0, 0, 0.2))
+	await _let_go()
+	var placed: Array[Building] = _blueprints()
+	_check(placed.size() == 1 and placed[0].definition.id == &"gate" and ResourceManager.get_count(&"wood") == 16
+		and placed[0].global_position.distance_to(_middle + Vector3(1.6, 0, 0)) < 0.01,
+		"a gate lines up with a fence, and a drag places just the one")
+	_raise_rank(2)
+	ResourceManager.add(&"stone", 10)
+	ResourceManager.add(&"clay", 10)
+	BuildManager.enter_build_mode(BuildManager.get_definition(&"reinforced_wall"))
+	await _point_at(_middle + Vector3(3.4, 0, 0.2))
+	_check(_ghosts()[0].is_shown_valid and _ghosts()[0].global_position.distance_to(_middle + Vector3(3.2, 0, 0)) < 0.01, "a wall lines up with a gate")
+	await _point_at(_middle + Vector3(1.6, 0, 0.1))
+	_check(not _ghosts()[0].is_shown_valid, "nothing else can stand on it")
+	await _clear(fence)
 
 
 func _check_other_buildings() -> void:

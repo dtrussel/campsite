@@ -36,7 +36,7 @@ func _run_win_scenario() -> void:
 	_check(GameManager.is_playing(), "run is PLAYING after scene load")
 	_check(TimeManager.is_running, "clock is running")
 	_check(ResourceManager.get_definitions().size() == 9, "items loaded: 6 raw + 3 crafted (%d)" % ResourceManager.get_definitions().size())
-	_check(BuildManager.get_known_definitions().size() == 7, "7 buildings loaded")
+	_check(BuildManager.get_known_definitions().size() == 8, "8 buildings loaded")
 	_check(CraftingManager.get_recipes().size() >= 1, "recipes loaded")
 
 	var player: Node3D = get_tree().get_first_node_in_group("player")

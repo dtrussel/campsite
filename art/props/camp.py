@@ -1,6 +1,6 @@
 """Camp props in the chunky, painted style: campfire (stones + teepee
 logs), the cream A-frame tent with crossed poles (feature 031, after
-the October concept art), stake fence, watch post, torch, woodpile,
+the October concept art), stake fence, gate, watch post, torch, woodpile,
 crate and barrel. Each prop is built from bevelled blocks,
 logs and ropes, coloured per part, then painted-baked.
 
@@ -954,6 +954,51 @@ def fence():
     detail.bake_prop(parts, "fence", budget=1500, size=512, preview_elevation=25, ray=0.03)
 
 
+def gate_posts():
+    """The Gate's frame: two stout posts, roped like the fence. The leaf
+    hangs between them, hinged at x -0.62."""
+    common.reset(48)
+    parts = []
+    for sx in (-1, 1):
+        parts.append(bark_stake(1.22, 0.1, location=(sx * 0.71, 0, 0), tilt=(0.02 * sx, 0.025 * sx), seed=sx + 51))
+        for z in (0.3, 0.86):
+            for dz in (-0.028, 0.0, 0.028):
+                parts.append(rope_loop(0.118, 0.018, (sx * 0.71 + z * 0.02 * sx, 0, z + dz), squash=1.0))
+    detail.bake_prop(parts, "gate_posts", budget=600, size=512, preview_elevation=25, ray=0.03)
+
+
+def gate_leaf():
+    """The Gate's door: planks on a Z of boards, both sides alike, with iron
+    straps. Hinged on its local origin, closed along +X."""
+    common.reset(49)
+    rng = random.Random(49)
+    parts = []
+    count, width = 5, 1.2
+    plank = width / count
+    for i in range(count):
+        height = 0.92 + (0.05 if i % 2 else 0.0) + rng.uniform(-0.02, 0.02)
+        parts.append(board((plank - 0.014, 0.05, height), location=(0.03 + plank * (i + 0.5), 0, 0.09 + height / 2),
+                           rotation=(0, rng.uniform(-0.012, 0.012), 0), seed=i + 70, warp=0.006, carve=0.006))
+    low, high = 0.28, 0.8
+    slope = math.atan2(high - low, width - 0.2)
+    for side in (-1, 1):
+        y = side * 0.042
+        for z in (low, high):
+            parts.append(board((width - 0.02, 0.035, 0.11), location=(0.03 + width / 2, y, z), seed=int(z * 10) + side,
+                               base=WOOD_LIGHT, light=END_GRAIN, dark=WOOD, warp=0.005))
+            strap = dense_box((0.34, 0.012, 0.05), location=(0.17, side * 0.064, z), bevel=0.004)
+            common.set_color(strap, IRON_DARK)
+            parts.append(strap)
+            for x in (0.08, 0.28):
+                parts.append(nail((x, side * 0.071, z), (0, side, 0), radius=0.018, colour=IRON))
+            for i in range(2, count):
+                parts.append(nail((0.03 + plank * (i + 0.5), side * 0.06, z), (0, side, 0), radius=0.014))
+        parts.append(board((math.hypot(width - 0.2, high - low) - 0.1, 0.03, 0.1),
+                           location=(0.03 + width / 2, y, (low + high) / 2), rotation=(0, -slope, 0), seed=side + 80,
+                           base=WOOD_LIGHT, light=END_GRAIN, dark=WOOD, warp=0.005))
+    detail.bake_prop(parts, "gate_leaf", budget=850, size=512, preview_elevation=25, ray=0.03)
+
+
 def watch_post():
     common.reset(6)
     parts = []
@@ -1509,7 +1554,8 @@ def scarecrow():
 
 
 PROPS = {
-    "campfire": campfire, "tent": tent, "fence": fence, "watch_post": watch_post, "torch": torch,
+    "campfire": campfire, "tent": tent, "fence": fence, "gate_posts": gate_posts, "gate_leaf": gate_leaf,
+    "watch_post": watch_post, "torch": torch,
     "woodpile": woodpile, "crate": crate, "barrel": barrel,
     "hammer": hammer, "moon_lantern": moon_lantern, "scarecrow": scarecrow,
 }
