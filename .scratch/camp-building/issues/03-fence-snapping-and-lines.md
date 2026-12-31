@@ -1,6 +1,6 @@
 # 03: Fence snapping and lines
 
-Status: ready-for-agent
+Status: claimed
 Blocked by: none
 
 **What to build:** Fences and walls line up by themselves, and a whole row is laid with one drag.

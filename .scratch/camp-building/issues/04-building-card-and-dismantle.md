@@ -1,6 +1,6 @@
 # 04: Building card and Dismantle
 
-Status: ready-for-agent
+Status: claimed
 Blocked by: none
 
 **What to build:** Outside build mode, left-clicking a finished building opens a small card beside it: its name, its HP and what can be done with it. The first thing is Dismantle, by day, for half of what was paid.

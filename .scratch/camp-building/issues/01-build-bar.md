@@ -1,6 +1,6 @@
 # 01: Build bar
 
-Status: ready-for-agent
+Status: claimed
 Blocked by: none
 
 **What to build:** B opens build mode with a bar of buildings along the bottom of the screen: a picture, the cost and the number key of each. The player picks one by click or key and places it as before. The bar replaces today's build hint. All seven buildings are on offer; ticket 02 adds the padlocks.
