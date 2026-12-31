@@ -10,7 +10,7 @@ Blocked by: 05
 - [x] The grass still moves in the wind, and keeps off the paths, the pond and the yard.
 - [x] Paths, lanes and grove grounds are still told apart.
 - [x] Low, with less grass, still looks whole.
-- [ ] Medium and Low stay within today's frame budget; High grows by no more than 15%, for the whole feature.
+- [x] Medium and Low stay within today's frame budget; High grows by no more than 15%, for the whole feature.
 - [x] The camp's load time stays about where it is.
 
 ## Comments
@@ -40,3 +40,5 @@ Day brightness on Medium: 58 / 127 / 178 (was 54 / 116 / 181, target 52 / 122 / 
 Heroes and models are still lit by Godot, eight lamps at most each, as before.
 
 **2026-12-31: merged.** The open first box (does it match the picked look) goes to the user with the rest of the camp, in ticket 10; the budget box counts for the whole feature.
+
+**Budget box, for the whole feature:** `frame_budget` passes on the finished map with no limit raised.

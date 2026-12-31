@@ -1,6 +1,6 @@
 # World restyle: a world as crisp as its heroes
 
-Status: ready-for-agent
+Status: ready-for-human
 
 Agreed with the user in a grilling session on 2026-12-30. Tickets 01&ndash;13 are in `issues/`; 01 comes first. Terms (dressing, hero gear, graphics quality, announcement) are in `GLOSSARY.md`. The look is the "golden diorama" of `docs/design/art-direction.md`; this closes the gap to its style target (`13_style_target_village.webp`) and does not change the style.
 

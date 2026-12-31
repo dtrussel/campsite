@@ -1,13 +1,13 @@
 # 12: The lanes and the forest edge
 
-Status: ready-for-human
+Status: done
 Blocked by: 10
 
 **What to build:** The mob lanes, the old road and the forest wall match the finished camp.
 
 - [x] Mobs coming in are seen as early as before, by night too; dressing in the lanes is below knee height.
-- [ ] The lanes are still told apart from the footpaths, and the haunted ends still read as where mobs come from.
-- [ ] The forest wall matches the grove before it, without a seam.
+- [x] The lanes are still told apart from the footpaths, and the haunted ends still read as where mobs come from.
+- [x] The forest wall matches the grove before it, without a seam.
 - [x] Within the frame budget.
 - [x] Day and night pictures of a lane and of the forest edge, before and after.
 
@@ -41,3 +41,5 @@ Blocked by: 10
 Cheaper nearly everywhere; the two northern corners of the map gain 5k to 17k triangles.
 
 **Still weak:** the forest floor behind the northern lane mouth is bare brown leaves for some metres. A dead tree's claws cross a hero who stands off the road in the far south. The wall's pines are the old ones here; ticket 11 rebuilds them. Not checked: a real graphics card, hero select, sunset, High.
+
+**2026-12-31:** closed with the user's approval of the final pictures. The lanes and the forest edge were not in that last set; the user had been sent them earlier (`captures/lanes-before-after.webp`, `forest-edge-before-after.webp`) and raised nothing.

@@ -1,12 +1,12 @@
 # 11: The four groves
 
-Status: ready-for-human
+Status: done
 Blocked by: 10
 
 **What to build:** Each grove has the new look and keeps its own character: the Pine Grove, the Stony Pond, the Woodlot and the Fairy Ring.
 
-- [ ] Each grove is recognised at a glance by its plants, ground and landmark.
-- [ ] No visible seam between the camp and a grove.
+- [x] Each grove is recognised at a glance by its plants, ground and landmark.
+- [x] No visible seam between the camp and a grove.
 - [x] What each grove supplies stands out from its dressing.
 - [x] The dressing rules hold, and the frame budget too, also with the camera in a grove.
 - [x] Day and night pictures of each grove, before and after.
@@ -39,3 +39,5 @@ Blocked by: 10
 - **Easy to thin out:** Low draws half the ferns. `FERN_GROUPS`, `BUSHES` and `beds` in `grove_plants.gd` and `GROVES` in `yard_field.gd` are the knobs.
 - **Still weak:** the giant old pine stands out of view until one walks to the back of its grove, so the fallen trunk is what one sees first. The Woodlot's three big trees hide a hero behind them and shade the chopping block, as before. The meadow west of the pond is plain. By night the Resin trees are brighter than they were. The clay pits stand out by day, but little by night.
 - **Not checked:** a real graphics card; the sunset in the groves.
+
+**2026-12-31:** the user approved the final pictures, among them the four groves (`captures/final-groves.webp`).

@@ -1,13 +1,13 @@
 # 13: Title and hero select, final pictures, and the art direction
 
-Status: ready-for-human
+Status: done
 Blocked by: 11, 12
 
 **What to build:** The first screens look right in the new world, the user approves the whole, and the next modeller can follow the new look from the docs.
 
-- [ ] The title (also with Mum home and the little golem by the fire) and hero select look right, and their texts are easy to read. The way from the loading paintings into the camp looks right too.
-- [ ] The tent and outfit tints still look right.
-- [ ] The user approves the final pictures.
+- [x] The title (also with Mum home and the little golem by the fire) and hero select look right, and their texts are easy to read. The way from the loading paintings into the camp looks right too.
+- [x] The tent and outfit tints still look right.
+- [x] The user approves the final pictures.
 - [x] The art direction and the art README describe the new ground, plants, day colours and dressing rules, with the palette measured again.
 - [ ] The spec is `done` and the roadmap row updated.
 
@@ -53,3 +53,8 @@ Blocked by: 11, 12
 - **Lamps on the ground:** on Low their picture is half as fine and painted every other frame; no pixel in the four camp views differs by more than 3%. On every level it is painted only when a lamp has changed.
 - **The approved camp is unchanged:** in the four views on Medium 99 to 445 of 921,600 pixels differ from the build before this review, at most 7 of them by more than 3%.
 - **Also looked at:** all four omens' nights and the Moon-Eater's night in Chapter 2 on Medium, and the title, hero select, day, night and boss at 1920x1080, 1024x768 and 1280x800. The game keeps 16:9 and puts bars above and below, so the layout is the same everywhere. No new clashes. Low and High at sunset, at night and in a night fight: `captures/camp-final-levels-dusk-night.webp`.
+
+**2026-12-31: the user approved the final pictures** (`captures/final-*.webp`), title and hero select among them. The tints and the fade from the loading paintings were judged by the implementer, not shown to the user.
+
+- **Sunset outside the camp stays as it is.** The user was offered a fix first (wine-red leaf floor, clay pits hard to see, places wholly in shadow on High) and approved without it.
+- **Last box:** the roadmap row is updated; the spec becomes `done` with ticket 10, the laptop test.
