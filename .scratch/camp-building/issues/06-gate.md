@@ -13,7 +13,7 @@ Blocked by: 03
 - [x] It is repaired, dismantled, saved and restored like a fence, and dressing makes way under it.
 - [x] It is part of the warm-up, and the validator accepts its data.
 - [x] A smoke scenario closes a ring with one: a hero gets out and back in, a mob does not get in until the Gate is down.
-- [ ] `tools/check.sh` passes.
+- [x] `tools/check.sh` passes.
 
 ## Comments
 
