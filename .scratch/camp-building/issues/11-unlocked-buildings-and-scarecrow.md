@@ -15,7 +15,7 @@ Blocked by: 02
 - [x] It is saved, repaired, moved and dismantled like other buildings. A run in progress keeps one it has, whatever the profile says.
 - [x] It has a model, an icon and a place in the warm-up. Its *start* cost and HP are noted under Comments.
 - [x] Unit tests cover the list against a fresh and a won profile. The validator fails on an unknown badge, chapter or building. Smoke checks cover the lure, and that a beast and a gremlin are not lured.
-- [ ] `tools/check.sh` passes.
+- [x] `tools/check.sh` passes.
 
 ## Comments
 
