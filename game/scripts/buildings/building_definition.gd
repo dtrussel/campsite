@@ -14,12 +14,12 @@ extends Resource
 @export var max_hp: int = 50
 @export var footprint_size: Vector3 = Vector3(1.0, 1.0, 1.0)
 @export var ui_color: Color = Color.WHITE
-@export var sort_order: int = 100        # lower comes first in the build menu
+@export var sort_order: int = 100        # lower comes first in the build bar
 ## Sound when placed (AudioLibrary id).
 @export var place_sound: StringName = &"place"
 ## Seconds of hammering from blueprint to building.
 @export var build_seconds: float = 3.0
-## Picture for the build hint (number keys follow sort_order).
+## Picture for the build bar (number keys follow sort_order).
 @export var icon: Texture2D = null
 ## Buildings of the same family line up end to end when placed
 ## (FenceSnap), the length along x; empty for one that stands alone.
