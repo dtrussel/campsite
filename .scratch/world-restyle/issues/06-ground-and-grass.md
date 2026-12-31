@@ -1,6 +1,6 @@
 # 06: The painted ground and grass
 
-Status: ready-for-human
+Status: done
 Blocked by: 05
 
 **What to build:** The ground is calm and visibly painted, and the grass has the picked version's shapes, over the whole map, since the camp and the groves share both.
@@ -38,3 +38,5 @@ Built from version B (`proto-rough-camps`), with a slightly calmer ground: about
 Day brightness on Medium: 58 / 127 / 178 (was 54 / 116 / 181, target 52 / 122 / 187). Load time to the first drawn frame, software renderer, three starts: 1.44 to 1.72 s (was 1.54 to 1.73 s); opening the camp again 0.77 to 0.79 s (was 0.86 to 0.90 s). Not measured: a real graphics card. The frame budget box stays open because it counts for the whole feature; this ticket is inside it.
 
 Heroes and models are still lit by Godot, eight lamps at most each, as before.
+
+**2026-12-31: merged.** The open first box (does it match the picked look) goes to the user with the rest of the camp, in ticket 10; the budget box counts for the whole feature.
