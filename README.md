@@ -106,7 +106,7 @@ Controls (LoL-style; also shown in-game with **H**):
 | R | Eat: a Berry Snack (+35 HP) if you have one, else 2 berries (+15 HP) |
 | X | Put a bandage on Nela (next to her): +25 HP, or wakes her up |
 | C | Crafting panel (near the campfire or a Crafting Table) |
-| B, then 1–7 | Build: Fence / Reinforced Wall / Watch Post / Snap Trap / Glow Lantern / Storage Crate / Crafting Table (R rotate, LMB place, RMB/Esc cancel) |
+| B, then 1–7 | Build: Fence / Reinforced Wall / Watch Post / Snap Trap / Glow Lantern / Storage Crate / Crafting Table (R rotate, LMB place, drag for a row of fences or walls, RMB/Esc cancel) |
 | F / G / T / Y / V | Nela: follow / guard camp / gather / idle / repair |
 | N | Call the night early (daytime) |
 | W A S D | Walk directly (optional) |

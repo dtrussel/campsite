@@ -21,3 +21,5 @@ ui_color = Color(0.6, 0.55, 0.5, 1)
 sort_order = 15
 place_sound = &"stone_place"
 icon = ExtResource("9_icon")
+snap_family = &"fence"
+draws_lines = true

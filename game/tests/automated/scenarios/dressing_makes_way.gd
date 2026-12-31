@@ -204,7 +204,7 @@ func _all_hidden() -> Dictionary:
 
 
 ## Whether build mode would take a building there: it asks for the same
-## layers (BuildManager._spawn_ghost).
+## layers (BuildGhost.blockers).
 func _is_free(id: StringName, where: Vector3) -> bool:
 	var size: Vector3 = BuildManager.get_definition(id).footprint_size
 	var query: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
