@@ -34,7 +34,8 @@ func _ready() -> void:
 		["resin", _resin, 1.4, 0.8, 0.25, 0.0],
 		["torch", func() -> Node3D: return _custom("torch.glb", 1.0), 2.4, 1.4, 0.65, 0.4],
 		["fence", func() -> Node3D: return _custom("fence.glb", 1.0), 3.0, 1.6, 0.55, 0.35],
-		["gate", _gate, 3.0, 1.6, 0.55, 0.35],
+		["gate", _gate.bind(""), 3.0, 1.6, 0.55, 0.35],
+		["reinforced_gate", _gate.bind("reinforced_"), 3.0, 1.6, 0.55, 0.35],
 		["tower", func() -> Node3D: return _custom("watch_post.glb", 1.0), 5.2, 3.2, 1.35, 0.6],
 		["axe", func() -> Node3D: return _prop("adventurers/axe_1handed.gltf", 1.6, Vector3(0, 0, 0.6)), 2.2, 0.4, 0.4, 0.0],
 		["campfire", _campfire_custom, 2.9, 2.2, 0.25, 0.3],
@@ -49,7 +50,8 @@ func _ready() -> void:
 		["scrap", func() -> Node3D: return _custom("junk_pile.glb", 1.0), 2.6, 1.8, 0.3, 0.5],
 		["glow_shards", _glow_shard, 1.6, 1.0, 0.25, 0.3],
 		["snack", _snack, 1.8, 1.4, 0.2, 0.0],
-		["trap", _trap, 2.2, 2.0, 0.15, 0.5],
+		["trap", _trap.bind("snap"), 2.2, 2.0, 0.15, 0.5],
+		["wide_trap", _trap.bind("wide"), 3.0, 2.6, 0.15, 0.9],
 		["lantern", func() -> Node3D: return _custom("glow_lantern.glb", 1.0), 4.0, 2.4, 0.9, 0.5],
 		["stone_ring", _camp_rank.bind(2), 3.2, 2.4, 0.25, 0.3],
 		["hearth", _camp_rank.bind(3), 3.2, 2.4, 0.25, 0.3],
@@ -519,21 +521,21 @@ func _snack() -> Node3D:
 
 
 ## Snap trap with its jaws open, as it sits in the world.
-func _gate() -> Node3D:
-	var root: Node3D = _custom("gate_posts.glb", 1.0)
-	var leaf: Node3D = _custom("gate_leaf.glb", 1.0)
+func _gate(kind: String) -> Node3D:
+	var root: Node3D = _custom(kind + "gate_posts.glb", 1.0)
+	var leaf: Node3D = _custom(kind + "gate_leaf.glb", 1.0)
 	leaf.position.x = -0.63
 	root.add_child(leaf)
 	return root
 
 
-func _trap() -> Node3D:
-	var root: Node3D = _custom("snap_trap_base.glb", 1.0)
+func _trap(kind: String) -> Node3D:
+	var root: Node3D = _custom(kind + "_trap_base.glb", 1.0)
 	for side in [-1.0, 1.0]:
 		var hinge: Node3D = Node3D.new()
 		hinge.position = Vector3(side * 0.05, 0.1, 0)
 		hinge.rotation = Vector3(0, 0.0 if side > 0 else PI, deg_to_rad(35))
-		hinge.add_child(_custom("snap_trap_jaw.glb", 1.0))
+		hinge.add_child(_custom(kind + "_trap_jaw.glb", 1.0))
 		root.add_child(hinge)
 	return root
 
@@ -593,7 +595,7 @@ func _bandage() -> Node3D:
 
 ## Trap Refill: a snap trap with a fresh coil of spring next to it.
 func _refill() -> Node3D:
-	var root: Node3D = _trap()
+	var root: Node3D = _trap("snap")
 	for k in range(4):
 		var coil: MeshInstance3D = MeshInstance3D.new()
 		var torus: TorusMesh = TorusMesh.new()
