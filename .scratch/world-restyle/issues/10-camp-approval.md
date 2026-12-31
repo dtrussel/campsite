@@ -15,3 +15,5 @@ Blocked by: 02, 03, 09
 **2026-12-31: ready for the user.** Pictures: `captures/camp-final-*.webp`. For the laptop, also look at a camp full of torches and lanterns at night: tickets 06 and 09 changed how lamps light the ground (`GroundGlow`) and let 16 lamps instead of 8 light a model. High is darker than Medium at sunset; it already was at the start (`captures/light-sunset-before-after.webp`).
 
 **The user approved the look from the pictures** (asked to check the ground and the berry bush in particular), which also closes the look boxes of 06 and 07. Still open: the laptop test, so 11 and 12 stay blocked. Build to try: CI run 52902643255, artifact `Campsite-0.25.0-playtest1`, kept until 2027-01-14.
+
+**The user chose to start 11 and 12 before the laptop test**, knowing some of it may need redoing if Medium is too slow. This ticket stays open for the test.
