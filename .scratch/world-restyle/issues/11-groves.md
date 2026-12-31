@@ -20,20 +20,22 @@ Blocked by: 10
 - **Woodlot:** a chopping block, split wood and boards lie round the woodpile (the yard's own models), two bushes.
 - **Fairy Ring:** a full ring of toadstools round the old stump, on a band of darker grass and in a ring of daisies; three more bushes. The mushrooms there are scenery, not a resource.
 - **The camp is as approved:** its day and night pictures differ from before only at their top edge, where pines show.
-- **Checks:** the validator holds each grove to its own plants, and every plant to the same place twice. `frame_budget` also measures the four groves, by day and night, against the camp's limits. High may draw 5% more there: the Woodlot was over the camp's limit before (591 draw calls, now 585; the camp's is 570).
+- **Checks:** the validator holds each grove to its own plants, and every plant to the same place twice. `frame_budget` also measures the four groves, by day and night, against the camp's limits. Before, the Pine Grove and the Woodlot on High and the Fairy Ring on Low were over them.
 
 **Measured** (draw calls / triangles in thousands, before → now)
 
-| Day | Medium | Low |
-|---|---|---|
-| Camp (limit 445 / 685, 312 / 316) | 435 / 642 → 424 / 623 | 305 / 297 → 306 / 296 |
-| Pine Grove | 403 / 645 → 400 / 581 | 279 / 279 → 278 / 237 |
-| Stony Pond | 367 / 470 → 364 / 443 | 291 / 254 → 294 / 241 |
-| Woodlot | 433 / 667 → 424 / 654 | 302 / 304 → 305 / 310 |
-| Fairy Ring | 418 / 606 → 401 / 598 | 313 / 314 → 305 / 310 |
+| Day | High | Medium | Low |
+|---|---|---|---|
+| Camp (limit 570 / 1,150, 445 / 685, 312 / 316) | 563 / 1,074 → 528 / 893 | 435 / 642 → 422 / 615 | 305 / 297 → 304 / 298 |
+| Pine Grove | 574 / 1,219 → 519 / 918 | 403 / 645 → 390 / 571 | 279 / 279 → 272 / 241 |
+| Stony Pond | 492 / 880 → 470 / 744 | 367 / 470 → 361 / 439 | 291 / 254 → 291 / 248 |
+| Woodlot | 591 / 1,185 → 527 / 921 | 433 / 667 → 411 / 626 | 302 / 304 → 294 / 297 |
+| Fairy Ring | 549 / 1,003 → 481 / 798 | 418 / 606 → 389 / 559 | 313 / 314 → 294 / 281 |
 
-By night all are well under their limits: at most 541 / 1,019 of 565 / 1,075 on Medium and 398 / 511 of 420 / 540 on Low, both in the camp.
+"Now" includes ticket 12. By night every view is under its limit; the highest are 540 / 1,014 of 565 / 1,075 on Medium and 396 / 513 of 420 / 540 on Low, both in the camp.
+
+**The forest wall with the new pines** (old left, new right: `captures/forest-wall-new-pines.webp`): one kind of leaf from the grove to the wall, by day and night. With the camera in the north-west corner (Leo at (-15, -15)), by day: Low 333k triangles → 271k (the old pines were over the limit of 316k there), Medium 648k → 560k, High 1,115k → 926k; draw calls 279 → 281, 368 → 370, 524 → 526. Two pines there can still hide a hero, as before.
 
 - **Easy to thin out:** Low draws half the ferns. `FERN_GROUPS`, `BUSHES` and `beds` in `grove_plants.gd` and `GROVES` in `yard_field.gd` are the knobs.
-- **Still weak:** the giant old pine stands out of view until one walks to the back of its grove, so the fallen trunk is what one sees first. The Woodlot's three big trees hide a hero behind them and shade the chopping block, as before. At the south end of the Fairy Ring the forest wall's trees cover the heroes, as before (ticket 12's ground). The meadow west of the pond is plain. By night the Resin trees are brighter than they were. The clay pits stand out by day, but little by night.
+- **Still weak:** the giant old pine stands out of view until one walks to the back of its grove, so the fallen trunk is what one sees first. The Woodlot's three big trees hide a hero behind them and shade the chopping block, as before. The meadow west of the pond is plain. By night the Resin trees are brighter than they were. The clay pits stand out by day, but little by night.
 - **Not checked:** a real graphics card; the sunset in the groves.
