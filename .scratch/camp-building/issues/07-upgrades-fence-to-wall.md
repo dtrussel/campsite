@@ -1,6 +1,6 @@
 # 07: Upgrades, starting with Fence to Wall
 
-Status: claimed
+Status: done
 Blocked by: 02, 04
 
 **What to build:** The whole upgrade path, on its first case: from rank 2, a Wooden Fence's card offers Reinforced Wall for the difference in cost. A hero hammers it up in place while the fence keeps standing. The rules are in the spec's "Upgrades" section.
@@ -16,7 +16,7 @@ Blocked by: 02, 04
 - [x] An upgrade under way is saved and restored with its progress and what was paid. The Reinforced Wall can still be built directly.
 - [x] Paths and dressing follow the finished shape.
 - [x] Unit tests cover the costs. A smoke scenario covers a hero and the companion finishing one, damage carried over, taking one back, and Continue half-way. The validator fails on an upgrade to an unknown building, one that leads in a circle, and a cost with an unknown item or above 20.
-- [ ] `tools/check.sh` passes.
+- [x] `tools/check.sh` passes.
 
 ## Comments
 
