@@ -68,10 +68,11 @@ CONTROLS (like League of Legends)
                          or gets her up if she has fallen down (this
                          does not use up her help for the night)
   C .................... crafting (at the campfire or a Crafting Table)
-  B .................... build mode: pick on the bar, by click or 1-7:
-                         1 fence, 2 reinforced wall, 3 watch post,
-                         4 snap trap, 5 glow lantern, 6 storage crate,
-                         7 crafting table
+  B .................... build mode: pick on the bar, by click or 1-8:
+                         1 fence, 2 gate (you walk through, monsters
+                         do not), 3 reinforced wall, 4 watch post,
+                         5 snap trap, 6 glow lantern, 7 storage crate,
+                         8 crafting table
                          R rotate, left click place, right click / Esc cancel
   Y / F / G / T / V .... Nela: idle / follow / guard camp / gather / repair
   N .................... call the night early (daytime only)

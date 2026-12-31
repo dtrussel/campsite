@@ -19,7 +19,7 @@ extends Node
 ## Build mode owns the mouse while active (LMB place, RMB cancel).
 
 const RIM_SHADER: Shader = preload("res://shaders/hover_rim.gdshader")
-const PICK_MASK: int = 1 | 2 | 4 | 8
+const PICK_MASK: int = 1 | 2 | 4 | 8 | 32
 const MOB_PICK_RADIUS: float = 1.0
 const RESCUE_PICK_RADIUS: float = 1.0
 ## How far beside a building that no ray hits a click still means it.

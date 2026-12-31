@@ -360,6 +360,7 @@ These are stored as `ResourceDefinition` `.tres` files; see the architecture doc
 |----------------|--------------------------------------------------------------|
 | Campfire Core  | Central base object; mobs target it; provides light radius.  |
 | Wooden Fence   | Cheap barrier; blocks or slows mobs. 3 Wood.                 |
+| Gate           | Closes a ring of fences: heroes walk through it, mobs must chew it down. 40 HP. 4 Wood. |
 | Watch Post     | Elevated post; companions can guard from here. 5 Wood + 2 Stone. |
 | Storage Crate  | *(019)* +20 stash cap per resource (caps start at 20). 4 Wood + 2 Stone. |
 | Crafting Table | *(019)* A second crafting station with the heroes' tool tiers (040), Bandage and Trap Refill. 4 Wood + 2 Stone + 1 Scrap. |
@@ -392,6 +393,11 @@ These are stored as `ResourceDefinition` `.tres` files; see the architecture doc
   over the end when turned with R. A corner is flush on the outside, so a
   ring drawn round in one direction closes. Buildings snap that share a
   `snap_family` in their data.
+- **Gate:** snaps like a fence but is placed one at a time. Both heroes
+  walk through it, by click, keys or task, and their paths lead through
+  it. Its leaf swings away from a hero who comes near and shuts behind
+  them, for looks only. Mobs treat it as any fence, and do not seek it
+  out.
 - **Rows:** dragging with the left button draws a straight row of fences
   or walls (`draws_lines` in the data), at most 16, along the first piece
   or at a right angle to it. Letting go places them, each a blueprint of

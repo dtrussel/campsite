@@ -50,8 +50,8 @@ func _check_costs_follow_the_stash() -> void:
 	_fill_stash(0)
 	await _press(&"toggle_build_mode")
 	var ids: Array = _slots().map(func(slot: BuildSlot) -> StringName: return slot.definition.id)
-	_check(ids == [&"wooden_fence", &"reinforced_wall", &"watch_post", &"snap_trap", &"glow_lantern", &"storage_crate", &"crafting_table"],
-		"all seven buildings are on the bar, in order (%s)" % [ids])
+	_check(ids == [&"wooden_fence", &"gate", &"reinforced_wall", &"watch_post", &"snap_trap", &"glow_lantern", &"storage_crate", &"crafting_table"],
+		"all eight buildings are on the bar, in order (%s)" % [ids])
 	_check(_slots().all(func(slot: BuildSlot) -> bool: return slot.picture() != null), "each with its picture")
 	_check(_slot(&"watch_post").cost_shown() == {&"wood": 5, &"stone": 2}, "the Watch Post shows 5 Wood and 2 Stone")
 	_check(_slots().all(func(slot: BuildSlot) -> bool: return slot.is_dimmed()), "an empty stash dims them all")
@@ -91,7 +91,7 @@ func _check_pick_by_key() -> void:
 		await _press_key(KEY_1 + i)
 		_check(_chosen() == [_slots()[i].definition.id] and _slots()[i].key_text() == str(i + 1),
 			"%d chooses %s" % [i + 1, _slots()[i].definition.display_name])
-	await _press_key(KEY_3)
+	await _press_key(KEY_4)
 	var post: Vector3 = SPOT + Vector3(0.0, 0.0, -3.0)
 	await _place(post, &"watch_post")
 	# The ghost meets what stands there, so a second click takes it back.
@@ -111,7 +111,7 @@ func _check_says_whether_it_can_be_placed() -> void:
 	await _press(&"toggle_build_mode")
 
 
-## Eleven buildings (four stand in for those to come): the keys end at the
+## Eleven buildings (three stand in for those to come): the keys end at the
 ## tenth, and the bar stays clear of the rest of the HUD.
 func _check_eleven() -> void:
 	var known: Array[BuildingDefinition] = BuildManager.get_known_definitions()

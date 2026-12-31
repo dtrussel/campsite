@@ -225,6 +225,7 @@ rotate_building={
 3d_physics/layer_3="buildings"
 3d_physics/layer_4="mobs"
 3d_physics/layer_5="characters"
+3d_physics/layer_6="gates"
 
 [shader_globals]
 

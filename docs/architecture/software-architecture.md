@@ -365,7 +365,7 @@ game/scripts/mobs/telegraph.gd                 # ground warnings for big blows
 game/scripts/base/base_core.gd
 
 game/scripts/buildings/building.gd
-game/scripts/buildings/wooden_fence.gd         # later
+game/scripts/buildings/gate.gd                 # heroes pass, mobs do not: physics layer 6 ("gates"), a NavigationLink3D
 
 game/scripts/resources/resource_node.gd
 game/scripts/resources/resource_definitions.gd # data class
