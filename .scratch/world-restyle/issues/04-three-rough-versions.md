@@ -46,6 +46,6 @@ One cost these counts do not show: the rough versions let up to 16 lamps light o
 
 Still rough in all three: only the camp was looked at closely, not the groves and lanes; plants do not yet make way for buildings (ticket 08); trees, berry bushes and boulders are today's.
 
-The code is on the branch `worktree-agent-a1516b0c4974b2ff6`, commit `e159e26`, and is not to be merged. There, `CAMP_LOOK=b tools/world_views.sh <folder>` takes the pictures and `CAMP_LOOK=b godot --path game` plays it.
+The code is kept as `prototype/rough-versions.patch`, with notes in `prototype/notes.md`, and is not to be merged. With it applied, `CAMP_LOOK=b tools/world_views.sh <folder>` takes the pictures and `CAMP_LOOK=b godot --path game` plays it.
 
 **The user's pick and remarks:** (open)

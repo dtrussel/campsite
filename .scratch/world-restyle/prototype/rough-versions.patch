@@ -1,0 +1,1671 @@
+From e159e2651df739ca85320a7c9a6c17ba478aa147 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 00:00:42 +0000
+Subject: [PATCH] PROTOTYPE, not to be merged: three rough camps
+ (CAMP_LOOK=a|b|c)
+
+World restyle ticket 04. Unset, the game draws today's camp, but for the
+higher lamp limit in project.godot. Start at
+game/scripts/world/look_proto.gd.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01K3qvPgHkoAKsTuSf95LERn
+---
+ art/ground/proto_textures.py            | 196 +++++++++++++
+ game/assets/proto/a_dirt.png.import     |  34 +++
+ game/assets/proto/a_grass.png.import    |  34 +++
+ game/assets/proto/b_dirt.png.import     |  34 +++
+ game/assets/proto/b_grass.png.import    |  34 +++
+ game/assets/proto/c_dirt.png.import     |  34 +++
+ game/assets/proto/c_grass.png.import    |  34 +++
+ game/project.godot                      |   3 +
+ game/scripts/world/ground_paint.gd      |   4 +-
+ game/scripts/world/look_proto.gd        |  95 +++++++
+ game/scripts/world/proto_mesh.gd        | 129 +++++++++
+ game/scripts/world/proto_plants.gd      | 362 ++++++++++++++++++++++++
+ game/scripts/world/proto_yard.gd        | 154 ++++++++++
+ game/scripts/world/world_dressing.gd    |  23 +-
+ game/scripts/world/world_lighting.gd    |   4 +-
+ game/shaders/proto_ground.gdshader      |  66 +++++
+ game/shaders/proto_ground_plan.gdshader | 134 +++++++++
+ game/shaders/proto_light.gdshaderinc    |  16 ++
+ game/shaders/proto_plant.gdshader       |  36 +++
+ 19 files changed, 1422 insertions(+), 4 deletions(-)
+ create mode 100644 art/ground/proto_textures.py
+ create mode 100644 game/assets/proto/a_dirt.png.import
+ create mode 100644 game/assets/proto/a_grass.png.import
+ create mode 100644 game/assets/proto/b_dirt.png.import
+ create mode 100644 game/assets/proto/b_grass.png.import
+ create mode 100644 game/assets/proto/c_dirt.png.import
+ create mode 100644 game/assets/proto/c_grass.png.import
+ create mode 100644 game/scripts/world/look_proto.gd
+ create mode 100644 game/scripts/world/proto_mesh.gd
+ create mode 100644 game/scripts/world/proto_plants.gd
+ create mode 100644 game/scripts/world/proto_yard.gd
+ create mode 100644 game/shaders/proto_ground.gdshader
+ create mode 100644 game/shaders/proto_ground_plan.gdshader
+ create mode 100644 game/shaders/proto_light.gdshaderinc
+ create mode 100644 game/shaders/proto_plant.gdshader
+
+diff --git a/art/ground/proto_textures.py b/art/ground/proto_textures.py
+new file mode 100644
+index 0000000..3328f62
+--- /dev/null
++++ b/art/ground/proto_textures.py
+@@ -0,0 +1,196 @@
++"""PROTOTYPE (world-restyle ticket 04, throwaway): the ground of the three
++rough camps, painted with the stamps of textures.py. Alpha holds a height
++(0..1): proto_ground.gdshader lets high grass lap over the dirt with it.
++
++  .venv-blender/bin/python art/ground/proto_textures.py [a b c]
++
++Output: game/assets/proto/<look>_{grass,dirt}.png (import after)."""
++
++import math
++import os
++import sys
++
++import numpy as np
++from PIL import Image
++
++import textures as T
++from textures import SIZE, blob, palette_lerp, rgb, smoothstep, stroke, tile_noise
++
++OUT = os.path.join(T.ROOT, "game", "assets", "proto")
++
++
++def save(name, canvas, height):
++    data = np.dstack([np.clip(canvas, 0, 1), np.clip(height, 0, 1)])
++    Image.fromarray((data * 255 + 0.5).astype(np.uint8), "RGBA").save(os.path.join(OUT, name + ".png"), optimize=True)
++    print(name, canvas.mean(axis=(0, 1)).round(3), "sd %.3f" % canvas.mean(axis=2).std())
++
++
++def norm(field, lo=2, hi=98):
++    a, b = np.percentile(field, [lo, hi])
++    return np.clip((field - a) / (b - a), 0, 1)
++
++
++def pick(rng, mask, bias=1.0):
++    """A random spot, likelier where the mask is high."""
++    while True:
++        x, y = rng.uniform(0, SIZE, 2)
++        if rng.random() < mask[int(y), int(x)] ** bias:
++            return x, y
++
++
++def tuft(canvas, height, rng, x, y, size, colour, tip, blades=5, spread=0.8, width=0.28, opacity=1.0):
++    """A fan of short pointed blades, dark at the foot."""
++    lift = np.ones(3, dtype=np.float32)
++    for k in rng.permutation(blades):
++        a = -math.pi / 2 + (k / max(blades - 1, 1) - 0.5) * 2 * spread + rng.normal(0, 0.1)
++        n = size * (1.0 - 0.3 * abs(k / max(blades - 1, 1) - 0.5) * 2) * rng.uniform(0.8, 1.15)
++        j = rng.uniform(0.93, 1.07)
++        stroke(canvas, x + rng.normal(0, size * 0.08), y, a, n, size * width, colour * j, tip * j, opacity=opacity, taper=1.0)
++        stroke(height, x, y, a, n, size * width, lift * 0.55, lift, opacity=opacity, taper=1.0)
++
++
++# --- A: today's meadow, broader and calmer -------------------------------
++
++def a_grass():
++    rng = np.random.default_rng(11)
++    t = norm(tile_noise(rng, 3.2) * 0.8 + tile_noise(rng, 2.4, low_cut=5.0) * 0.3)
++    canvas = palette_lerp([(0.0, rgb(0.22, 0.38, 0.13)), (0.5, rgb(0.33, 0.49, 0.16)), (1.0, rgb(0.46, 0.57, 0.19))], t)
++    height = np.repeat((t * 0.4 + 0.3)[..., None], 3, axis=2).astype(np.float32)
++    for _ in range(5200):
++        x, y = rng.uniform(0, SIZE, 2)
++        local = canvas[int(y) % SIZE, int(x) % SIZE].copy()
++        angle = -math.pi / 2 + rng.normal(0, 0.42)
++        length, width = rng.uniform(20, 46), rng.uniform(7, 12)
++        stroke(canvas, x, y, angle, length, width, local * rng.uniform(0.84, 0.95),
++               np.minimum(local * rng.uniform(1.03, 1.14), 1), opacity=rng.uniform(0.5, 0.9), taper=0.95)
++        stroke(height, x, y, angle, length, width, rgb(.45, .45, .45), rgb(.9, .9, .9), opacity=0.7, taper=0.95)
++    for _ in range(420):
++        x, y = rng.uniform(0, SIZE, 2)
++        stroke(canvas, x, y, -math.pi / 2 + rng.normal(0, 0.4), rng.uniform(14, 26), 5,
++               rgb(0.5, 0.6, 0.2), rgb(0.7, 0.72, 0.28), opacity=0.5, taper=1.0)
++    return canvas, height[..., 0]
++
++
++def a_dirt():
++    rng = np.random.default_rng(23)
++    t = norm(tile_noise(rng, 3.0) * 0.8 + tile_noise(rng, 2.2, low_cut=6.0) * 0.3)
++    canvas = palette_lerp([(0.0, rgb(0.6, 0.4, 0.22)), (0.5, rgb(0.7, 0.485, 0.27)), (1.0, rgb(0.8, 0.585, 0.34))], t)
++    for _ in range(1100):
++        x, y = rng.uniform(0, SIZE, 2)
++        local = canvas[int(y), int(x)].copy()
++        k = rng.uniform(0.92, 1.08)
++        stroke(canvas, x, y, rng.normal(0, 0.3), rng.uniform(40, 110), rng.uniform(12, 24), local * k, local * k * 1.03,
++               opacity=0.4, taper=0.5)
++    stones(canvas, rng, 46, 4, 10, rgb(0.62, 0.57, 0.5))
++    return canvas, t
++
++
++def stones(canvas, rng, count, small, big, tone):
++    for _ in range(count):
++        x, y = rng.uniform(0, SIZE, 2)
++        r, a = rng.uniform(small, big), rng.uniform(-0.4, 0.4)
++        stone = tone * rng.uniform(0.88, 1.12)
++        blob(canvas, x + r * 0.2, y + r * 0.4, r * 1.1, r * 0.75, rgb(0.33, 0.18, 0.12), opacity=0.6, angle=a, softness=0.35)
++        blob(canvas, x, y, r, r * 0.64, stone * 0.8, angle=a, softness=0.12)
++        blob(canvas, x - r * 0.08, y - r * 0.12, r * 0.8, r * 0.46, stone * 1.12, angle=a, softness=0.2)
++
++
++# --- B: gouache dabs, dark tufts, broad strokes --------------------------
++
++def b_grass():
++    rng = np.random.default_rng(41)
++    macro, patch = norm(tile_noise(rng, 3.4)), norm(tile_noise(rng, 2.8, low_cut=4.0))
++    canvas = palette_lerp([(0.0, rgb(0.36, 0.52, 0.15)), (0.45, rgb(0.47, 0.60, 0.17)), (1.0, rgb(0.60, 0.66, 0.2))], macro)
++    height = np.repeat((patch * 0.3 + 0.2)[..., None], 3, axis=2).astype(np.float32)
++    # Broad sideways brush marks: the field.
++    for _ in range(1500):
++        x, y = rng.uniform(0, SIZE, 2)
++        local = canvas[int(y), int(x)].copy()
++        stroke(canvas, x, y, rng.normal(0, 0.35), rng.uniform(30, 80), rng.uniform(12, 24), local * rng.uniform(0.9, 1.1),
++               local * rng.uniform(0.95, 1.08), opacity=0.55, taper=0.6)
++    # Shaded hollows full of dark tufts, in drifts.
++    hollow = smoothstep(0.62, 0.86, patch)
++    for _ in range(520):
++        x, y = pick(rng, hollow)
++        tuft(canvas, height, rng, x, y, rng.uniform(20, 34), rgb(0.17, 0.34, 0.13), rgb(0.27, 0.46, 0.15), 5, 1.0, 0.36, 0.9)
++    # Field dabs: jagged little fans, a shade off the field.
++    for _ in range(1100):
++        x, y = rng.uniform(0, SIZE, 2)
++        local = canvas[int(y), int(x)].copy()
++        k = rng.choice([0.86, 0.91, 1.07, 1.11])
++        tuft(canvas, height, rng, x, y, rng.uniform(13, 24), local * k * 0.96, np.minimum(local * k * 1.06, 1), 3, 0.7, 0.4, 0.8)
++    # Lit fans beside the hollows.
++    rimlit = smoothstep(0.45, 0.6, patch) * (1 - smoothstep(0.62, 0.8, patch)) + 0.05
++    for _ in range(330):
++        x, y = pick(rng, np.clip(rimlit, 0, 1))
++        tuft(canvas, height, rng, x, y, rng.uniform(16, 26), rgb(0.52, 0.62, 0.16), rgb(0.80, 0.80, 0.28), 4, 0.8, 0.34, 0.85)
++    return canvas, height[..., 0]
++
++
++def b_dirt():
++    rng = np.random.default_rng(43)
++    macro = norm(tile_noise(rng, 3.2))
++    canvas = palette_lerp([(0.0, rgb(0.74, 0.47, 0.22)), (0.4, rgb(0.84, 0.57, 0.28)), (1.0, rgb(0.92, 0.66, 0.35))], macro)
++    # Visible bristles: each stroke is a bundle of thin ones.
++    for _ in range(420):
++        x, y = rng.uniform(0, SIZE, 2)
++        local = canvas[int(y), int(x)].copy()
++        k, a, n = rng.choice([0.82, 0.9, 1.07, 1.14]), rng.normal(0, 0.22), rng.uniform(60, 140)
++        for b in range(6):
++            off = (b - 2.5) * 5.0
++            stroke(canvas, x - math.sin(a) * off + rng.normal(0, 9), y + math.cos(a) * off, a, n * rng.uniform(0.7, 1.1),
++                   rng.uniform(5, 8), local * k * rng.uniform(0.97, 1.03), local * k, opacity=0.6, taper=0.7)
++    # Trodden flecks, in patches.
++    fleck = smoothstep(0.55, 0.85, norm(tile_noise(rng, 2.6, low_cut=4.0)))
++    for _ in range(420):
++        x, y = pick(rng, fleck + 0.03)
++        stroke(canvas, x, y, rng.normal(0, 0.3), rng.uniform(10, 30), rng.uniform(3, 6), rgb(0.70, 0.43, 0.2),
++               rgb(0.74, 0.47, 0.22), opacity=0.6, taper=0.5)
++    stones(canvas, rng, 34, 6, 15, rgb(0.66, 0.58, 0.52))
++    return canvas, macro
++
++
++# --- C: big flat planes with clean edges ----------------------------------
++
++def planes(field, tones, soft=0.012, edge=0.0):
++    """Posterizes a smooth field; each step's edge may catch the light."""
++    n = len(tones)
++    out = np.broadcast_to(tones[0], field.shape + (3,)).astype(np.float32).copy()
++    for i in range(1, n):
++        at = i / n
++        k = smoothstep(at - soft, at + soft, field)[..., None]
++        out = out * (1 - k) + tones[i] * k
++        if edge:
++            line = np.exp(-((field - at - soft * 1.5) / (soft * 1.3)) ** 2)[..., None]
++            out = out * (1 + line * edge)
++    return out
++
++
++def c_grass():
++    rng = np.random.default_rng(53)
++    field = norm(tile_noise(rng, 5.6, low_cut=2.5))
++    canvas = planes(field, [rgb(0.30, 0.50, 0.17), rgb(0.37, 0.565, 0.18), rgb(0.445, 0.62, 0.195), rgb(0.53, 0.67, 0.22)],
++                    0.01, 0.05)
++    height = np.repeat((field * 0.35 + 0.3)[..., None], 3, axis=2).astype(np.float32)
++    # A few crisp leaf marks, all in one hand.
++    for _ in range(150):
++        x, y = rng.uniform(0, SIZE, 2)
++        local = canvas[int(y), int(x)].copy()
++        k = 0.82 if rng.random() < 0.6 else 1.17
++        tuft(canvas, height, rng, x, y, rng.uniform(26, 44), local * k, np.minimum(local * k * 1.04, 1), 3, 0.62, 0.36, 1.0)
++    return canvas, height[..., 0]
++
++
++def c_dirt():
++    rng = np.random.default_rng(57)
++    field = norm(tile_noise(rng, 5.6, low_cut=2.5))
++    canvas = planes(field, [rgb(0.73, 0.49, 0.27), rgb(0.79, 0.55, 0.31), rgb(0.85, 0.61, 0.355)], 0.014, 0.04)
++    stones(canvas, rng, 9, 12, 22, rgb(0.7, 0.62, 0.55))
++    return canvas, field
++
++
++if __name__ == "__main__":
++    os.makedirs(OUT, exist_ok=True)
++    for look in sys.argv[1:] or ["a", "b", "c"]:
++        for kind in ("grass", "dirt"):
++            save("%s_%s" % (look, kind), *globals()["%s_%s" % (look, kind)]())
+diff --git a/game/assets/proto/a_dirt.png.import b/game/assets/proto/a_dirt.png.import
+new file mode 100644
+index 0000000..7d98ff9
+--- /dev/null
++++ b/game/assets/proto/a_dirt.png.import
+@@ -0,0 +1,34 @@
++[remap]
++
++importer="texture"
++type="CompressedTexture2D"
++uid="uid://dw38nwh1jq41x"
++path="res://.godot/imported/a_dirt.png-b05eca054112eb21ac833169400e4d62.ctex"
++metadata={
++"vram_texture": false
++}
++
++[deps]
++
++source_file="res://assets/proto/a_dirt.png"
++dest_files=["res://.godot/imported/a_dirt.png-b05eca054112eb21ac833169400e4d62.ctex"]
++
++[params]
++
++compress/mode=0
++compress/high_quality=false
++compress/lossy_quality=0.7
++compress/hdr_compression=1
++compress/normal_map=0
++compress/channel_pack=0
++mipmaps/generate=false
++mipmaps/limit=-1
++roughness/mode=0
++roughness/src_normal=""
++process/fix_alpha_border=true
++process/premult_alpha=false
++process/normal_map_invert_y=false
++process/hdr_as_srgb=false
++process/hdr_clamp_exposure=false
++process/size_limit=0
++detect_3d/compress_to=1
+diff --git a/game/assets/proto/a_grass.png.import b/game/assets/proto/a_grass.png.import
+new file mode 100644
+index 0000000..aa6e0b7
+--- /dev/null
++++ b/game/assets/proto/a_grass.png.import
+@@ -0,0 +1,34 @@
++[remap]
++
++importer="texture"
++type="CompressedTexture2D"
++uid="uid://cga7cnsk1r3nt"
++path="res://.godot/imported/a_grass.png-c7d7659ebf1e813f5da53eae234f8661.ctex"
++metadata={
++"vram_texture": false
++}
++
++[deps]
++
++source_file="res://assets/proto/a_grass.png"
++dest_files=["res://.godot/imported/a_grass.png-c7d7659ebf1e813f5da53eae234f8661.ctex"]
++
++[params]
++
++compress/mode=0
++compress/high_quality=false
++compress/lossy_quality=0.7
++compress/hdr_compression=1
++compress/normal_map=0
++compress/channel_pack=0
++mipmaps/generate=false
++mipmaps/limit=-1
++roughness/mode=0
++roughness/src_normal=""
++process/fix_alpha_border=true
++process/premult_alpha=false
++process/normal_map_invert_y=false
++process/hdr_as_srgb=false
++process/hdr_clamp_exposure=false
++process/size_limit=0
++detect_3d/compress_to=1
+diff --git a/game/assets/proto/b_dirt.png.import b/game/assets/proto/b_dirt.png.import
+new file mode 100644
+index 0000000..bf21222
+--- /dev/null
++++ b/game/assets/proto/b_dirt.png.import
+@@ -0,0 +1,34 @@
++[remap]
++
++importer="texture"
++type="CompressedTexture2D"
++uid="uid://8t512g3wvwc3"
++path="res://.godot/imported/b_dirt.png-cdcbecd5b665a52978ad13875ebb4e20.ctex"
++metadata={
++"vram_texture": false
++}
++
++[deps]
++
++source_file="res://assets/proto/b_dirt.png"
++dest_files=["res://.godot/imported/b_dirt.png-cdcbecd5b665a52978ad13875ebb4e20.ctex"]
++
++[params]
++
++compress/mode=0
++compress/high_quality=false
++compress/lossy_quality=0.7
++compress/hdr_compression=1
++compress/normal_map=0
++compress/channel_pack=0
++mipmaps/generate=false
++mipmaps/limit=-1
++roughness/mode=0
++roughness/src_normal=""
++process/fix_alpha_border=true
++process/premult_alpha=false
++process/normal_map_invert_y=false
++process/hdr_as_srgb=false
++process/hdr_clamp_exposure=false
++process/size_limit=0
++detect_3d/compress_to=1
+diff --git a/game/assets/proto/b_grass.png.import b/game/assets/proto/b_grass.png.import
+new file mode 100644
+index 0000000..21a2c48
+--- /dev/null
++++ b/game/assets/proto/b_grass.png.import
+@@ -0,0 +1,34 @@
++[remap]
++
++importer="texture"
++type="CompressedTexture2D"
++uid="uid://ds0gw8t2xx2g3"
++path="res://.godot/imported/b_grass.png-c4f7b23c322fcc7e5e9710d92813f462.ctex"
++metadata={
++"vram_texture": false
++}
++
++[deps]
++
++source_file="res://assets/proto/b_grass.png"
++dest_files=["res://.godot/imported/b_grass.png-c4f7b23c322fcc7e5e9710d92813f462.ctex"]
++
++[params]
++
++compress/mode=0
++compress/high_quality=false
++compress/lossy_quality=0.7
++compress/hdr_compression=1
++compress/normal_map=0
++compress/channel_pack=0
++mipmaps/generate=false
++mipmaps/limit=-1
++roughness/mode=0
++roughness/src_normal=""
++process/fix_alpha_border=true
++process/premult_alpha=false
++process/normal_map_invert_y=false
++process/hdr_as_srgb=false
++process/hdr_clamp_exposure=false
++process/size_limit=0
++detect_3d/compress_to=1
+diff --git a/game/assets/proto/c_dirt.png.import b/game/assets/proto/c_dirt.png.import
+new file mode 100644
+index 0000000..bd3cf1e
+--- /dev/null
++++ b/game/assets/proto/c_dirt.png.import
+@@ -0,0 +1,34 @@
++[remap]
++
++importer="texture"
++type="CompressedTexture2D"
++uid="uid://cg2ttlr5itdt4"
++path="res://.godot/imported/c_dirt.png-678f24c64f6ef23c567a13fb89293d4b.ctex"
++metadata={
++"vram_texture": false
++}
++
++[deps]
++
++source_file="res://assets/proto/c_dirt.png"
++dest_files=["res://.godot/imported/c_dirt.png-678f24c64f6ef23c567a13fb89293d4b.ctex"]
++
++[params]
++
++compress/mode=0
++compress/high_quality=false
++compress/lossy_quality=0.7
++compress/hdr_compression=1
++compress/normal_map=0
++compress/channel_pack=0
++mipmaps/generate=false
++mipmaps/limit=-1
++roughness/mode=0
++roughness/src_normal=""
++process/fix_alpha_border=true
++process/premult_alpha=false
++process/normal_map_invert_y=false
++process/hdr_as_srgb=false
++process/hdr_clamp_exposure=false
++process/size_limit=0
++detect_3d/compress_to=1
+diff --git a/game/assets/proto/c_grass.png.import b/game/assets/proto/c_grass.png.import
+new file mode 100644
+index 0000000..055eb65
+--- /dev/null
++++ b/game/assets/proto/c_grass.png.import
+@@ -0,0 +1,34 @@
++[remap]
++
++importer="texture"
++type="CompressedTexture2D"
++uid="uid://bcqfd0ldh10qj"
++path="res://.godot/imported/c_grass.png-af77fecf10b5b57abd9fe418956f9a21.ctex"
++metadata={
++"vram_texture": false
++}
++
++[deps]
++
++source_file="res://assets/proto/c_grass.png"
++dest_files=["res://.godot/imported/c_grass.png-af77fecf10b5b57abd9fe418956f9a21.ctex"]
++
++[params]
++
++compress/mode=0
++compress/high_quality=false
++compress/lossy_quality=0.7
++compress/hdr_compression=1
++compress/normal_map=0
++compress/channel_pack=0
++mipmaps/generate=false
++mipmaps/limit=-1
++roughness/mode=0
++roughness/src_normal=""
++process/fix_alpha_border=true
++process/premult_alpha=false
++process/normal_map_invert_y=false
++process/hdr_as_srgb=false
++process/hdr_clamp_exposure=false
++process/size_limit=0
++detect_3d/compress_to=1
+diff --git a/game/project.godot b/game/project.godot
+index 5ced20d..a326f7b 100644
+--- a/game/project.godot
++++ b/game/project.godot
+@@ -213,6 +213,9 @@ rotate_building={
+ 
+ [rendering]
+ 
++; PROTOTYPE: with 8, the ground may lose the campfire (see LookProto)
++limits/opengl/max_lights_per_object=16
++
+ renderer/rendering_method="gl_compatibility"
+ renderer/rendering_method.mobile="gl_compatibility"
+ environment/defaults/default_clear_color=Color(0.18, 0.22, 0.18, 1)
+diff --git a/game/scripts/world/ground_paint.gd b/game/scripts/world/ground_paint.gd
+index 384803f..f5d95c8 100644
+--- a/game/scripts/world/ground_paint.gd
++++ b/game/scripts/world/ground_paint.gd
+@@ -38,10 +38,12 @@ static func apply_to(material: ShaderMaterial) -> void:
+ func _paint() -> void:
+ 	for part in PARTS.size():
+ 		var plan: ShaderMaterial = ShaderMaterial.new()
+-		plan.shader = PLAN_SHADER
++		plan.shader = LookProto.plan_shader(PLAN_SHADER)  # PROTOTYPE
+ 		plan.set_shader_parameter("part", part)
+ 		plan.set_shader_parameter("extent", EXTENT)
+ 		WorldLayout.apply_to_ground(plan)
++		if LookProto.on():
++			plan.set_shader_parameter("clearing_radius", LookProto.CLEARING)  # PROTOTYPE
+ 		var viewport: SubViewport = SubViewport.new()
+ 		viewport.size = Vector2i(PIXELS, PIXELS)
+ 		viewport.disable_3d = true
+diff --git a/game/scripts/world/look_proto.gd b/game/scripts/world/look_proto.gd
+new file mode 100644
+index 0000000..7218cfa
+--- /dev/null
++++ b/game/scripts/world/look_proto.gd
+@@ -0,0 +1,95 @@
++class_name LookProto
++extends RefCounted
++
++## PROTOTYPE, never to be merged (world-restyle ticket 04): three rough
++## camps in the real game, so the user can pick how far the world goes
++## toward the painted look. Same layout, same new day light, same fuller
++## yard; ground and plants differ.
++##
++##   CAMP_LOOK=a   close to today: the meadow, broader and calmer
++##   CAMP_LOOK=b   chunky storybook: dabs, leaf bushes, daisies, strokes
++##   CAMP_LOOK=c   bold and clean: flat planes, a few big crisp plants
++##
++##   CAMP_LOOK=b tools/world_views.sh /tmp/b      (or run the game with it)
++##
++## Unset, the plants, ground and colours are today's (only the lamp limit
++## below still differs: the yard comes out a little brighter). Meshes are in ProtoPlants and ProtoYard;
++## the ground is proto_ground*.gdshader and art/ground/proto_textures.py.
++## Hooks elsewhere are marked PROTOTYPE; so is max_lights_per_object in
++## project.godot: at Godot's 8 the ground, in reach of 14 lamps, drops
++## some of them, and which ones changes with what else is in the scene.
++
++const PLANT_SHADER: Shader = preload("res://shaders/proto_plant.gdshader")
++const CLEARING: float = 5.2
++
++## The new day, shared by all three (ticket 05). Sun nearly white, so
++## hues stay apart: the gold is on lit tops only; the ambient is plum.
++const PALETTES: Dictionary = {
++	0: {"sun_color": Color(1.0, 0.965, 0.89), "sun_energy": 0.97,
++		"ambient": Color(0.70, 0.50, 0.58), "ambient_energy": 0.5,
++		"fog": Color(0.95, 0.85, 0.7), "fog_density": 0.002},
++}
++
++const GROUND: Dictionary = {
++	"a": {"grass_tile": 7.0, "dirt_tile": 7.0, "untile": 1.0, "lap": 0.34, "edge_soft": 0.07,
++		"shade_width": 0.16, "shade_amount": 0.45, "grass_tint": Vector3(0.98, 1.0, 1.0), "dirt_tint": Vector3(0.86, 0.86, 0.89)},
++	"b": {"grass_tile": 7.6, "dirt_tile": 8.0, "lap": 0.42, "edge_soft": 0.025, "shade_width": 0.1, "shade_amount": 0.75,
++		"grass_tint": Vector3(0.74, 0.90, 0.88), "dirt_tint": Vector3(0.85, 0.82, 0.80)},
++	"c": {"grass_tile": 11.0, "dirt_tile": 11.0, "lap": 0.12, "edge_soft": 0.014, "shade_width": 0.085,
++		"shade_amount": 0.8, "rim_tint": Vector3(1.16, 1.12, 1.0), "grass_tint": Vector3(0.80, 0.89, 0.88), "dirt_tint": Vector3(0.80, 0.77, 0.75)},
++}
++
++## Wood goes deeper and redder than the dirt, canvas paler: hues apart.
++const WOOD_TINT: Color = Color(0.74, 0.64, 0.62)
++const CANVAS_TINT: Color = Color(0.93, 0.98, 1.22)
++const WOODEN: PackedStringArray = ["crate", "barrel", "camp_sign", "log_seat", "stump_seat", "lantern_post", "woodpile", "cook_tripod",
++	"market_stall", "camp_lantern"]
++
++static var look: String = OS.get_environment("CAMP_LOOK").to_lower()
++
++
++static func on() -> bool:
++	return GROUND.has(look)
++
++
++static func palette(phase: int, today: Dictionary) -> Dictionary:
++	var out: Dictionary = today.duplicate()
++	if on():
++		out.merge(PALETTES.get(phase, {}), true)
++	return out
++
++
++static func tint(path: String, node: Node3D) -> void:
++	if not on():
++		return
++	for kind: String in WOODEN:
++		if path.contains(kind):
++			node.set_meta(Stylize.TINT_META, WOOD_TINT)
++	if path.contains("tent"):
++		node.set_meta(Stylize.TINT_META, CANVAS_TINT)
++
++
++static func apply_ground(material: ShaderMaterial) -> ShaderMaterial:
++	var own: ShaderMaterial = material
++	own.shader = load("res://shaders/proto_ground.gdshader")
++	own.set_shader_parameter("grass_tex", load("res://assets/proto/%s_grass.png" % look))
++	own.set_shader_parameter("dirt_tex", load("res://assets/proto/%s_dirt.png" % look))
++	own.set_shader_parameter("leaves_tex", material.get_shader_parameter("leaves_tex"))
++	for key: String in GROUND[look]:
++		own.set_shader_parameter(key, GROUND[look][key])
++	return own
++
++
++static func plan_shader(today: Shader) -> Shader:
++	return load("res://shaders/proto_ground_plan.gdshader") if on() else today
++
++
++## Metres to the painted edge of the dirt: negative on it. The same line
++## as proto_ground_plan.gdshader draws.
++static func edge(p: Vector2) -> float:
++	return minf(p.length() - CLEARING + _wobble(p), WorldLayout.path_distance(p) + _wobble(p) * 0.35)
++
++
++static func _wobble(p: Vector2) -> float:
++	return 0.34 * sin(p.x * 1.3 + 1.7 * sin(p.y * 0.9)) + 0.24 * sin(p.y * 1.9 + p.x * 0.7 + 2.0) \
++		+ 0.12 * sin(p.x * 3.1 - p.y * 2.3)
+diff --git a/game/scripts/world/proto_mesh.gd b/game/scripts/world/proto_mesh.gd
+new file mode 100644
+index 0000000..28142c5
+--- /dev/null
++++ b/game/scripts/world/proto_mesh.gd
+@@ -0,0 +1,129 @@
++class_name ProtoMesh
++extends RefCounted
++
++## PROTOTYPE (world-restyle ticket 04): paints meshes in vertex colours for
++## proto_plant.gdshader. UV.x is the sway, UV.y the gold on top.
++
++var _st: SurfaceTool = SurfaceTool.new()
++
++
++func _init() -> void:
++	_st.begin(Mesh.PRIMITIVE_TRIANGLES)
++
++
++func commit() -> ArrayMesh:
++	return _st.commit()
++
++
++func vertex(p: Vector3, n: Vector3, c: Color, sway: float = 0.0, gold: float = 0.0) -> void:
++	_st.set_normal(n)
++	_st.set_color(c)
++	_st.set_uv(Vector2(sway, gold))
++	_st.add_vertex(p)
++
++
++func flat(a: Vector3, b: Vector3, c: Vector3, colour: Color, gold: float = 0.0) -> void:
++	var n: Vector3 = (c - a).cross(b - a).normalized()
++	for p: Vector3 in [a, b, c]:
++		vertex(p, n, colour, 0.0, gold)
++
++
++## A folded leaf: two halves, one a shade darker, dark at the foot. Four
++## triangles. `round_normal` is the plant's, so it lights as one shape.
++func leaf(base: Vector3, along: Vector3, across: Vector3, length: float, width: float, droop: float,
++		foot: Color, tip: Color, round_normal: Vector3, sway: Vector2, gold: float, fold: float = 0.12, belly: float = 0.45) -> void:
++	var up: Vector3 = along.cross(across).normalized()
++	if up.dot(round_normal) < 0.0:
++		up = -up
++	var end: Vector3 = base + along * length - Vector3(0, droop * length, 0)
++	var mid: Vector3 = base + along * length * belly - Vector3(0, droop * length * 0.25, 0) - up * fold * width
++	var left: Vector3 = mid + across * width * 0.5 + up * fold * width * 2.0
++	var right: Vector3 = mid - across * width * 0.5 + up * fold * width * 2.0
++	var middle: Color = foot.lerp(tip, 0.6)
++	var s: float = lerpf(sway.x, sway.y, belly)
++	for half: Array in [[left, 1.07], [right, 0.9]]:
++		var k: float = half[1]
++		vertex(base, round_normal, foot * k, sway.x, 0.0)
++		vertex(half[0], round_normal, middle * k, s, gold * 0.6)
++		vertex(mid, round_normal, middle * k * 0.94, s, gold * 0.4)
++		vertex(half[0], round_normal, middle * k, s, gold * 0.6)
++		vertex(end, round_normal, tip * k, sway.y, gold)
++		vertex(mid, round_normal, middle * k * 0.94, s, gold * 0.4)
++
++
++## A convex slab: `points` (x, z) round `at`, bevelled, on a dark foot.
++func slab(at: Vector3, points: PackedVector2Array, height: float, bevel: float, top: Color, rim: Color, side: Color) -> void:
++	var n: int = points.size()
++	for i in n:
++		var a: Vector2 = points[i]
++		var b: Vector2 = points[(i + 1) % n]
++		var out: Vector3 = Vector3(a.x + b.x, 0, a.y + b.y).normalized()
++		var la: Vector3 = at + Vector3(a.x, 0, a.y)
++		var lb: Vector3 = at + Vector3(b.x, 0, b.y)
++		var shoulder: Vector3 = Vector3(0, maxf(height - bevel, 0.0), 0)
++		var in_a: Vector2 = a - a.normalized() * bevel
++		var in_b: Vector2 = b - b.normalized() * bevel
++		var ta: Vector3 = at + Vector3(in_a.x, height, in_a.y)
++		var tb: Vector3 = at + Vector3(in_b.x, height, in_b.y)
++		_quad(la, lb, lb + shoulder, la + shoulder, out, side)
++		_quad(la + shoulder, lb + shoulder, tb, ta, (out + Vector3.UP).normalized(), rim)
++		for p: Vector3 in [ta, tb, at + Vector3(0, height, 0)]:
++			vertex(p, Vector3.UP, top, 0.0, 0.15)
++
++
++func _quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, n: Vector3, colour: Color) -> void:
++	for p: Vector3 in [a, b, c, a, c, d]:
++		vertex(p, n, colour)
++
++
++## A bevelled plank or beam lying along `yaw`.
++func plank(at: Vector3, size: Vector3, yaw: float, top: Color, tilt: float = 0.0) -> void:
++	var b: Basis = Basis(Vector3.UP, yaw) * Basis(Vector3.FORWARD, tilt)
++	var h: Vector3 = size * 0.5
++	var e: float = minf(size.y, size.z) * 0.22
++	var rim: Color = top.lightened(0.22)
++	var side: Color = Color(top.r * 0.58, top.g * 0.5, top.b * 0.5)
++	var place: Callable = func(x: float, y: float, z: float) -> Vector3: return at + b * Vector3(x, y + h.y, z)
++	for s: float in [-1.0, 1.0]:
++		_quad(place.call(-h.x, -h.y, h.z * s), place.call(h.x, -h.y, h.z * s), place.call(h.x, h.y - e, h.z * s),
++			place.call(-h.x, h.y - e, h.z * s), b * Vector3(0, 0, s), side)
++		_quad(place.call(-h.x, h.y - e, h.z * s), place.call(h.x, h.y - e, h.z * s), place.call(h.x, h.y, (h.z - e) * s),
++			place.call(-h.x, h.y, (h.z - e) * s), b * Vector3(0, 0.7, 0.7 * s), rim)
++		_quad(place.call(h.x * s, -h.y, -h.z), place.call(h.x * s, -h.y, h.z), place.call(h.x * s, h.y, h.z - e),
++			place.call(h.x * s, h.y, -h.z + e), b * Vector3(s, 0, 0), top.lightened(0.12))
++	_quad(place.call(-h.x, h.y, -h.z + e), place.call(h.x, h.y, -h.z + e), place.call(h.x, h.y, h.z - e),
++		place.call(-h.x, h.y, h.z - e), b * Vector3.UP, top)
++	# One line of grain.
++	_quad(place.call(-h.x * 0.8, h.y + 0.002, -0.006), place.call(h.x * 0.55, h.y + 0.002, 0.002),
++		place.call(h.x * 0.55, h.y + 0.002, 0.012), place.call(-h.x * 0.8, h.y + 0.002, 0.008), b * Vector3.UP, side.lerp(top, 0.35))
++
++
++## A turned shape: `profile` is (radius, y, shade) from the foot up.
++func turned(at: Vector3, profile: Array, colour: Color, segments: int = 10) -> void:
++	for i in segments:
++		var a0: float = TAU * i / segments
++		var a1: float = TAU * (i + 1) / segments
++		var d0: Vector3 = Vector3(cos(a0), 0, sin(a0))
++		var d1: Vector3 = Vector3(cos(a1), 0, sin(a1))
++		for k in profile.size() - 1:
++			var p: Vector3 = profile[k]
++			var q: Vector3 = profile[k + 1]
++			var slope: Vector3 = Vector3(0, p.x - q.x, 0) / maxf(Vector2(p.x - q.x, p.y - q.y).length(), 0.001)
++			var c: Color = colour * q.z
++			for v: Array in [[p, d0], [p, d1], [q, d1], [p, d0], [q, d1], [q, d0]]:
++				vertex(at + v[1] * v[0].x + Vector3(0, v[0].y, 0), (v[1] + slope).normalized(), c)
++
++
++## A ring of rope.
++func rope(at: Vector3, radius: float, thick: float, colour: Color, segments: int = 14) -> void:
++	for i in segments:
++		var c: Color = colour * (1.08 if i % 2 == 0 else 0.82)
++		for k in 4:
++			var ring: Array = []
++			for j: Array in [[i, k], [i + 1, k], [i + 1, k + 1], [i, k + 1]]:
++				var a: float = TAU * (j[0] + j[1] * 0.12) / segments
++				var t: float = PI * j[1] / 4.0
++				var n: Vector3 = Vector3(cos(a), 0, sin(a)) * cos(t) + Vector3(0, sin(t), 0)
++				ring.append([at + Vector3(cos(a), 0, sin(a)) * radius + n * thick, n])
++			for j: int in [0, 1, 2, 0, 2, 3]:
++				vertex(ring[j][0], ring[j][1], c)
+diff --git a/game/scripts/world/proto_plants.gd b/game/scripts/world/proto_plants.gd
+new file mode 100644
+index 0000000..d84cba5
+--- /dev/null
++++ b/game/scripts/world/proto_plants.gd
+@@ -0,0 +1,362 @@
++class_name ProtoPlants
++extends RefCounted
++
++## PROTOTYPE (world-restyle ticket 04): the plants of the three rough
++## camps, in place of WorldDressing's grass, flowers and flower bushes.
++## Each kind is one MultiMesh. Own random numbers: the forest stays put.
++
++## Dressing keeps this far from what can be gathered, beyond its reach.
++const RESOURCE_GAP: float = 0.35
++
++var _world: Node3D  # WorldDressing
++var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
++var _patch: FastNoiseLite = FastNoiseLite.new()
++
++
++func build(world: Node3D, bushes: Array) -> void:
++	_world = world
++	_rng.seed = 4104
++	_patch.seed = 9
++	_patch.frequency = 0.16
++	_patch.fractal_octaves = 2
++	match LookProto.look:
++		"a": _look_a()
++		"b": _look_b(bushes)
++		"c": _look_c(bushes)
++
++
++# --- The three looks -------------------------------------------------------
++
++func _look_a() -> void:
++	var greens: Array = [Color(0.38, 0.58, 0.18), Color(0.5, 0.66, 0.22)]
++	var tufts: Array = _meadow(2100, -0.05, greens, 0.75, 1.25)
++	_join(tufts, _fringe(420, greens, 0.55, 0.95))
++	_add("ProtoGrass", _tuft(6, 0.3, 0.085, 0.45, Color(0.24, 0.42, 0.14)), tufts, 0.07, 0.12, true)
++	var white: Array = _drifts(26, 5, 10, [Color(1, 1, 1), Color(1, 0.99, 0.95)], 0.9, 1.3)
++	_add("ProtoDaisies", _daisies(4, 0.062, 0.3, Color(0.98, 0.96, 0.9)), white, 0.06, 0.0)
++	var yellow: Array = _drifts(18, 4, 9, [Color(1, 1, 1)], 0.9, 1.25)
++	_add("ProtoButtercups", _daisies(4, 0.055, 0.28, Color(0.98, 0.8, 0.22), 5), yellow, 0.06, 0.0)
++	var purple: Array = _drifts(13, 4, 8, _world.LUPINE_COLORS, 0.9, 1.2)
++	_add("ProtoLupines", _world._make_lupine_mesh(), purple, 0.05, 0.0)
++
++
++func _look_b(bushes: Array) -> void:
++	var greens: Array = [Color(0.86, 0.9, 0.8), Color(1.0, 1.0, 1.0), Color(1.1, 1.05, 0.95)]
++	var tufts: Array = _meadow(850, 0.0, greens, 0.7, 1.15)
++	_join(tufts, _fringe(420, greens, 0.5, 0.8))
++	_add("ProtoGrass", _tuft(8, 0.27, 0.11, 0.8, Color(0.18, 0.36, 0.14), Color(0.52, 0.65, 0.2)), tufts, 0.05, 0.3, true)
++	var dark: Array = _meadow(430, 0.16, [Color(0.95, 1, 0.95), Color(1.1, 1.1, 1.0)], 0.8, 1.3)
++	_add("ProtoDarkGrass", _tuft(7, 0.3, 0.1, 0.9, Color(0.12, 0.27, 0.13), Color(0.26, 0.47, 0.17)), dark, 0.05, 0.0, true)
++	var white: Array = _drifts(34, 2, 5, [Color(1, 1, 1)], 0.85, 1.2)
++	_add("ProtoDaisies", _daisies(6, 0.1, 0.32, Color(1.0, 0.98, 0.93), 8, true), white, 0.05, 0.0)
++	var yellow: Array = _drifts(22, 2, 4, [Color(1, 1, 1)], 0.8, 1.1)
++	_add("ProtoButtercups", _daisies(5, 0.07, 0.2, Color(1.0, 0.78, 0.16), 5, true), yellow, 0.05, 0.0)
++	var round_ones: Array = _bush_spots(bushes, 0.95, 1.3, 0.5)
++	_add("ProtoBushes", _round_bush(), round_ones, 0.03, 0.3, false, true)
++
++
++func _look_c(bushes: Array) -> void:
++	var greens: Array = [Color(0.92, 0.95, 0.9), Color(1, 1, 1), Color(1.08, 1.05, 1.0)]
++	var tufts: Array = _meadow(420, 0.05, greens, 0.8, 1.3)
++	_join(tufts, _fringe(130, greens, 0.7, 1.0))
++	_add("ProtoGrass", _tuft(5, 0.42, 0.13, 0.62, Color(0.17, 0.4, 0.17), Color(0.5, 0.72, 0.22)), tufts, 0.05, 0.25, true)
++	var hostas: Array = _meadow(230, 0.1, [Color(1, 1, 1), Color(0.9, 0.98, 1.0)], 1.0, 1.5)
++	_add("ProtoRosettes", _rosette(), hostas, 0.03, 0.2, true)
++	var white: Array = _drifts(24, 2, 4, [Color(1, 1, 1)], 0.9, 1.25)
++	_add("ProtoDaisies", _daisies(3, 0.135, 0.36, Color(1.0, 0.98, 0.94), 7, true), white, 0.05, 0.0)
++	var yellow: Array = _drifts(15, 2, 3, [Color(1, 1, 1)], 0.9, 1.2)
++	_add("ProtoButtercups", _daisies(3, 0.115, 0.3, Color(1.0, 0.76, 0.14), 5, true), yellow, 0.05, 0.0)
++	_add("ProtoBushes", _cloud_bush(), _bush_spots(bushes, 1.05, 1.4, 0.55), 0.03, 0.25, false, true)
++
++
++# --- Where -------------------------------------------------------------------
++
++func _free(p: Vector2, margin: float) -> bool:
++	return not _world._blocked(p, margin) and not WorldLayout.in_pond(p, 0.5)
++
++
++## Grass over the meadows, in patches of the slow noise above `level`.
++func _meadow(count: int, level: float, colours: Array, small: float, big: float) -> Array:
++	var out: Array = [[], []]
++	var tries: int = 0
++	while out[0].size() < count and tries < count * 12:
++		tries += 1
++		var reach: float = _world.grass_extent if tries % 3 > 0 else 11.0
++		var p: Vector2 = Vector2(_rng.randf_range(-reach, reach), _rng.randf_range(-reach, reach))
++		var patch: float = _patch.get_noise_2dv(p) + _rng.randf_range(-0.1, 0.1)
++		if patch < level or LookProto.edge(p) < 0.12 or not _free(p, 0.0):
++			continue
++		if WorldLayout.zone_at(p) == WorldLayout.Zone.PINE_GROVE and _rng.randf() < 0.7:
++			continue
++		if WorldLayout.in_lane(p, -2.0) and p.length() > 10.0 and _rng.randf() < 0.7:
++			continue
++		_plant(out, p, colours, small, big)
++	return out
++
++
++## Small tufts along the dirt's edge, leaning over it.
++func _fringe(count: int, colours: Array, small: float, big: float) -> Array:
++	var out: Array = [[], []]
++	var tries: int = 0
++	while out[0].size() < count and tries < count * 60:
++		tries += 1
++		var p: Vector2 = Vector2(_rng.randf_range(-10, 10), _rng.randf_range(-10, 10))
++		var d: float = LookProto.edge(p)
++		if d < -0.02 or d > 0.3 or not _free(p, -0.3):
++			continue
++		_plant(out, p, colours, small, big)
++	return out
++
++
++## Flowers in drifts, half of them round the yard.
++func _drifts(count: int, few: int, many: int, colours: Array, small: float, big: float) -> Array:
++	var out: Array = [[], []]
++	for i in count:
++		var centre: Vector2 = Vector2.from_angle(_rng.randf() * TAU) * (_rng.randf_range(6.0, 8.6) if i % 5 < 3 else _rng.randf_range(9.0, 18.0))
++		if i % 5 == 4:
++			var hollow: Array = WorldLayout.GROVES[3]
++			centre = hollow[1] + Vector2.from_angle(_rng.randf() * TAU) * _rng.randf_range(0.0, hollow[2])
++		var one: Color = colours[_rng.randi() % colours.size()]
++		for k in _rng.randi_range(few, many):
++			var p: Vector2 = centre + Vector2(_rng.randfn(0.0, 0.6), _rng.randfn(0.0, 0.45))
++			if LookProto.edge(p) > 0.15 and _free(p, RESOURCE_GAP - 0.2) and WorldLayout.zone_at(p) != WorldLayout.Zone.PINE_GROVE:
++				_plant(out, p, [one], small, big)
++	return out
++
++
++## Where the flower bushes stood, and more framing the yard's corners.
++const FRAME: Array = [Vector2(-6.5, -3.75), Vector2(-5.7, -5.0), Vector2(5.7, -6.7), Vector2(7.7, -3.75), Vector2(8.9, -3.6),
++	Vector2(4.7, 6.7), Vector2(-3.9, 6.6), Vector2(9.2, 3.8), Vector2(-7.4, -4.9), Vector2(-5.2, 3.5)]
++## Knee-high, so they may stand in the lanes' mouths.
++const LOW: Array = [Vector2(8.0, -1.5), Vector2(8.6, -0.9), Vector2(-6.9, -1.7), Vector2(-6.6, 1.5), Vector2(6.3, 1.3), Vector2(-1.9, -6.9),
++	Vector2(1.7, -7.0), Vector2(2.4, 6.6)]
++
++
++func _bush_spots(old: Array, small: float, big: float, low: float) -> Array:
++	var out: Array = [[], []]
++	var taken: Array[Vector2] = []
++	var spots: Array = FRAME + old
++	for i in 60:
++		spots.append(Vector2.from_angle(_rng.randf() * TAU) * _rng.randf_range(6.4, 9.6))
++	for p: Vector2 in spots:
++		var crowded: bool = taken.any(func(q: Vector2) -> bool: return p.distance_to(q) < 1.15)
++		if crowded or taken.size() >= 46 or LookProto.edge(p) < 0.5 or not _free(p, 0.6) or WorldLayout.in_lane(p, 0.2):
++			continue
++		if p.distance_to(Vector2(6.8, 3.7)) < 2.9 or p.distance_to(Vector2(3.9, -5.7)) < 1.8:
++			continue
++		taken.append(p)
++		_plant(out, p, [Color(1, 1, 1), Color(0.93, 0.98, 0.96), Color(1.06, 1.03, 0.92)], small, big)
++		# A small one leans on every other.
++		if _rng.randf() < 0.5:
++			var q: Vector2 = p + Vector2.from_angle(_rng.randf() * TAU) * 0.62
++			if LookProto.edge(q) > 0.4:
++				_plant(out, q, [Color(1.03, 1.02, 0.95)], small * 0.55, big * 0.6)
++	for p: Vector2 in LOW:
++		if LookProto.edge(p) > 0.2 and _free(p, 0.3):
++			_plant(out, p, [Color(1.03, 1.02, 0.95)], low * 0.9, low * 1.1)
++	return out
++
++
++func _plant(out: Array, p: Vector2, colours: Array, small: float, big: float) -> void:
++	var s: float = _rng.randf_range(small, big)
++	out[0].append(Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3(s, s, s)), Vector3(p.x, 0.0, p.y)))
++	out[1].append(colours[_rng.randi() % colours.size()])
++
++
++func _join(out: Array, more: Array) -> void:
++	out[0].append_array(more[0])
++	out[1].append_array(more[1])
++
++
++func _add(node_name: String, mesh: ArrayMesh, data: Array, wind: float, gold: float, thin: bool = false, casts: bool = false) -> void:
++	var many: MultiMesh = MultiMesh.new()
++	many.transform_format = MultiMesh.TRANSFORM_3D
++	many.use_colors = true
++	many.mesh = mesh
++	many.instance_count = data[0].size()
++	for i in data[0].size():
++		many.set_instance_transform(i, data[0][i])
++		many.set_instance_color(i, data[1][i])
++	var node: MultiMeshInstance3D = MultiMeshInstance3D.new()
++	node.name = node_name
++	node.multimesh = many
++	if thin:
++		node.add_to_group(GraphicsQuality.GRASS)
++	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if casts else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
++	node.material_override = material(wind, gold)
++	_world.add_child(node)
++	print("look_proto: %s %d x %d triangles" % [node_name, data[0].size(), mesh.get_faces().size() / 3])
++
++
++static func material(wind: float, gold: float) -> ShaderMaterial:
++	var paint: ShaderMaterial = ShaderMaterial.new()
++	paint.shader = LookProto.PLANT_SHADER
++	paint.set_shader_parameter("wind_strength", wind)
++	paint.set_shader_parameter("gold_amount", gold)
++	return paint
++
++
++# --- What --------------------------------------------------------------------
++
++## A clump of broad folded blades, fanning out. `tip` white takes the
++## whole colour from the instance.
++func _tuft(blades: int, height: float, width: float, spread: float, foot: Color, tip: Color = Color.WHITE) -> ArrayMesh:
++	var m: ProtoMesh = ProtoMesh.new()
++	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
++	rng.seed = 31
++	for i in blades:
++		var a: float = TAU * i / blades + rng.randf_range(-0.35, 0.35)
++		var out: Vector3 = Vector3(cos(a), 0, sin(a))
++		var lean: float = spread * rng.randf_range(0.45, 1.1)
++		var along: Vector3 = (Vector3.UP + out * lean).normalized()
++		var n: float = height * rng.randf_range(0.75, 1.2)
++		m.leaf(out * 0.03, along, Vector3(-out.z, 0, out.x), n, width * rng.randf_range(0.85, 1.15), 0.12 * lean,
++			foot, tip * rng.randf_range(0.9, 1.05), Vector3.UP, Vector2(0.0, 1.0), 1.0, 0.1, 0.38)
++	return m.commit()
++
++
++## Daisies of `petals` petals, faces turned up to the camera, over a few
++## leaves when `leafy`.
++func _daisies(heads: int, radius: float, height: float, petal: Color, petals: int = 8, leafy: bool = false) -> ArrayMesh:
++	var m: ProtoMesh = ProtoMesh.new()
++	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
++	rng.seed = 5
++	var reach: float = radius * 2.6 * sqrt(heads / 4.0)
++	for i in heads:
++		var a: float = i * 2.4
++		var far: float = reach * sqrt((i + 0.3) / heads)
++		var head: Vector3 = Vector3(cos(a) * far, height * rng.randf_range(0.65, 1.0), sin(a) * far)
++		var up: Vector3 = (Vector3.UP + Vector3(cos(a), 0, sin(a)) * 0.35).normalized()
++		var x: Vector3 = up.cross(Vector3(0.3, 0, 1)).normalized()
++		var z: Vector3 = x.cross(up)
++		var r: float = radius * rng.randf_range(0.85, 1.12)
++		for k in petals:
++			var b: float = TAU * k / petals + i
++			var out: Vector3 = x * cos(b) + z * sin(b)
++			var across: Vector3 = up.cross(out)
++			var w: float = r * (2.1 / petals) * (1.5 if petals < 7 else 1.1)
++			var foot: Vector3 = head + out * r * 0.15
++			var wide: Vector3 = head + out * r * 0.68 + up * r * 0.1
++			var shade: Color = petal * (1.0 if k % 2 == 0 else 0.93)
++			for v: Array in [[foot, 0.8], [wide - across * w, 1.0], [wide + across * w, 1.0],
++					[wide - across * w, 1.0], [head + out * r, 1.0], [wide + across * w, 1.0]]:
++				m.vertex(v[0], Vector3.UP, shade * v[1], 0.8)
++		for k in 6:
++			var c0: Vector3 = x * cos(TAU * k / 6) + z * sin(TAU * k / 6)
++			var c1: Vector3 = x * cos(TAU * (k + 1) / 6) + z * sin(TAU * (k + 1) / 6)
++			for v: Array in [[head + up * r * 0.26, Color(1.0, 0.66, 0.14)], [head + c0 * r * 0.32 + up * r * 0.1, Color(0.9, 0.46, 0.08)],
++					[head + c1 * r * 0.32 + up * r * 0.1, Color(0.9, 0.46, 0.08)]]:
++				m.vertex(v[0], Vector3.UP, v[1], 0.8)
++		var stem: Vector3 = Vector3(0.011, 0, 0)
++		var root: Vector3 = Vector3(head.x * 0.6, 0, head.z * 0.6)
++		for v: Vector3 in [root - stem, root + stem, head]:
++			m.vertex(v, Vector3.UP, Color(0.3, 0.5, 0.17), 0.8 if v == head else 0.0)
++	if leafy:
++		for i in heads + 2:
++			var a: float = TAU * i / (heads + 2) + 0.5
++			var out: Vector3 = Vector3(cos(a), 0, sin(a))
++			m.leaf(out * reach * 0.35, (out + Vector3(0, 0.75, 0)).normalized(), Vector3(-out.z, 0, out.x), reach * 0.75, reach * 0.36,
++				0.25, Color(0.13, 0.3, 0.13), Color(0.3, 0.52, 0.17), Vector3.UP, Vector2(0, 0.5), 0.0)
++	return m.commit()
++
++
++const LEAF_TONES: Array = [Color(0.10, 0.25, 0.15), Color(0.15, 0.35, 0.15), Color(0.27, 0.48, 0.15),
++	Color(0.45, 0.63, 0.19), Color(0.67, 0.77, 0.25)]
++
++
++## A round bush of leaf lobes, painted in clear steps: teal-dark below,
++## yellow-green on the crown (about 0.95 m wide, 0.7 m tall).
++func _round_bush() -> ArrayMesh:
++	var m: ProtoMesh = ProtoMesh.new()
++	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
++	rng.seed = 77
++	m.turned(Vector3.ZERO, [Vector3(0.3, 0.0, 1), Vector3(0.38, 0.2, 1), Vector3(0.28, 0.46, 1), Vector3(0.0, 0.56, 1)],
++		LEAF_TONES[1], 8)
++	var lobes: Array = [[Vector3(0.02, 0.47, 0.0), 0.24]]
++	for i in 5:
++		var a: float = TAU * i / 5 + 0.3
++		lobes.append([Vector3(cos(a) * 0.23, 0.36 + 0.04 * (i % 2), sin(a) * 0.23), 0.22])
++	for i in 7:
++		var a: float = TAU * i / 7
++		lobes.append([Vector3(cos(a) * 0.33, 0.17, sin(a) * 0.33), 0.2])
++	for lobe: Array in lobes:
++		var at: Vector3 = lobe[0]
++		var outward: Vector3 = Vector3(at.x, 0.12 + at.y * 0.35, at.z).normalized() if at.y < 0.45 else Vector3.UP
++		for k in 22:
++			var d: Vector3 = _sphere(k, 22)
++			if d.dot(outward) < -0.12 or at.y + d.y * float(lobe[1]) < 0.03:
++				continue
++			var down: Vector3 = Vector3.DOWN + Vector3(rng.randfn(0, 0.5), 0.0, rng.randfn(0, 0.5))
++			var along: Vector3 = ((down - d * down.dot(d)).normalized() + d * 0.42).normalized()
++			var across: Vector3 = along.cross(d).normalized()
++			var spot: Vector3 = at + d * float(lobe[1]) * 0.85
++			# Steps by height in the bush and on the lobe.
++			var light: float = clampf(spot.y / 0.68 * 0.62 + d.y * 0.42 + rng.randf_range(-0.07, 0.07), 0.0, 0.999)
++			var tone: int = int(light * 5.0)
++			var tip: Color = LEAF_TONES[tone]
++			m.leaf(spot - along * 0.06, along, across, rng.randf_range(0.18, 0.23), 0.18, 0.1, LEAF_TONES[maxi(tone - 1, 0)] * 0.92, tip,
++				(d + outward * 0.5 + Vector3.UP * 0.35).normalized(), Vector2(spot.y, spot.y), 1.0 if tone >= 3 else 0.0)
++	return m.commit()
++
++
++func _sphere(k: int, n: int) -> Vector3:
++	var y: float = 1.0 - 2.0 * (k + 0.5) / n
++	var r: float = sqrt(1.0 - y * y)
++	return Vector3(cos(k * 2.39996) * r, y, sin(k * 2.39996) * r)
++
++
++const CLOUD_TONES: Array = [Color(0.12, 0.33, 0.21), Color(0.19, 0.44, 0.22), Color(0.31, 0.58, 0.22), Color(0.49, 0.71, 0.24),
++	Color(0.63, 0.79, 0.28)]
++
++
++## A bush like a cut gem of leaves: a few big lobes in broad flat planes,
++## one clean tone a plane, with a handful of large leaves on the crown.
++func _cloud_bush() -> ArrayMesh:
++	var m: ProtoMesh = ProtoMesh.new()
++	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
++	rng.seed = 12
++	var lobes: Array = [[Vector3(0.0, 0.36, -0.02), 0.27]]
++	for i in 5:
++		var a: float = TAU * i / 5 + 0.5
++		lobes.append([Vector3(cos(a) * 0.27, 0.19 + 0.035 * (i % 2), sin(a) * 0.27), 0.225 - 0.02 * (i % 2)])
++	for lobe: Array in lobes:
++		var r: float = lobe[1]
++		var turn: float = rng.randf() * TAU
++		for row in 4:
++			for i in 7:
++				var corners: Array = []
++				for c: Array in [[i, row], [i + 1, row], [i + 1, row + 1], [i, row + 1]]:
++					var lift: float = lerpf(-0.75, PI * 0.5, c[1] / 4.0)
++					var a: float = turn + TAU * (c[0] + 0.5 * (int(c[1]) % 2)) / 7.0
++					corners.append(Vector3(cos(a) * cos(lift), sin(lift), sin(a) * cos(lift)))
++				for tri: Array in ([[0, 1, 2], [0, 2, 3]] if row < 3 else [[0, 1, 2]]):
++					var d: Vector3 = (corners[tri[0]] + corners[tri[1]] + corners[tri[2]]).normalized()
++					var at: Vector3 = lobe[0] + d * r
++					var light: float = clampf(at.y / 0.62 * 0.55 + d.y * 0.42 + rng.randf_range(-0.05, 0.05), 0.0, 0.99)
++					var tone: Color = CLOUD_TONES[int(light * 5.0)]
++					for k: int in tri:
++						var q: Vector3 = lobe[0] + corners[k] * r
++						q.y = maxf(q.y, 0.0)
++						m.vertex(q, (d * 0.7 + corners[k] * 0.3 + Vector3.UP * 0.3).normalized(), tone * (1.04 if k == tri[0] else 0.98),
++							q.y * 0.6, 1.0 if light > 0.75 else 0.0)
++	for i in 9:
++		var a: float = TAU * i / 9 + rng.randf_range(-0.2, 0.2)
++		var out: Vector3 = Vector3(cos(a), 0, sin(a))
++		var high: bool = i % 3 == 0
++		var at: Vector3 = out * (0.12 if high else 0.33) + Vector3(0, 0.56 if high else 0.3, 0)
++		m.leaf(at, (out + Vector3(0, 0.55, 0)).normalized(), Vector3(-out.z, 0, out.x), 0.24, 0.17, 0.3, CLOUD_TONES[2], CLOUD_TONES[4] if high else CLOUD_TONES[3],
++			(out * 0.3 + Vector3.UP).normalized(), Vector2(at.y, at.y), 0.6, 0.14)
++	return m.commit()
++
++
++## A low rosette of seven broad leaves (about 0.7 m across).
++func _rosette() -> ArrayMesh:
++	var m: ProtoMesh = ProtoMesh.new()
++	for ring: Array in [[6, 0.32, 0.4, 0.2, Color(0.13, 0.36, 0.17), Color(0.3, 0.58, 0.22)],
++			[4, 0.24, 1.1, 0.17, Color(0.22, 0.5, 0.19), Color(0.52, 0.72, 0.26)]]:
++		for i in int(ring[0]):
++			var a: float = TAU * i / int(ring[0]) + float(ring[2])
++			var out: Vector3 = Vector3(cos(a), 0, sin(a))
++			m.leaf(out * 0.03 + Vector3(0, 0.03, 0), (out + Vector3(0, ring[2], 0)).normalized(), Vector3(-out.z, 0, out.x), ring[1], ring[3],
++				0.25, ring[4], ring[5], Vector3.UP, Vector2(0, 0.6), 0.6, 0.14)
++	return m.commit()
+diff --git a/game/scripts/world/proto_yard.gd b/game/scripts/world/proto_yard.gd
+new file mode 100644
+index 0000000..d9c3a95
+--- /dev/null
++++ b/game/scripts/world/proto_yard.gd
+@@ -0,0 +1,154 @@
++class_name ProtoYard
++extends RefCounted
++
++## PROTOTYPE (world-restyle ticket 04): the fuller yard, the same in all
++## three rough camps: one painted mesh of small things, all below the
++## knee, nothing with a collider. Ticket 09 builds the real one.
++
++const STONE: Array = [Color(0.60, 0.58, 0.58), Color(0.52, 0.51, 0.54), Color(0.66, 0.61, 0.56)]
++const WOOD: Color = Color(0.55, 0.36, 0.22)
++const EARTH: Color = Color(0.42, 0.27, 0.17)
++
++var _m: ProtoMesh = ProtoMesh.new()
++var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
++
++
++func build(world: Node3D) -> void:
++	_rng.seed = 88
++	_flagstones()
++	_wood()
++	_soft_things()
++	var node: MeshInstance3D = MeshInstance3D.new()
++	node.name = "ProtoYard"
++	node.mesh = _m.commit()
++	node.material_override = ProtoPlants.material(0.0, 0.2)
++	node.set_meta(&"stylized", "proto")
++	world.add_child(node)
++	print("look_proto: yard %d triangles" % (node.mesh.get_faces().size() / 3))
++
++
++func _at(x: float, z: float, y: float = 0.0) -> Vector3:
++	return Vector3(x, y, z)
++
++
++## A flat stone in a bed of darker earth.
++func _stone(x: float, z: float, r: float, long: float = 1.25, yaw: float = -1.0, h: float = 0.05) -> void:
++	var turn: float = yaw if yaw >= 0.0 else _rng.randf() * TAU
++	var points: PackedVector2Array = []
++	var bed: PackedVector2Array = []
++	var n: int = _rng.randi_range(6, 7)
++	for i in n:
++		var a: float = TAU * (i + _rng.randf_range(-0.2, 0.2)) / n
++		var p: Vector2 = (Vector2(cos(a) * long, sin(a)) * r * _rng.randf_range(0.88, 1.06)).rotated(turn)
++		points.append(p)
++		bed.append(p * 1.12)
++	_m.slab(_at(x, z), bed, 0.006, 0.002, EARTH, EARTH, EARTH)
++	var c: Color = STONE[_rng.randi() % 3] * _rng.randf_range(0.92, 1.05)
++	_m.slab(_at(x, z), points, h, 0.022, c, c.lightened(0.28), Color(c.r * 0.55, c.g * 0.5, c.b * 0.52))
++
++
++func _flagstones() -> void:
++	# Two rings round the well, open where the posts stand.
++	var well: Vector2 = Vector2(6.8, 3.7)
++	for ring: Array in [[1.32, 11, 0.27], [1.9, 14, 0.29], [2.42, 9, 0.2]]:
++		for i in int(ring[1]):
++			var a: float = TAU * (i + _rng.randf_range(-0.12, 0.12)) / int(ring[1])
++			if ring[0] > 2.2 and _rng.randf() < 0.35:
++				continue
++			var p: Vector2 = well + Vector2.from_angle(a) * float(ring[0]) * _rng.randf_range(0.97, 1.04)
++			_stone(p.x, p.y, ring[2], 1.3, fposmod(a + PI * 0.5, TAU))
++	# Stepping stones from the well to the fire.
++	for p: Vector2 in [Vector2(4.35, 3.15), Vector2(3.75, 2.65), Vector2(3.05, 2.35)]:
++		_stone(p.x, p.y, 0.22)
++	# A threshold before the stall.
++	for p: Vector2 in [Vector2(3.0, -4.55), Vector2(3.65, -4.4), Vector2(4.3, -4.3), Vector2(3.35, -3.95), Vector2(4.05, -3.8)]:
++		_stone(p.x, p.y, 0.27)
++	# Loose stones where the yard ends.
++	for i in 26:
++		var p: Vector2 = Vector2.from_angle(_rng.randf() * TAU) * _rng.randf_range(3.6, 5.6)
++		if LookProto.edge(p) < -0.1 and LookProto.edge(p) > -0.9:
++			_stone(p.x, p.y, _rng.randf_range(0.06, 0.13), 1.2, -1.0, 0.07)
++
++
++func _wood() -> void:
++	# Boards laid from the crates toward the tent.
++	for i in 4:
++		_m.plank(_at(-4.15 + i * 0.05, 0.95 + i * 0.27), Vector3(1.25 - 0.12 * (i % 2), 0.055, 0.23), 0.12 + _rng.randf_range(-0.05, 0.05),
++			WOOD * _rng.randf_range(0.95, 1.18))
++	# Two spare boards by the barrel, one across the other.
++	_m.plank(_at(-5.0, 1.75), Vector3(1.0, 0.05, 0.17), 0.9, WOOD * 1.15)
++	_m.plank(_at(-5.05, 1.7, 0.05), Vector3(0.8, 0.05, 0.16), 0.3, WOOD * 0.95, 0.05)
++	# Split kindling and chips by the woodpile.
++	for i in 7:
++		_m.plank(_at(4.2 + _rng.randf_range(-0.25, 0.25), -1.75 + i * 0.09, 0.0 if i < 5 else 0.09), Vector3(0.52, 0.09, 0.1),
++			0.1 + _rng.randf_range(-0.35, 0.35), Color(0.8, 0.58, 0.34) * _rng.randf_range(0.9, 1.1))
++	for i in 14:
++		_m.plank(_at(3.6 + _rng.randfn(0, 0.45), -1.35 + _rng.randfn(0, 0.2)), Vector3(0.1, 0.02, 0.05), _rng.randf() * TAU,
++			Color(0.88, 0.68, 0.42))
++	# Low planter boxes at the yard's corners.
++	for spot: Array in [[4.6, 4.7, 0.65], [-4.3, -4.25, 0.55]]:
++		var b: Basis = Basis(Vector3.UP, spot[2])
++		var c: Vector3 = _at(spot[0], spot[1])
++		_m.plank(c, Vector3(0.78, 0.17, 0.32), spot[2], EARTH)
++		for s: float in [-1.0, 1.0]:
++			_m.plank(c + b * Vector3(0, 0, 0.17 * s), Vector3(0.86, 0.22, 0.05), spot[2], WOOD * 1.1)
++			_m.plank(c + b * Vector3(0.41 * s, 0, 0), Vector3(0.05, 0.22, 0.34), spot[2], WOOD)
++		for i in 9:
++			var a: float = i * 2.4
++			var root: Vector3 = c + b * Vector3(-0.32 + i * 0.08, 0.17, 0.06 * (i % 3 - 1))
++			var out: Vector3 = Vector3(cos(a), 0, sin(a))
++			_m.leaf(root, (out * 0.7 + Vector3.UP).normalized(), Vector3(-out.z, 0, out.x), 0.17, 0.1, 0.2, Color(0.15, 0.34, 0.14),
++				Color(0.42, 0.6, 0.2), Vector3.UP, Vector2.ZERO, 0.4)
++			if i % 2 == 0:
++				_blossom(root + Vector3(0, 0.15, 0.03), 0.07, Color(1, 0.97, 0.9) if i % 4 == 0 else Color(1.0, 0.78, 0.2))
++
++
++func _blossom(at: Vector3, r: float, petal: Color) -> void:
++	for k in 6:
++		var a0: float = TAU * k / 6
++		var a1: float = TAU * (k + 0.8) / 6
++		var p0: Vector3 = at + Vector3(cos(a0), 0.15, sin(a0)) * r
++		var p1: Vector3 = at + Vector3(cos(a1), 0.15, sin(a1)) * r
++		for v: Vector3 in [at, p0, p1]:
++			_m.vertex(v, Vector3.UP, petal * (0.85 if v == at else 1.0))
++	for k in 5:
++		for v: Vector3 in [at + Vector3(0, r * 0.4, 0), at + Vector3(cos(TAU * k / 5), 0.5, sin(TAU * k / 5)) * r * 0.32,
++				at + Vector3(cos(TAU * (k + 1) / 5), 0.5, sin(TAU * (k + 1) / 5)) * r * 0.32]:
++			_m.vertex(v, Vector3.UP, Color(0.93, 0.52, 0.1))
++
++
++func _soft_things() -> void:
++	# A striped blanket before the tent, fringed.
++	var b: Basis = Basis(Vector3.UP, deg_to_rad(-38.0))
++	var c: Vector3 = _at(-1.95, -1.55, 0.014)
++	var stripes: Array = [Color(0.78, 0.22, 0.17), Color(0.95, 0.88, 0.72), Color(0.17, 0.42, 0.55), Color(0.95, 0.88, 0.72),
++		Color(0.78, 0.22, 0.17), Color(0.95, 0.72, 0.28), Color(0.78, 0.22, 0.17)]
++	for i in stripes.size():
++		var x: float = -0.6 + i * 0.172
++		var hump: float = 0.012 * (i % 2)
++		for p: Vector3 in [Vector3(x, hump, -0.42), Vector3(x + 0.172, 0.012 - hump, -0.42), Vector3(x + 0.172, 0.012 - hump, 0.42),
++				Vector3(x, hump, -0.42), Vector3(x + 0.172, 0.012 - hump, 0.42), Vector3(x, hump, 0.42)]:
++			_m.vertex(c + b * p, Vector3.UP, stripes[i])
++	for s: float in [-1.0, 1.0]:
++		for i in 9:
++			var e: Vector3 = Vector3((-0.6 if s < 0 else 0.604), 0.004, -0.38 + i * 0.095)
++			for p: Vector3 in [e, e + Vector3(0, 0, 0.055), e + Vector3(0.09 * s, 0, 0.028)]:
++				_m.vertex(c + b * p, Vector3.UP, Color(0.95, 0.88, 0.72))
++	# Coils of rope.
++	for spot: Array in [[-3.15, 0.95], [5.35, -3.05]]:
++		for k: Array in [[0.21, 0.03], [0.19, 0.085], [0.13, 0.035]]:
++			_m.rope(_at(spot[0], spot[1], k[1]), k[0], 0.036, Color(0.86, 0.7, 0.44))
++	# Two tin mugs and a kettle by the fire.
++	for spot: Array in [[-0.95, 1.5, Color(0.87, 0.86, 0.82)], [2.35, 0.75, Color(0.3, 0.52, 0.68)]]:
++		_m.turned(_at(spot[0], spot[1]), [Vector3(0.066, 0, 0.7), Vector3(0.07, 0.11, 1), Vector3(0.078, 0.125, 1.1), Vector3(0.06, 0.11, 0.5),
++			Vector3(0.0, 0.08, 0.35)], spot[2])
++	_m.turned(_at(1.15, -1.0), [Vector3(0.12, 0, 0.6), Vector3(0.15, 0.07, 0.9), Vector3(0.12, 0.17, 1.05), Vector3(0.055, 0.2, 1.2), Vector3(0.03, 0.24, 0.8),
++		Vector3(0.0, 0.25, 0.8)], Color(0.3, 0.45, 0.55), 12)
++	# Baskets of apples and pears by the stall.
++	for spot: Array in [[2.55, -4.9, Color(0.93, 0.72, 0.2)], [2.1, -4.65, Color(0.6, 0.7, 0.25)]]:
++		_m.turned(_at(spot[0], spot[1]), [Vector3(0.15, 0, 0.6), Vector3(0.2, 0.08, 0.95), Vector3(0.21, 0.15, 0.85), Vector3(0.225, 0.18, 1.2),
++			Vector3(0.18, 0.17, 0.7), Vector3(0.0, 0.13, 0.4)], Color(0.72, 0.5, 0.27), 12)
++		for i in 6:
++			var a: float = TAU * i / 5
++			_m.turned(_at(spot[0] + cos(a) * 0.1 * (0 if i == 5 else 1), spot[1] + sin(a) * 0.1 * (0 if i == 5 else 1), 0.14 if i < 5 else 0.2),
++				[Vector3(0.03, 0, 0.7), Vector3(0.065, 0.045, 0.95), Vector3(0.045, 0.1, 1.1), Vector3(0.0, 0.11, 1.0)], spot[2], 7)
+diff --git a/game/scripts/world/world_dressing.gd b/game/scripts/world/world_dressing.gd
+index 8e3ba95..624162e 100644
+--- a/game/scripts/world/world_dressing.gd
++++ b/game/scripts/world/world_dressing.gd
+@@ -34,6 +34,7 @@ const WATER_SHADER: Shader = preload("res://shaders/pond_water.gdshader")
+ var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
+ var _keep_out: Array = []  # [Vector2 center, float radius]
+ var _scene_cache: Dictionary = {}
++var _proto_bushes: Array = []  # PROTOTYPE: where the flower bushes would stand
+ 
+ 
+ func _ready() -> void:
+@@ -44,6 +45,9 @@ func _ready() -> void:
+ 	_build_groves()
+ 	_build_grass()
+ 	_build_flowers()
++	if LookProto.on():  # PROTOTYPE
++		ProtoPlants.new().build(self, _proto_bushes)
++		ProtoYard.new().build(self)
+ 	_build_border()
+ 	_build_haunted_edges()
+ 
+@@ -54,6 +58,9 @@ func _apply_ground() -> void:
+ 		return
+ 	var material: ShaderMaterial = ground.get_surface_override_material(0) as ShaderMaterial
+ 	if material != null:
++		if LookProto.on():  # PROTOTYPE
++			material = LookProto.apply_ground(material)
++			ground.set_surface_override_material(0, material)
+ 		GroundPaint.apply_to(material)
+ 
+ 
+@@ -100,6 +107,11 @@ func _build_grass() -> void:
+ 	var material: ShaderMaterial = ShaderMaterial.new()
+ 	material.shader = GRASS_SHADER
+ 	instance.material_override = material
++	# PROTOTYPE: today's plants are worked out (the forest needs the same
++	# random numbers) but not added.
++	if LookProto.on() and instance.name in ["Grass", "Flowers", "Lupines"]:
++		instance.free()
++		return
+ 	add_child(instance)
+ 
+ 
+@@ -212,6 +224,11 @@ func _add_flower_multimesh(node_name: String, mesh: ArrayMesh, data: Array, colo
+ 	material.set_shader_parameter("color_height", color_height)
+ 	material.set_shader_parameter("wind_strength", wind)
+ 	instance.material_override = material
++	# PROTOTYPE: today's plants are worked out (the forest needs the same
++	# random numbers) but not added.
++	if LookProto.on() and instance.name in ["Grass", "Flowers", "Lupines"]:
++		instance.free()
++		return
+ 	add_child(instance)
+ 
+ 
+@@ -410,7 +427,7 @@ func _build_camp() -> void:
+ 	var tent: Node3D = _spawn_model("custom/tent.glb", Vector3(-3.4, 0, -2.7), 1.25, deg_to_rad(125.0))
+ 	if tent != null:
+ 		# The badge-unlocked tent colour (Cosmetics), styled a frame later.
+-		tent.set_meta(Stylize.TINT_META, Cosmetics.tent_tint())
++		tent.set_meta(Stylize.TINT_META, Cosmetics.tent_tint() * (LookProto.CANVAS_TINT if LookProto.on() else Color.WHITE))  # PROTOTYPE
+ 		tent.add_to_group(&"tent")
+ 	_add_blocker(tent, Vector3(2.8, 2.0, 2.4))
+ 	var logs: Node3D = _spawn_model("custom/woodpile.glb", Vector3(3.0, 0, -2.5), 1.0, deg_to_rad(-25.0))
+@@ -760,6 +777,9 @@ func _clear(p: Vector2, margin: float, keep_lanes_open: bool = true) -> bool:
+ 
+ 
+ func _spawn_model(path: String, position: Vector3, uniform_scale: float, yaw: float) -> Node3D:
++	if LookProto.look in ["b", "c"] and path == "custom/flower_bush.glb" and maxf(absf(position.x), absf(position.z)) < border_inner - 3.0:
++		_proto_bushes.append(Vector2(position.x, position.z))  # PROTOTYPE
++		return null
+ 	if not _scene_cache.has(path):
+ 		_scene_cache[path] = load("res://assets/" + path) as PackedScene
+ 	var scene: PackedScene = _scene_cache[path]
+@@ -774,6 +794,7 @@ func _spawn_model(path: String, position: Vector3, uniform_scale: float, yaw: fl
+ 	# out the hand-painted texture.
+ 	if (path.contains("tree_") or path.contains("pine_") or path.contains("bush")) and not path.contains("dead"):
+ 		node.set_meta(Stylize.FOLIAGE_META, true)
++	LookProto.tint(path, node)  # PROTOTYPE
+ 	add_child(node)
+ 	return node
+ 
+diff --git a/game/scripts/world/world_lighting.gd b/game/scripts/world/world_lighting.gd
+index 9b32b36..97b1c78 100644
+--- a/game/scripts/world/world_lighting.gd
++++ b/game/scripts/world/world_lighting.gd
+@@ -60,7 +60,7 @@ func _ready() -> void:
+ 	if _fire != null:
+ 		_fire = _fire.find_child("Fire", true, false)
+ 	TimeManager.phase_changed.connect(_on_phase_changed)
+-	_current = (PALETTES[TimeManager.current_phase] as Dictionary).duplicate()
++	_current = LookProto.palette(TimeManager.current_phase, PALETTES[TimeManager.current_phase])  # PROTOTYPE
+ 	_apply(_current)
+ 
+ 
+@@ -76,7 +76,7 @@ func _on_phase_changed(phase: int) -> void:
+ 
+ func blend_to(phase: int, seconds: float) -> void:
+ 	var from: Dictionary = _current.duplicate()
+-	var to: Dictionary = (PALETTES.get(phase, PALETTES[0]) as Dictionary).duplicate()
++	var to: Dictionary = LookProto.palette(phase, PALETTES.get(phase, PALETTES[0]))  # PROTOTYPE
+ 	var light: float = RunSession.omen_effects(phase).night_light_factor
+ 	to["sun_energy"] *= light
+ 	to["ambient_energy"] *= light
+diff --git a/game/shaders/proto_ground.gdshader b/game/shaders/proto_ground.gdshader
+new file mode 100644
+index 0000000..6c14e6c
+--- /dev/null
++++ b/game/shaders/proto_ground.gdshader
+@@ -0,0 +1,66 @@
++shader_type spatial;
++render_mode specular_disabled;
++
++#include "res://shaders/proto_light.gdshaderinc"
++
++// PROTOTYPE (world-restyle ticket 04): painted_ground.gdshader for the
++// three rough camps. No grain. Where grass meets dirt the painted grass
++// (its height is in the texture's alpha) laps over in whole blades, with
++// a plum-brown shade under it on the dirt: that edge is what makes the
++// style target read as painted.
++
++uniform sampler2D grass_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
++uniform sampler2D dirt_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
++uniform sampler2D leaves_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
++uniform float grass_tile = 8.0;
++uniform float dirt_tile = 7.0;
++uniform float leaves_tile = 5.5;
++// 1: two samples, cross-faded, hide the tiling; 0 keeps strokes crisp.
++uniform float untile = 0.0;
++// How far (in ramp, 1.6 m to 1) the grass's height moves the edge.
++uniform float lap = 0.3;
++uniform float edge_soft = 0.03;
++uniform float shade_width = 0.12;
++uniform float shade_amount = 0.6;
++uniform vec4 shade_color : source_color = vec4(0.42, 0.24, 0.2, 1.0);
++// The grass's own rim on the dirt: catches the light above 1.
++uniform vec3 rim_tint = vec3(0.8, 0.86, 0.8);
++uniform vec3 grass_tint = vec3(1.0);
++uniform vec3 dirt_tint = vec3(1.0);
++uniform vec4 mud_color : source_color = vec4(0.22, 0.18, 0.13, 1.0);
++uniform sampler2D plan_grass : filter_linear, repeat_disable;
++uniform sampler2D plan_leaves : filter_linear, repeat_disable;
++uniform sampler2D plan_dirt : filter_linear, repeat_disable;
++uniform float plan_extent = 120.0;
++uniform float plan_brightest = 1.125;
++
++varying vec3 world_pos;
++
++vec4 painted(sampler2D tex, vec2 p, float tile, float second) {
++	vec4 a = texture(tex, p / tile);
++	vec4 b = texture(tex, p / (tile * 1.31) + vec2(0.37, 0.71));
++	return mix(a, b, second * untile);
++}
++
++void vertex() {
++	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
++}
++
++void fragment() {
++	vec2 p = world_pos.xz;
++	vec2 plan_uv = p / plan_extent + vec2(0.5);
++	vec4 plan = texture(plan_grass, plan_uv);
++	vec3 where = texture(plan_leaves, plan_uv).rgb;
++	vec4 grass = painted(grass_tex, p, grass_tile, plan.a);
++	vec4 dirt = painted(dirt_tex, p, dirt_tile, plan.a);
++	vec3 leaves = texture(leaves_tex, p / leaves_tile).rgb;
++	vec3 field = mix(grass.rgb, leaves * vec3(0.85, 0.78, 0.8), smoothstep(0.35, 0.65, where.r + (0.5 - grass.a) * 0.5)) * plan.rgb * grass_tint;
++	// Above 0 the dirt shows.
++	float d = where.g - 0.5 - (grass.a - 0.5) * lap;
++	field *= mix(vec3(1.0), rim_tint, smoothstep(-0.16, -0.02, d) * step(0.001, where.g));
++	vec3 bare = dirt.rgb * texture(plan_dirt, plan_uv).rgb * dirt_tint;
++	bare = mix(bare, bare * shade_color.rgb * 1.6, shade_amount * (1.0 - smoothstep(0.0, shade_width, d)));
++	vec3 color = mix(field, bare, smoothstep(-edge_soft, edge_soft, d)) * plan_brightest;
++	ALBEDO = mix(color, mud_color.rgb, where.b);
++	ROUGHNESS = 1.0;
++}
+diff --git a/game/shaders/proto_ground_plan.gdshader b/game/shaders/proto_ground_plan.gdshader
+new file mode 100644
+index 0000000..d121327
+--- /dev/null
++++ b/game/shaders/proto_ground_plan.gdshader
+@@ -0,0 +1,134 @@
++shader_type canvas_item;
++render_mode unshaded, blend_disabled;
++
++// PROTOTYPE (world-restyle ticket 04): ground_plan.gdshader for the three
++// rough camps. The dirt's edge is a wide ramp that proto_ground.gdshader
++// cuts along the painted grass, and its wobble is plain sines, so that
++// LookProto.edge() can work out the same line for the plants:
++//   part 0: grass tint, and in alpha a slow noise
++//   part 1: r leaf litter, g the dirt's ramp (0.5 on its edge), b mud
++//   part 2: dirt tint
++
++uniform int part = 0;
++// Metres of ground from side to side, and the tint stored as 1.0.
++uniform float extent = 120.0;
++uniform float brightest = 1.125;
++uniform vec3 edge_tint = vec3(0.56, 0.5, 0.54);
++uniform vec3 needle_tint = vec3(0.72, 0.5, 0.36);
++uniform vec3 stone_tint = vec3(0.8, 0.8, 0.84);
++uniform vec3 lush_tint = vec3(0.84, 1.0, 0.78);
++uniform float lane_start = 10.0;
++uniform float lane_width = 1.4;
++uniform float edge_start = 17.0;
++uniform float edge_end = 30.0;
++// Set by WorldLayout.apply_to_ground(): path segments (ax, az, bx, bz)
++// with half-widths, groves (cx, cz, radius, zone) and the pond
++// (cx, cz, radius).
++uniform float clearing_radius = 5.4;
++uniform vec4 path_segments[24];
++uniform float path_widths[24];
++uniform int path_count = 0;
++uniform vec4 groves[4];
++uniform vec3 pond = vec3(0.0, 0.0, 0.0);
++
++float hash(vec2 p) {
++	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
++}
++
++float noise(vec2 p) {
++	vec2 i = floor(p);
++	vec2 f = fract(p);
++	vec2 u = f * f * (3.0 - 2.0 * f);
++	return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x),
++		mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
++}
++
++float fbm(vec2 p) {
++	float v = 0.0;
++	float a = 0.5;
++	for (int i = 0; i < 4; i++) {
++		v += a * noise(p);
++		p = p * 2.03 + vec2(17.0, 9.0);
++		a *= 0.5;
++	}
++	return v;
++}
++
++// Distance to the nearest path minus its half-width (negative inside).
++float path_distance(vec2 p) {
++	float best = 1000.0;
++	for (int i = 0; i < 24; i++) {
++		if (i >= path_count) {
++			break;
++		}
++		vec4 seg = path_segments[i];
++		vec2 ab = seg.zw - seg.xy;
++		float t = clamp(dot(p - seg.xy, ab) / max(dot(ab, ab), 0.0001), 0.0, 1.0);
++		best = min(best, length(p - seg.xy - ab * t) - path_widths[i]);
++	}
++	return best;
++}
++
++// The same as LookProto._wobble().
++float wobble(vec2 p) {
++	return 0.34 * sin(p.x * 1.3 + 1.7 * sin(p.y * 0.9)) + 0.24 * sin(p.y * 1.9 + p.x * 0.7 + 2.0)
++		+ 0.12 * sin(p.x * 3.1 - p.y * 2.3);
++}
++
++void fragment() {
++	vec2 p = (UV - vec2(0.5)) * extent;
++	float macro = fbm(p * 0.07);
++	float tint = fbm(p * 0.035 + vec2(40.0, 11.0));
++	float ragged = (fbm(p * 0.8) - 0.5) * 1.6;
++	float patchy = smoothstep(0.38, 0.62, fbm(p * 0.55 + vec2(3.0, 8.0)));
++	vec3 grass = mix(vec3(0.88, 0.93, 0.94), vec3(1.06, 1.03, 0.95), smoothstep(0.3, 0.7, tint));
++	vec3 dirt = vec3(1.0);
++	float leaves = 0.0;
++
++	float r = length(p);
++	float path_d = path_distance(p);
++	float d = min(r - clearing_radius + wobble(p), path_d + wobble(p) * 0.35);
++	float ramp = clamp(0.5 - d / 1.6, 0.0, 1.0);
++	dirt *= mix(0.86, 1.03, smoothstep(0.0, 1.4, -d));
++	dirt = mix(dirt * vec3(0.55, 0.47, 0.42), dirt, smoothstep(0.8, 1.7, r + wobble(p * 1.7) * 0.4));
++
++	for (int i = 0; i < 4; i++) {
++		vec4 g = groves[i];
++		if (g.z <= 0.0) {
++			continue;
++		}
++		float gd = length(p - g.xy) + (fbm(p * 0.45 + float(i) * 7.0) - 0.5) * 3.0;
++		float w = 1.0 - smoothstep(g.z * 0.4, g.z, gd);
++		int zone = int(g.w + 0.5);
++		if (zone == 2) {
++			leaves = max(leaves, w * mix(0.6, 0.9, patchy));
++		} else if (zone == 3) {
++			ramp = max(ramp, w * 0.55 * patchy);
++			dirt = mix(dirt, stone_tint, w * (1.0 - smoothstep(-0.2, 0.4, -d)));
++		} else if (zone == 4) {
++			leaves = max(leaves, w * 0.55 * patchy);
++		} else if (zone == 5) {
++			grass *= mix(vec3(1.0), lush_tint, w);
++		}
++	}
++	float lane_along = max(abs(p.x), abs(p.y));
++	float lane_across = min(abs(p.x), abs(p.y)) + sin(lane_along * 0.45) * 0.5 * sign(p.x * p.y);
++	float lane_mask = (1.0 - smoothstep(lane_width * 0.4, lane_width, lane_across + ragged * 0.6))
++		* smoothstep(lane_start, lane_start + 5.0, lane_along);
++	leaves = max(leaves, lane_mask * 0.75);
++	float edge_d = max(abs(p.x), abs(p.y)) + ragged * 2.0;
++	float litter = smoothstep(edge_start - 5.0, edge_start + 3.0, edge_d + (fbm(p * 0.3) - 0.5) * 6.0);
++	leaves = max(leaves, litter * 0.85);
++	vec3 forest = mix(vec3(1.0), edge_tint, smoothstep(edge_start, edge_end, edge_d) * 0.65);
++	float mud = 0.0;
++	if (pond.z > 0.0) {
++		mud = 0.85 * (1.0 - smoothstep(pond.z - 0.2, pond.z + 1.1, length(p - pond.xy) + ragged * 0.5));
++	}
++	if (part == 0) {
++		COLOR = vec4(grass * forest / brightest, smoothstep(0.35, 0.65, macro));
++	} else if (part == 1) {
++		COLOR = vec4(leaves, ramp, mud, 1.0);
++	} else {
++		COLOR = vec4(dirt * forest / brightest, 1.0);
++	}
++}
+diff --git a/game/shaders/proto_light.gdshaderinc b/game/shaders/proto_light.gdshaderinc
+new file mode 100644
+index 0000000..ce89680
+--- /dev/null
++++ b/game/shaders/proto_light.gdshaderinc
+@@ -0,0 +1,16 @@
++// PROTOTYPE (world-restyle ticket 04): plain Lambert, but the sun's (and
++// the moon's) shadow is a colour, plum-brown, never black. On the world
++// only: the heroes keep their own light.
++uniform vec3 shadow_fill = vec3(0.30, 0.17, 0.20);
++uniform vec3 shadow_fill_moon = vec3(0.10, 0.13, 0.22);
++
++void light() {
++	float facing = clamp(dot(NORMAL, LIGHT), 0.0, 1.0);
++	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * facing / PI;
++	if (LIGHT_IS_DIRECTIONAL) {
++		vec3 fill = LIGHT_COLOR.b > LIGHT_COLOR.r ? shadow_fill_moon
++			// The low orange sun of the evening keeps its long, deep shadows.
++			: shadow_fill * mix(0.3, 1.0, smoothstep(0.1, 0.6, LIGHT_COLOR.b / max(LIGHT_COLOR.r, 0.001)));
++		DIFFUSE_LIGHT += dot(LIGHT_COLOR, vec3(0.333)) * fill * (1.0 - ATTENUATION * facing) / PI;
++	}
++}
+diff --git a/game/shaders/proto_plant.gdshader b/game/shaders/proto_plant.gdshader
+new file mode 100644
+index 0000000..1fc5c43
+--- /dev/null
++++ b/game/shaders/proto_plant.gdshader
+@@ -0,0 +1,36 @@
++shader_type spatial;
++render_mode cull_disabled, specular_disabled;
++
++#include "res://shaders/proto_light.gdshaderinc"
++
++// PROTOTYPE (world-restyle ticket 04): the plants and the small camp
++// things of the three rough camps, painted in their vertex colours (times
++// the instance colour). UV.x: how far a vertex sways (0 rooted).
++// Normals are the model's round ones, so a plant lights as one shape;
++// the gold sits only on what faces up near the top (UV.y).
++
++uniform float wind_strength = 0.05;
++uniform float wind_speed = 1.3;
++uniform vec4 gold : source_color = vec4(1.0, 0.86, 0.42, 1.0);
++uniform float gold_amount = 0.25;
++
++varying float lit_top;
++
++void vertex() {
++	vec3 root = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
++	float wave = sin(root.x * 0.35 + root.z * 0.2 + TIME * wind_speed)
++		+ 0.5 * sin(root.x * 1.1 + VERTEX.x * 2.0 - TIME * wind_speed * 1.7);
++	VERTEX.x += wave * wind_strength * UV.x;
++	VERTEX.z += wave * wind_strength * 0.5 * UV.x;
++	lit_top = UV.y;
++	// Between raw and true sRGB: looks as painted under this grade.
++	COLOR.rgb = pow(COLOR.rgb, vec3(1.3));
++
++}
++
++void fragment() {
++	// Leaves are lit from both sides alike.
++	NORMAL = FRONT_FACING ? NORMAL : -NORMAL;
++	ALBEDO = COLOR.rgb * mix(vec3(1.0), gold.rgb * 1.5, lit_top * gold_amount);
++	ROUGHNESS = 1.0;
++}
+-- 
+2.43.0
+
