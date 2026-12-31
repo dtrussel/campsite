@@ -81,10 +81,6 @@ func _check_pick_by_click() -> void:
 	await _click(rect.position + Vector2(rect.size.x * 0.5, 4.0), MOUSE_BUTTON_LEFT)
 	_check(_blueprints().size() == before and ResourceManager.get_count(&"wood") == 20, "no click on the bar places anything behind it")
 	await _place(SPOT, &"snap_trap")
-	# The ghost meets what stands there, so a second click takes it back.
-	await _point(_screen(SPOT))
-	await _click(_screen(SPOT), MOUSE_BUTTON_LEFT)
-	_check(_blueprints().size() == before and ResourceManager.get_count(&"wood") == 20, "a click on the fresh blueprint takes it back for its cost")
 	await _press(&"toggle_build_mode")
 
 
@@ -96,7 +92,12 @@ func _check_pick_by_key() -> void:
 		_check(_chosen() == [_slots()[i].definition.id] and _slots()[i].key_text() == str(i + 1),
 			"%d chooses %s" % [i + 1, _slots()[i].definition.display_name])
 	await _press_key(KEY_3)
-	await _place(SPOT + Vector3(0.0, 0.0, -3.0), &"watch_post")
+	var post: Vector3 = SPOT + Vector3(0.0, 0.0, -3.0)
+	await _place(post, &"watch_post")
+	# The ghost meets what stands there, so a second click takes it back.
+	var before: int = _blueprints().size()
+	await _click(_screen(post), MOUSE_BUTTON_LEFT)
+	_check(_blueprints().size() == before - 1 and ResourceManager.get_count(&"wood") == 20, "a click on the fresh blueprint takes it back for its cost")
 	await _press(&"toggle_build_mode")
 
 
