@@ -71,6 +71,7 @@ func _ready() -> void:
 	_build_haunted_edges()
 	var bushes: BushField = BushField.new(_blocked)
 	bushes.build(self, _wild_bushes)
+	bushes.build_wall(self)
 	FlowerField.new(_blocked, yard.covers).build(self, bushes.beds)
 
 
@@ -95,6 +96,11 @@ const BROADLEAF: Array = ["custom/tree_a.glb", "custom/tree_b.glb", "custom/tree
 const GREEN_PINES: Array = ["custom/pine_c.glb", "custom/pine_d.glb"]
 const BOULDERS: Array = ["custom/rock_a.glb", "custom/rock_b.glb", "custom/rock_c.glb"]
 const TALL_SOUTH_LIMIT: float = 16.5
+## The same for the forest wall, whose trees are taller: its edge is
+## bushes there (BushField). South of every lane's mouth no tree stands,
+## this far from the lane's middle.
+const TALL_SOUTH_WALL: float = 21.5
+const LANE_VIEW: float = 8.5
 
 ## The wall behind each grove matches it: pines behind the Pine Grove,
 ## pines and boulders behind the pond, broadleaf woods behind the
@@ -111,13 +117,13 @@ const WALL_NEAR: Dictionary = {
 }
 const WALL_FAR: Dictionary = {
 	WorldLayout.Zone.PINE_GROVE: [["custom/pine_c.glb", 1.1, 1.5], ["custom/pine_d.glb", 1.1, 1.5],
-		["custom/hill_a.glb", 4.5, 6.0]],
+		["custom/pine_d.glb", 1.2, 1.6]],
 	WorldLayout.Zone.STONY_POND: [["custom/pine_c.glb", 1.1, 1.5], ["custom/pine_d.glb", 1.1, 1.5],
-		["custom/rock_b.glb", 2.2, 3.2], ["custom/hill_b.glb", 4.5, 6.0]],
+		["custom/rock_b.glb", 2.2, 3.2], ["custom/pine_c.glb", 1.2, 1.6]],
 	WorldLayout.Zone.WOODLOT: [["custom/tree_a.glb", 1.1, 1.5], ["custom/tree_b.glb", 1.1, 1.5],
-		["custom/tree_c.glb", 1.1, 1.5], ["custom/hill_a.glb", 4.5, 6.0]],
+		["custom/tree_c.glb", 1.1, 1.5], ["custom/tree_b.glb", 1.2, 1.5]],
 	WorldLayout.Zone.BERRY_HOLLOW: [["custom/tree_a.glb", 1.1, 1.5], ["custom/tree_b.glb", 1.1, 1.5],
-		["custom/tree_c.glb", 1.1, 1.5], ["custom/hill_b.glb", 4.5, 6.0]],
+		["custom/tree_c.glb", 1.1, 1.5], ["custom/tree_a.glb", 1.2, 1.5]],
 }
 
 
@@ -145,7 +151,7 @@ func _build_border() -> void:
 	# Backdrop: hills and mountains to close the horizon.
 	for i in range(26):
 		var angle: float = TAU * float(i) / 26.0 + _rng.randf_range(-0.08, 0.08)
-		_place_far(backdrop, _square_ring(angle, _rng.randf_range(border_outer - 4.0, border_outer + 4.0)))
+		_place_far(backdrop, _square_ring(angle, _rng.randf_range(border_outer, border_outer + 8.0)))
 
 
 ## A point on a rounded square ring, so the border follows the square
@@ -161,14 +167,20 @@ func _lane_gap(p: Vector2, half_width: float) -> bool:
 	return absf(p.x) < half_width or absf(p.y) < half_width
 
 
-func _place_from(models: Array, p: Vector2) -> Node3D:
-	var pick: Array = models[_rng.randi() % models.size()]
-	return _spawn_model(pick[0], Vector3(p.x, 0.0, p.y), _rng.randf_range(pick[1], pick[2]), _rng.randf() * TAU)
+## True where a tree of the wall would stand before who comes in: the
+## camera looks north.
+func _hides_play(p: Vector2) -> bool:
+	return (p.y > absf(p.x) and (p.y < TALL_SOUTH_WALL or absf(p.x) < LANE_VIEW)) or (p.y > 0.0 and p.y < LANE_VIEW)
 
 
-## _place_from past the play area, where shadows may be left out.
+## One of `models` past the play area, where shadows may be left out.
 func _place_far(models: Array, p: Vector2) -> void:
-	var model: Node3D = _place_from(models, p)
+	var pick: Array = models[_rng.randi() % models.size()]
+	var size: float = _rng.randf_range(pick[1], pick[2])
+	var yaw: float = _rng.randf() * TAU
+	if _hides_play(p):
+		return
+	var model: Node3D = _spawn_model(pick[0], Vector3(p.x, 0.0, p.y), size, yaw)
 	if model != null:
 		model.add_to_group(GraphicsQuality.FAR_FOREST)
 		GraphicsQuality.dress(model)
@@ -177,7 +189,9 @@ func _place_far(models: Array, p: Vector2) -> void:
 # --- Haunted lane mouths near the mob spawns -------------------------------
 
 ## Where each lane leaves the forest: a ragged gate of dead trees either
-## side of the trail, and a glowing jack-o'-lantern by it.
+## side of the trail, and a glowing jack-o'-lantern by it. All of it
+## stands beside the lane, not in it, and further back where it would
+## stand before the mobs. The jack-o'-lanterns grin at the camera.
 func _build_haunted_edges() -> void:
 	var dead: Array = ["custom/dead_tree_a.glb", "custom/dead_tree_b.glb", "custom/dead_tree_c.glb"]
 	for spawn_angle in spawn_angles:
@@ -185,12 +199,12 @@ func _build_haunted_edges() -> void:
 		var dir: Vector3 = Vector3(sin(base), 0, -cos(base))
 		var side: Vector3 = Vector3(-dir.z, 0, dir.x)
 		for i in range(6):
-			var along: float = _rng.randf_range(17.0, 24.0)
-			var offset: float = _rng.randf_range(2.4, 4.6) * (1.0 if i % 2 == 0 else -1.0)
+			var along: float = _rng.randf_range(18.4, 23.6) + (1.5 if dir.z > 0.0 else 0.0)
+			var offset: float = _rng.randf_range(3.3, 5.2) * (1.0 if i % 2 == 0 else -1.0)
 			var pos: Vector3 = dir * along + side * offset
 			_spawn_model(dead[_rng.randi() % dead.size()], pos, _rng.randf_range(0.9, 1.3), _rng.randf() * TAU)
-		var lantern_pos: Vector3 = dir * 17.5 + side * _rng.randf_range(2.2, 2.8)
-		var pumpkin: Node3D = _spawn_model("custom/jack_o_lantern.glb", lantern_pos, 0.85, _rng.randf() * TAU)
+		var lantern_pos: Vector3 = dir * 17.5 + side * _rng.randf_range(3.5, 3.8)
+		var pumpkin: Node3D = _spawn_model("custom/jack_o_lantern.glb", lantern_pos, 0.85, _rng.randf_range(-0.6, 0.6))
 		if pumpkin != null:
 			var glow: OmniLight3D = OmniLight3D.new()
 			glow.light_color = Color(1.0, 0.5, 0.15)

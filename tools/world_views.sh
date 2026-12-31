@@ -20,6 +20,9 @@
 # close is a sixth: the nearest zoom, at a berry bush with dressing beside
 # it, as close-day.png and close-night.png.
 #
+# lanes is a seventh: each mob lane with imps coming in, and the forest
+# edge beside it, as lane-<side>-day.png, edge-<side>-day.png and so on.
+#
 # It prints a line on what each picture shows (camera, health, mobs,
 # messages), the same in every run of the same build, and the day's
 # brightness beside the style target's: a guide, never a pass or fail.

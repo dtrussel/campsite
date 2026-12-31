@@ -27,6 +27,19 @@ const PLACES: Dictionary = {"pine-grove": Vector3(-9.0, 0.0, -8.6), "pond": Vect
 const CLOSE: String = "close"
 const CLOSE_LEO: Vector3 = Vector3(4.4, 0.0, 6.2)
 
+## Asked for by name only: the four mob lanes with mobs coming in, and the
+## forest edge beside them, by day and by night.
+const LANES: String = "lanes"
+## Where Leo stands in each, and the way to the forest.
+const LANE_ENDS: Dictionary = {"lane-north": [Vector3(0.0, 0.0, -8.5), Vector3(0.0, 0.0, -1.0)],
+	"lane-east": [Vector3(9.5, 0.0, 0.6), Vector3(1.0, 0.0, 0.0)], "lane-south": [Vector3(0.9, 0.0, 9.5), Vector3(0.0, 0.0, 1.0)],
+	"lane-west": [Vector3(-9.5, 0.0, 0.6), Vector3(-1.0, 0.0, 0.0)]}
+## The mobs in a lane: metres past Leo and to its side. The last is where
+## mobs come in.
+const COMING: Array[Vector2] = [Vector2(2.6, -1.4), Vector2(4.4, 1.6), Vector2(6.5, -0.4)]
+const EDGES: Dictionary = {"edge-north": Vector3(-4.5, 0.0, -16.5), "edge-east": Vector3(16.5, 0.0, 1.0),
+	"edge-south": Vector3(3.0, 0.0, 15.0), "edge-west": Vector3(-16.5, 0.0, -1.0)}
+
 ## Where the heroes stand; the camera follows the played one.
 const LEO_CAMP: Vector3 = Vector3(1.6, 0.0, 1.9)
 const NELA_CAMP: Vector3 = Vector3(0.1, 0.0, 2.6)
@@ -64,14 +77,16 @@ func _ready() -> void:
 	await _take("day")
 	await _go_round("day")
 	await _go_close("day")
-	if _wants(["sunset", "night", "night-fight", GROVES, CLOSE]):
+	await _go_down_lanes("day")
+	if _wants(["sunset", "night", "night-fight", GROVES, CLOSE, LANES]):
 		await _next_phase()
 		await _take("sunset")
-	if _wants(["night", "night-fight", GROVES, CLOSE]):
+	if _wants(["night", "night-fight", GROVES, CLOSE, LANES]):
 		await _next_phase()
 		await _take("night")
 		await _go_round("night")
 	await _go_close("night")
+	await _go_down_lanes("night")
 	if _wants(["night-fight"]):
 		await _stage_fight()
 		await _take("night-fight")
@@ -87,8 +102,8 @@ func _read_options(options: PackedStringArray) -> bool:
 		printerr("world_views: give an output folder and a quality (low, medium or high)")
 		return false
 	for view in options.slice(2):
-		if not VIEWS.has(view) and not [GROVES, CLOSE].has(view):
-			printerr("world_views: no view '%s'; there are %s, %s, %s" % [view, ", ".join(VIEWS), GROVES, CLOSE])
+		if not VIEWS.has(view) and not [GROVES, CLOSE, LANES].has(view):
+			printerr("world_views: no view '%s'; there are %s, %s, %s, %s" % [view, ", ".join(VIEWS), GROVES, CLOSE, LANES])
 			return false
 		_views.append(view)
 	if _views.is_empty():
@@ -167,6 +182,30 @@ func _go_close(time: String) -> void:
 	_views.append("close-%s" % time)
 	await _take(_views.back())
 	rig._zoom_target = 1.0
+	await _stand(LEO_CAMP, NELA_CAMP)
+
+
+func _go_down_lanes(time: String) -> void:
+	if not _views.has(LANES):
+		return
+	for edge: String in EDGES:
+		await _stand(EDGES[edge], EDGES[edge] + Vector3(-1.5, 0.0, 0.7))
+		_views.append("%s-%s" % [edge, time])
+		await _take(_views.back())
+	for lane: String in LANE_ENDS:
+		var leo: Vector3 = LANE_ENDS[lane][0]
+		var out: Vector3 = LANE_ENDS[lane][1]
+		await _stand(leo, leo + Vector3(-1.5, 0.0, 0.7))
+		var mobs: Array[Mob] = []
+		for spot in COMING:
+			mobs.append(_bring("res://resources/mobs/shadow_imp.tres", (leo * out.abs()) + out * spot.x + out.cross(Vector3.UP) * spot.y))
+		await _frames(300)  # risen
+		_wait_out_actions()
+		_views.append("%s-%s" % [lane, time])
+		await _take(_views.back())
+		for mob in mobs:
+			mob.free()
+		await _frames(300)
 	await _stand(LEO_CAMP, NELA_CAMP)
 
 

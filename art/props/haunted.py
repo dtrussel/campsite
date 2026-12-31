@@ -6,8 +6,8 @@ dressing keeps its positions and (mostly) its scales.
 - jack_o_lantern (+ glowing face) / pumpkin_small: ribbed pumpkins
 - camp_lantern:    a floor lantern with a warm glowing flame
 - water_bucket:    staved bucket with iron bands and water
-- dead_tree_a/b/c: bare, twisted spooky trees with hanging moss
-- hill_a/b/c, mountain_a/b: far backdrop mounds covered in tree clumps
+- dead_tree_a/b/c: bare, clawed trees at the haunted ends of the lanes
+- hill_a/b/c, mountain_a/b: far wooded mounds
   (unit-sized like the KayKit hex tiles; the dressing scales them up)
 
 Run: python art/props/haunted.py [prop ...]"""
@@ -24,8 +24,7 @@ import bmesh  # noqa: E402
 from mathutils import Vector, noise  # noqa: E402
 
 from lib import common, detail, paint_bake, preview  # noqa: E402
-from nature.trees import skin_trunk  # noqa: E402
-from props.camp import IRON, WOOD, WOOD_DARK, WOOD_LIGHT, block, colour_wood, log, rope_ring  # noqa: E402
+from props.camp import IRON, WOOD, WOOD_DARK, WOOD_LIGHT, block, colour_wood, rope_ring  # noqa: E402
 from props.forage import (_decimate_to, _place, _wood_grain, board, dense_block, dense_cylinder, displace,  # noqa: E402
                           finish_prop, iron_colour, rivets, torus)
 
@@ -38,17 +37,14 @@ GLOW = (1.0, 0.62, 0.18)
 AMBER = (1.0, 0.6, 0.2)  # sRGB, converted for flat_material
 BRASS = (0.78, 0.58, 0.26)
 BRASS_DARK = (0.42, 0.28, 0.12)
-DEAD_BARK = (0.36, 0.3, 0.28)
-DEAD_BARK_LIGHT = (0.55, 0.48, 0.44)
-DEAD_BARK_DARK = (0.2, 0.16, 0.16)
-MOSS_GREY = (0.52, 0.58, 0.4)
-GRASS = (0.4, 0.62, 0.22)
-GRASS_LIGHT = (0.62, 0.78, 0.3)
+DEAD_BARK = (0.33, 0.24, 0.24)
+DEAD_BARK_LIGHT = (0.5, 0.39, 0.35)
+DEAD_BARK_DARK = (0.2, 0.13, 0.16)
+DEAD_MOSS = (0.27, 0.31, 0.15)
 DIRT = (0.5, 0.38, 0.26)
 ROCK = (0.55, 0.53, 0.52)
-LEAF_DARK = (0.12, 0.3, 0.2)
-LEAF = (0.27, 0.55, 0.22)
-LEAF_AUTUMN = (0.86, 0.45, 0.14)
+# The trees' leaves (nature/trees.py), a step deeper: they stand behind.
+FAR_TONES = [(0.05, 0.15, 0.13), (0.08, 0.25, 0.15), (0.15, 0.36, 0.17), (0.26, 0.48, 0.19), (0.42, 0.6, 0.23)]
 WATER = (0.3, 0.55, 0.75)
 
 
@@ -371,100 +367,114 @@ def water_bucket():
 
 # --- Dead trees --------------------------------------------------------------------------
 
-def moss_strand(top, length, seed):
+def tube(points, radii, sides, seed, bumps=0.0, steps=1):
+    """A closed tube of flat planes through `points`, one ring a point.
+    `steps` > 1 smooths the way between them and `bumps` roughens it: the
+    dense twin of the same tube, to bake from."""
     rng = random.Random(seed)
-    pts = [top + Vector((rng.uniform(-0.03, 0.03), rng.uniform(-0.03, 0.03), -length * t)) for t in (0.0, 0.35, 0.7, 1.0)]
+    turn = rng.uniform(0, math.tau)
+    skew = [rng.uniform(0.86, 1.12) for _ in range(sides)]
+    rows = []
+    for i in range((len(points) - 1) * steps + 1):
+        k, t = min(i // steps, len(points) - 2), (i / steps) - min(i // steps, len(points) - 2)
+        rows.append((points[k].lerp(points[k + 1], t), radii[k] + (radii[k + 1] - radii[k]) * t, i / steps))
     bm = bmesh.new()
-    verts = [bm.verts.new(p) for p in pts]
-    for a, b in zip(verts, verts[1:]):
-        bm.edges.new((a, b))
-    obj = common.mesh_object("moss", bm)
-    obj.modifiers.new("Skin", "SKIN")
-    bm2 = bmesh.new()
-    bm2.from_mesh(obj.data)
-    bm2.verts.ensure_lookup_table()
-    layer = bm2.verts.layers.skin.verify()
-    for v, r in zip(bm2.verts, (0.035, 0.03, 0.022, 0.008)):
-        v[layer].radius = (r, r * 0.6)
-    bm2.verts[0][layer].use_root = True
-    bm2.to_mesh(obj.data)
-    bm2.free()
-    common.apply_all_modifiers(obj)
-    common.shade_smooth(obj)
-    common.set_color(obj, MOSS_GREY)
+    rings = []
+    across = None
+    around = sides * (6 if steps > 1 else 1)
+    for i, (at, radius, along) in enumerate(rows):
+        k = min(int(along), len(points) - 2)
+        way = (points[min(k + 1, len(points) - 1)] - points[max(k - (1 if along == k else 0), 0)]).normalized()
+        across = (across - way * across.dot(way)).normalized() if across else way.orthogonal().normalized()
+        up = way.cross(across)
+        ring = []
+        for j in range(around):
+            f = j / around * sides
+            c0, c1 = int(f), (int(f) + 1) % sides
+            # On the straight side between two corners, as in the low one.
+            corner = [Vector((math.cos(turn + math.tau * c / sides), math.sin(turn + math.tau * c / sides))) * skew[c]
+                      for c in (c0, c1)]
+            q = corner[0].lerp(corner[1], f - c0)
+            p = at + (across * q.x + up * q.y) * radius
+            if bumps:
+                n = noise.noise(Vector((q.x * 2.2, q.y * 2.2, along * 0.7 + seed)))
+                p -= (across * q.x + up * q.y) * bumps * radius * max(0.0, 0.35 - abs(n) * 3.0)
+            ring.append(bm.verts.new(p))
+        rings.append(ring)
+    for low, high in zip(rings, rings[1:]):
+        for j in range(around):
+            bm.faces.new((low[j], low[(j + 1) % around], high[(j + 1) % around], high[j]))
+    bm.faces.new(rings[-1])
+    bm.faces.new(list(reversed(rings[0])))
+    obj = common.mesh_object("tube", bm)
+    for poly in obj.data.polygons:
+        poly.use_smooth = False
     return obj
 
 
 def dead_tree(name, seed, height, limbs):
-    """A bare, twisted tree: the skin_trunk modelled dense with carved,
-    weathered bark (deep vertical cracks, pale silvery ridges, a mossy
-    foot), thin twigs and hanging moss, baked onto the budget mesh."""
+    """A bare old tree of broad flat planes: a leaning trunk on clawed
+    roots, and limbs that crook outward and end in a hooked claw of blunt
+    twigs. Plum-dark in the hollows, worn pale on the edges that face the
+    sky, with moss on the foot."""
     common.reset(seed)
     rng = random.Random(seed)
-    trunk, tips = skin_trunk(rng, height, limbs, base_radius=0.26, subsurf=3, budget=None)
-    off = Vector((seed * 0.37, seed * 0.11, seed * 0.07))
-
-    def ridge_at(p):
-        q = Vector((p.x * 10.0, p.y * 10.0, p.z * 0.6)) + off
-        return min(1.0, abs(noise.noise(q)) * 6.0)
-    mesh = trunk.data
-    for v in mesh.vertices:
-        v.co = v.co - v.normal * (1.0 - ridge_at(v.co)) * 0.026
-    mesh.update()
-    common.shade_smooth(trunk)
-    # A second, thinner set of twigs off the limb tips.
-    twigs = []
-    for i, tip in enumerate(tips):
-        for k in range(2):
-            a = rng.uniform(0, math.tau)
-            end = tip + Vector((math.cos(a) * 0.45, math.sin(a) * 0.45, rng.uniform(0.1, 0.4)))
-            twig = log((end - tip).length, 0.035, taper=0.3, seed=seed * 10 + i * 2 + k)
-            twig.rotation_mode = "QUATERNION"
-            twig.rotation_quaternion = Vector((1, 0, 0)).rotation_difference((end - tip).normalized())
-            twig.location = (tip + end) / 2
-            common.apply_transform(twig)
-            common.select_only([twig])
-            bpy.ops.object.transform_apply(location=True)
-            twigs.append(twig)
-    wood = common.join([trunk] + twigs, name)
+    ways = []  # points, radii, sides
+    fork = height * 0.42
+    lean = Vector((rng.choice((-0.22, 0.22)), rng.uniform(-0.2, 0.2), 0))
+    trunk = [Vector((0, 0, -0.12)), Vector((0, 0, 0.12)) + lean * 0.2, Vector((lean.x * 1.6, lean.y * 1.6, fork * 0.45)),
+             Vector((lean.x * 0.3, lean.y * 0.3, fork * 0.8)), Vector((lean.x * 0.9, lean.y * 0.9, fork * 1.12))]
+    ways.append((trunk, [0.42, 0.31, 0.22, 0.25, 0.19], 7))
+    turn = rng.uniform(0, math.tau)
+    for i in range(5):
+        a = turn + i / 5 * math.tau + rng.uniform(-0.25, 0.25)
+        out = Vector((math.cos(a), math.sin(a), 0))
+        far = rng.uniform(0.6, 0.85)
+        ways.append(([out * 0.1 + Vector((0, 0, 0.34)), out * 0.36 + Vector((0, 0, 0.13)), out * far + Vector((0, 0, -0.08))],
+                     [0.17, 0.13, 0.05], 4))
+    for i in range(limbs):
+        a = turn + 0.6 + i / limbs * math.tau + rng.uniform(-0.3, 0.3)
+        out = Vector((math.cos(a), math.sin(a), 0))
+        aside = Vector((-out.y, out.x, 0)) * rng.choice((-1, 1))
+        root = trunk[3].lerp(trunk[4], 0.2 + 0.8 * i / limbs)
+        rise = (height - fork) * rng.uniform(0.72, 1.0) if i else height - fork * 1.05
+        spread = rng.uniform(0.8, 1.1) if i else 0.5
+        limb = [root, root + out * spread * 0.62 + Vector((0, 0, rise * 0.2)),
+                root + out * spread * 0.86 + aside * 0.12 + Vector((0, 0, rise * 0.55)),
+                root + out * spread * 0.7 + aside * 0.32 + Vector((0, 0, rise * 0.8)),
+                root + out * spread * 1.05 + aside * 0.42 + Vector((0, 0, rise))]
+        ways.append((limb, [0.17, 0.135, 0.1, 0.07, 0.025], 5))
+        for k, (at, long) in enumerate(((1, 0.62), (2, 0.55), (3, 0.42))):
+            side = (aside * (-1 if k % 2 else 1) + out * rng.uniform(0.3, 0.8)).normalized()
+            start = limb[at]
+            twig = [start, start + side * long * 0.55 + Vector((0, 0, long * 0.18)),
+                    start + side * long * 0.8 + Vector((0, 0, long * 0.62)),
+                    start + side * long * 0.62 + Vector((0, 0, long * 0.95))]
+            ways.append((twig, [0.075 - k * 0.012, 0.058 - k * 0.01, 0.04, 0.014], 4))
+    low = common.join([tube(p, r, n, seed * 40 + i) for i, (p, r, n) in enumerate(ways)], name + "_low")
+    high = common.join([tube(p, r, n, seed * 40 + i, bumps=0.5, steps=7) for i, (p, r, n) in enumerate(ways)], "wood")
 
     def colour(pos, normal):
-        r = ridge_at(pos)
-        streak = noise.noise(Vector((pos.x * 3.0, pos.y * 3.0, pos.z * 0.6 + seed)))
-        c = common.lerp(DEAD_BARK, DEAD_BARK_LIGHT, max(0.0, min(1.0, 0.45 + streak * 0.8)))
-        c = common.lerp(DEAD_BARK_DARK, c, 0.3 + 0.7 * r)
-        if r > 0.85 and normal.z > -0.2:
-            c = common.lerp(c, DEAD_BARK_LIGHT, 0.35)
-        foot = max(0.0, 1.0 - pos.z / 0.5)
-        m = noise.noise(pos * 4.0 + off) * 0.5 + 0.5
-        if foot > 0 and m > 0.45:
-            c = common.lerp(c, MOSS_GREY, min(1.0, (m - 0.45) * 4.0) * foot * 0.8)
+        n = noise.noise(Vector((pos.x * 2.0, pos.y * 2.0, pos.z * 0.8 + seed)))
+        light = 0.42 + normal.z * 0.4 + n * 0.45 + pos.z / height * 0.12
+        c = DEAD_BARK_DARK if light < 0.24 else DEAD_BARK if light < 0.62 else DEAD_BARK_LIGHT
+        if pos.z < 0.42 and normal.z > 0.05 and noise.noise(pos * 3.0 + Vector((seed, 0, 0))) > -0.12:
+            c = DEAD_MOSS
         return c
-    common.color_by(wood, colour)
-    parts = [wood]
-    for i, tip in enumerate(tips[:3]):
-        parts.append(moss_strand(tip + Vector((0, 0, -0.1)), rng.uniform(0.35, 0.6), seed + i))
-    detail.bake_prop(parts, name, 1400, size=512, preview_elevation=20, ray=0.06, edge_strength=0.2, cavity=0.5)
+    common.color_by(high, colour)
+    detail.bake_prop_lows([], name, 1400, lows=[low], dense_only=[high], size=512, preview_elevation=20, ray=0.05,
+                          edge_strength=0.15, edge_radius=0.02, noise_scale=3.0, stroke_strength=0.1, cavity=0.7,
+                          ao_distance=0.5, ao_strength=0.6)
 
 
 # --- Far hills ---------------------------------------------------------------------------
 
-def tree_clump(center, size, seed, autumn=False):
-    """A far tree crown: a small tufted leaf clump with a sunny top."""
-    obj = detail.leaf_clump(center, size, seed, tufts=7, bump=0.28, squash=0.9, under=10.0, wobble=0.12,
-                            noise_freq=2.5, noise_offset=(seed, 0, 0), subdivisions=2)
-    main = LEAF_AUTUMN if autumn else LEAF
-    light = (1.0, 0.72, 0.3) if autumn else (0.62, 0.8, 0.28)
-    dark = (0.42, 0.16, 0.06) if autumn else LEAF_DARK
-    detail.colour_foliage(obj, dark, main, light, seed, lo=center.z - size, hi=center.z + size, fleck=0.0)
-    return obj
-
-
 def backdrop_mound(name, seed, width, height, clumps, rocky):
     """A mound about `width` across and `height` tall (KayKit hex tile
-    scale: the dressing scales it by 4.5-9), dotted with tufted tree
-    clumps; soft grass with sunny patches, rocky mountains get faceted
-    stone bands. Kept cheap: it sits in the blurred background."""
+    scale: the dressing scales it by 6-9), wooded all over with round
+    crowns: the forest's own leaves, but painted on, not modelled; rocky
+    mountains show faceted stone bands between them. Kept cheap: it sits
+    behind the forest wall."""
     common.reset(seed)
     rng = random.Random(seed)
     bm = bmesh.new()
@@ -487,24 +497,27 @@ def backdrop_mound(name, seed, width, height, clumps, rocky):
             band = math.sin(pos.z * 22.0 + n * 2.0) * 0.5 + 0.5
             c = common.lerp(ROCK, DIRT, max(0.0, min(1.0, 0.35 + n * 0.8)))
             return common.lerp(c, (0.68, 0.64, 0.6), band * 0.35 * max(0.0, normal.z + 0.2))
-        c = common.lerp(GRASS, GRASS_LIGHT, max(0.0, min(1.0, 0.45 + n * 0.8 + normal.z * 0.3)))
-        if patch > 0.35:
-            c = common.lerp(c, (0.78, 0.82, 0.36), min(1.0, (patch - 0.35) * 2.5) * 0.6)
-        if normal.z < 0.3:
-            c = common.lerp(c, DIRT, 0.5)
-        return c
+        return FAR_TONES[2] if n + patch * 0.5 > 0.1 else FAR_TONES[1]
     common.color_by(mound, colour, smooth=True)
     parts = [mound]
+    crowns = []
     for i in range(clumps):
-        a = rng.uniform(0, math.tau)
-        r = math.sqrt(rng.random()) * 0.42
+        a = i * 2.39996 + rng.uniform(-0.3, 0.3)
+        r = math.sqrt((i + 0.5) / clumps) * 0.47
         x, y = math.cos(a) * r * width, math.sin(a) * r * width
         # Height of the mound at (x, y): ellipsoid.
         d = min(1.0, (x * x + y * y) / (width * 0.5) ** 2)
         z = height * math.sqrt(max(0.0, 1.0 - d)) * (0.9 if rocky else 1.0)
-        size = rng.uniform(0.1, 0.2) * width
-        parts.append(tree_clump(Vector((x, y, z + size * 0.3)), size, seed * 10 + i, autumn=rng.random() < 0.3))
-    finish_prop(parts, name, size=512, budget=1300, preview_elevation=25, edge_strength=0.0, ao_distance=0.3)
+        size = rng.uniform(0.12, 0.17) * width
+        crowns.append((Vector((x, y, z + size * 0.25)), size))
+        crown = detail.leaf_clump(crowns[-1][0], size * 0.95, seed * 10 + i, tufts=7, bump=0.05, squash=1.0, under=10.0,
+                                  wobble=0.05, noise_offset=(seed, 0, i), subdivisions=2)
+        common.set_color(crown, FAR_TONES[1])
+        parts.append(crown)
+    leaves = detail.shingle_leaves(rng, crowns, 170, (0.085, 0.105), (0.08, 0.1), FAR_TONES, lambda c: Vector((0, 0, 1)),
+                                   lambda spot, out: 0.12 + spot.z / height * 0.3 + out.z * 0.55)
+    detail.bake_prop_lows(parts, name, 1300, dense_only=[leaves], size=512, preview_elevation=25, ray=0.05,
+                          edge_strength=0.0, ao_distance=0.2, ao_strength=0.4, noise_scale=3.0, cavity=0.3)
 
 
 PROPS = {
@@ -515,11 +528,11 @@ PROPS = {
     "dead_tree_a": lambda: dead_tree("dead_tree_a", 51, 4.6, 3),
     "dead_tree_b": lambda: dead_tree("dead_tree_b", 52, 3.8, 4),
     "dead_tree_c": lambda: dead_tree("dead_tree_c", 53, 3.0, 2),
-    "hill_a": lambda: backdrop_mound("hill_a", 61, 1.76, 0.75, 9, False),
-    "hill_b": lambda: backdrop_mound("hill_b", 62, 1.76, 0.9, 11, False),
-    "hill_c": lambda: backdrop_mound("hill_c", 63, 1.8, 1.0, 12, False),
-    "mountain_a": lambda: backdrop_mound("mountain_a", 64, 1.86, 1.9, 8, True),
-    "mountain_b": lambda: backdrop_mound("mountain_b", 65, 1.86, 1.6, 10, True),
+    "hill_a": lambda: backdrop_mound("hill_a", 61, 1.76, 0.75, 17, False),
+    "hill_b": lambda: backdrop_mound("hill_b", 62, 1.76, 0.9, 18, False),
+    "hill_c": lambda: backdrop_mound("hill_c", 63, 1.8, 1.0, 18, False),
+    "mountain_a": lambda: backdrop_mound("mountain_a", 64, 1.86, 1.9, 13, True),
+    "mountain_b": lambda: backdrop_mound("mountain_b", 65, 1.86, 1.6, 14, True),
 }
 
 if __name__ == "__main__":

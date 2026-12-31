@@ -187,7 +187,9 @@ them in `test-plan.md` files, archived in `docs/history/features/`.)
   and in a staged night fight, always from the same spots, in about 25 s.
   Two runs of the same build give the same pictures, so what differs
   between two builds is the change. It also prints the day's brightness
-  beside the style target's. The options are in its header.
+  beside the style target's. `groves`, `close` and `lanes` (imps coming in
+  down each mob lane, and the forest edge) are taken when asked for. The
+  options are in its header.
 - Exported builds support `-- --selftest` to prove the PCK loads its
   data.
 - CI (`.github/workflows/build.yml`) runs `tools/check.sh` and

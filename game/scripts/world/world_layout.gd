@@ -83,6 +83,12 @@ static func in_lane(p: Vector2, margin: float = 0.0) -> bool:
 	return absf(p.x) < LANE_HALF_WIDTH + margin or absf(p.y) < LANE_HALF_WIDTH + margin
 
 
+## True on the trodden middle of a mob lane, out toward the forest, where
+## ground_plan.gdshader paints the trail. No flowers grow there.
+static func on_trail(p: Vector2) -> bool:
+	return minf(absf(p.x), absf(p.y)) < 1.5 and maxf(absf(p.x), absf(p.y)) > 10.5
+
+
 ## The yard and the mob lanes, where nothing may hide a mob.
 static func is_fought_on(p: Vector2) -> bool:
 	return p.length() < CAMP_RADIUS or in_lane(p)

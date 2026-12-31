@@ -8,7 +8,8 @@ extends RefCounted
 ## one with small ones leaning on it and flowers at its foot, and stand in
 ## the Fairy Ring and the forest wall behind it. Lower, darker and plainer
 ## than the berry bush, and never with anything red. PlantFields: Bushes,
-## FloweringBushes, and BushShadows, which casts for both.
+## FloweringBushes, and BushShadows, which casts for both. Plain ones make
+## the foot of the forest wall all round the map (build_wall).
 
 ## The camp's groups: where, how big, and whether it flowers. They stand
 ## in the corners between the mob lanes, off the paths out to the groves.
@@ -19,6 +20,14 @@ const GROUPS: Array = [
 	[Vector2(-5.7, 3.7), 1.05, false], [Vector2(-3.7, 6.5), 1.1, true],
 	[Vector2(5.0, 6.9), 0.9, true], [Vector2(9.2, 3.6), 1.15, false],
 ]
+## The bushes at the foot of the forest wall: how many are tried on each
+## side of the map, between which distances from its middle, and how near
+## to a lane's middle.
+const WALL_TRIES: int = 100
+const WALL_BAND: Vector2 = Vector2(18.3, 23.0)
+const WALL_LANE: float = 4.6
+## They stand in clumps: metres of forest edge to each clump and gap.
+const WALL_CLUMPS: float = 5.0
 const TONES: Array[Color] = [Color(0.10, 0.25, 0.15), Color(0.15, 0.35, 0.15), Color(0.25, 0.46, 0.15), Color(0.39, 0.58, 0.18),
 	Color(0.54, 0.69, 0.23)]
 const SHADES: Array[Color] = [Color(1.0, 1.0, 1.0), Color(0.93, 0.98, 0.96), Color(1.05, 1.02, 0.94)]
@@ -51,6 +60,33 @@ func build(world: Node3D, wild: Array[Transform3D]) -> void:
 	_plant(world, "Bushes", plain, _plain, 0.03, 0.12)
 	_plant(world, "FloweringBushes", _bush(true), _flowering, 0.03, 0.12)
 	_plant(world, "BushShadows", _shadow(plain.get_aabb()), _plain + _flowering, 0.0, 0.0).cast_only()
+
+
+## The forest's edge: bushes in clumps before its trees and between them,
+## largest at the back. A PlantField for each side of the map, drawn only
+## when it is in the picture, so the camp pays nothing for them.
+func build_wall(world: Node3D) -> void:
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 1207
+	var mesh: ArrayMesh = _bush(false)
+	var sides: Dictionary = {"North": Vector2.UP, "East": Vector2.RIGHT, "South": Vector2.DOWN, "West": Vector2.LEFT}
+	for side: String in sides:
+		var spots: Array[Transform3D] = []
+		for i in WALL_TRIES:
+			var along: float = rng.randf_range(-WALL_BAND.y, WALL_BAND.y)
+			var back: float = rng.randf()
+			var size: float = lerpf(0.75, 1.6, back) * rng.randf_range(0.85, 1.15)
+			var turn: float = rng.randf() * TAU
+			var p: Vector2 = sides[side] * lerpf(WALL_BAND.x, WALL_BAND.y, back) + (sides[side] as Vector2).orthogonal() * along
+			if absf(along) < WALL_LANE or sin(along * TAU / WALL_CLUMPS + 1.3 * back) < -0.35 \
+					or _taken.call(p, 0.4 * size) or WorldLayout.dirt_edge(p) < 0.5 * size:
+				continue
+			if spots.any(func(other: Transform3D) -> bool:
+					return other.origin.distance_to(Vector3(p.x, 0, p.y)) < 0.42 * (size + other.basis.get_scale().x)):
+				continue
+			spots.append(standing(p, size, turn))
+		var field: PlantField = _plant(world, "WallBushes" + side, mesh, spots, 0.03, 0.06)
+		field.custom_aabb = AABB()  # its own: only so is it left out when it is out of sight
 
 
 func _plant(world: Node3D, kind: String, mesh: ArrayMesh, spots: Array[Transform3D], wind: float, gold: float) -> PlantField:
