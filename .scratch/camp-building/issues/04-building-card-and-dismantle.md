@@ -13,7 +13,7 @@ Blocked by: none
 - [x] Finished buildings keep and save what was paid for them. One from an older save counts as having cost its definition's cost.
 - [x] Paths and dressing follow at once, and a dismantled crate lowers the stash cap as a destroyed one does.
 - [x] Unit tests cover the refund. A smoke scenario opens the card, repairs by right-click, dismantles, fails to at night, and dismantles after Continue.
-- [ ] `tools/check.sh` passes.
+- [x] `tools/check.sh` passes.
 
 ## Comments
 
