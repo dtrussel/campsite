@@ -17,7 +17,7 @@ Blocked by: 01
 - [x] The sim's prepared camp has rank 2's campfire HP by night 3. Chapter 1 is run over at least 20 seeds as Leo and as Nela, and the win rates are noted under Comments; missing a target is noted for ticket 14, not tuned here.
 - [x] Unit tests cover what is on offer at each rank, and save, load, reset and an old save. A smoke scenario ranks up by day and fails to at night. The validator checks ranks 1&ndash;3 and that rank costs fit a stash of 20.
 - [x] Scenarios that placed rank 2 or 3 buildings or crafted the old hearth are changed to raise the rank first.
-- [ ] `tools/check.sh` passes.
+- [x] `tools/check.sh` passes.
 
 ## Comments
 
