@@ -50,7 +50,10 @@ CONTROLS (like League of Legends)
 --------
   Right click .......... move / attack a monster / gather /
                          use the campfire / repair a damaged building
-  Left click ........... attack or use what you click
+  Left click ........... attack or use what you click. On a finished
+                         building: open its card, to see its health or
+                         dismantle it (by day; half of what it cost
+                         comes back)
   Mouse wheel .......... zoom
   Space ................ your hero's big move, then it needs 8 seconds.
                          Leo's Big Whirl hits and knocks back every

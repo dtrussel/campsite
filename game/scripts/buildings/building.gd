@@ -90,8 +90,8 @@ var _parked: Array[Node3D] = []
 ## Set by start_as_blueprint() before the building enters the tree.
 var _starts_as_blueprint: bool = false
 var _start_progress: float = 0.0
-## What was paid for the blueprint (refunded when it is taken back), if
-## that is known.
+## What was paid for it (a blueprint taken back refunds it all, a
+## finished building half), if that is known.
 var _paid_cost: Dictionary = {}
 var _has_paid_cost: bool = false
 
@@ -130,18 +130,29 @@ func _ground_covered() -> Rect2:
 func start_as_blueprint(progress: float = 0.0, paid: Variant = null) -> void:
 	_starts_as_blueprint = true
 	_start_progress = progress
+	set_paid_cost(paid)
+
+
+## Records what was paid for the building (null when unknown).
+func set_paid_cost(paid: Variant) -> void:
 	_has_paid_cost = paid is Dictionary
 	_paid_cost = (paid as Dictionary).duplicate() if paid is Dictionary else {}
 
 
-## Whether the blueprint knows what was paid for it.
+## Whether the building knows what was paid for it.
 func has_paid_cost() -> bool:
 	return _has_paid_cost
 
 
-## What was paid for the blueprint ({} when unknown: see has_paid_cost).
+## What was paid for the building ({} when unknown: see has_paid_cost).
 func paid_cost() -> Dictionary:
 	return _paid_cost.duplicate()
+
+
+## What the building counts as having cost: what was paid, or its
+## definition's cost when that is unknown (an older save).
+func total_paid() -> Dictionary:
+	return paid_cost() if _has_paid_cost or definition == null else definition.cost.duplicate()
 
 
 ## The HP bar over the building (null for a build-mode ghost).
@@ -150,7 +161,7 @@ func health_bar() -> HealthBar3D:
 
 
 ## The building's line in the save file: id, place, HP and construction
-## progress, and what a blueprint was paid with (when known).
+## progress, and what was paid for it (when known).
 func save_entry() -> Dictionary:
 	var p: Vector3 = global_position
 	var entry: Dictionary = {
@@ -160,7 +171,7 @@ func save_entry() -> Dictionary:
 		"hp": current_hp,
 		"progress": build_progress,
 	}
-	if is_blueprint() and _has_paid_cost:
+	if _has_paid_cost:
 		var paid: Dictionary = {}
 		for id in _paid_cost.keys():
 			paid[String(id)] = int(_paid_cost[id])
@@ -170,8 +181,9 @@ func save_entry() -> Dictionary:
 
 ## Puts back the building `entry` (from save_entry) under `parent`, or
 ## null when its type is gone or it has no position. A blueprint gets its
-## progress again (its HP follows from it); saves from before perk cards
-## have no "paid", so its refund falls back to BuildManager.cost_of.
+## progress again (its HP follows from it). Older saves have no "paid": a
+## blueprint's refund then falls back to BuildManager.cost_of, a finished
+## building's to its definition's cost.
 static func rebuild(entry: Dictionary, parent: Node) -> Building:
 	if not entry.get("pos") is Array:
 		return null
@@ -180,13 +192,14 @@ static func rebuild(entry: Dictionary, parent: Node) -> Building:
 		return null
 	var building: Building = definition.get_scene().instantiate() as Building
 	var progress: float = float(entry.get("progress", 1.0))
+	var paid: Variant = null
+	if entry.get("paid") is Dictionary:
+		var cost: Dictionary = {}
+		for id in (entry["paid"] as Dictionary).keys():
+			cost[StringName(id)] = int(entry["paid"][id])
+		paid = cost
+	building.set_paid_cost(paid)
 	if progress < 1.0:
-		var paid: Variant = null
-		if entry.get("paid") is Dictionary:
-			var cost: Dictionary = {}
-			for id in (entry["paid"] as Dictionary).keys():
-				cost[StringName(id)] = int(entry["paid"][id])
-			paid = cost
 		building.start_as_blueprint(progress, paid)
 	parent.add_child(building)
 	var pos: Array = entry["pos"]
@@ -204,6 +217,11 @@ func _on_built() -> void:
 	if repair_per_tap > 0:
 		add_to_group(Repair.GROUP)
 	set_physics_process(auto_attack_damage > 0)
+
+
+## Neither destroyed nor taken down.
+func is_standing() -> bool:
+	return current_hp > 0 and not is_queued_for_deletion()
 
 
 func is_built() -> bool:
@@ -512,6 +530,20 @@ func take_damage(amount: int, _source: Node = null) -> void:
 			definition.id if definition != null else &"?", TimeManager.day_number
 		])
 		queue_free()
+
+
+## Takes the building away without destroying it (dismantling).
+func take_down() -> void:
+	current_hp = 0  # whoever works on it or chews it lets go at once
+	Fx.burst(&"dust", global_position)
+	AudioManager.play_sfx(&"stone_place", global_position)
+	queue_free()
+
+
+func _exit_tree() -> void:
+	# Not when the whole camp closes.
+	if is_queued_for_deletion() and not has_meta(&"build_ghost"):
+		BuildManager.building_removed.emit(self)
 
 
 func _refresh_hp_label() -> void:

@@ -1,6 +1,6 @@
 # 05: Move a building
 
-Status: ready-for-agent
+Status: claimed
 Blocked by: 04
 
 **What to build:** By day the card's Move picks up a finished building and lets the player put it down somewhere else, free and without hammering.

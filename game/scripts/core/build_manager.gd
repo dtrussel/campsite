@@ -20,6 +20,8 @@ signal build_mode_exited
 signal building_placed(building: Node)
 signal building_completed(building: Node)
 signal blueprint_removed(building: Node)
+## A building or blueprint is gone, for whatever reason.
+signal building_removed(building: Node)
 signal placement_validity_changed(is_valid: bool)
 
 const BUILDINGS_DIR: String = "res://resources/buildings/"

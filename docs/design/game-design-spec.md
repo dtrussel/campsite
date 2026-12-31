@@ -412,6 +412,21 @@ These are stored as `ResourceDefinition` `.tres` files; see the architecture doc
 - Clicking an unstarted blueprint in build mode takes it back with a full
   refund.
 
+### Building card and Dismantle
+
+- Outside build mode, a left click on a finished building opens a small
+  card beside it: its name, its HP and what can be done with it. An
+  action that is off now says why. The game keeps running; the card
+  closes on Esc, a click elsewhere, or when the building is gone.
+- A left click no longer repairs or crafts there. Right-click does, as
+  before, and the card says so.
+- **Dismantle** works in the day and sunset phases ("By day only"
+  otherwise). Half of everything paid comes back, rounded down per item,
+  whatever the building's HP. The card shows what comes back; what does
+  not fit in the stash is lost.
+- A finished building keeps and saves what was paid for it. When that is
+  unknown (an older save), its definition's cost counts.
+
 ### Auto-attack
 
 *Playtest 1 (feature 044):* when the hero is idle or gathering, it fights
@@ -792,6 +807,7 @@ started losing night 3 (perk cards ticket 07).
 | Choose a building    | **1&ndash;9, 0** / click on the build bar |
 | Place building       | **Left mouse**         |
 | Cancel build         | **Right mouse / Esc**  |
+| Open a building's card | **Left mouse**       |
 | Select companion     | **Left mouse**         |
 | Assign task          | Hotkey / HUD button    |
 | Open crafting menu   | **C** (later)          |
