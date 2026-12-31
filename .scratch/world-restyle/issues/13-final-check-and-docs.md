@@ -29,7 +29,7 @@ Blocked by: 11, 12
 
 **Still weak**
 
-- At sunset the forest's leaf floor is a strong wine red, more than before the feature, and the clay pits are orange on orange. On High the Fairy Ring lies wholly in the far trees' shadow then. The knobs would be `leaves_tint` (also changes the day) and the sunset palette (also changes the approved camp), so this is the user's call.
+- At sunset the forest's leaf floor is a strong wine red, more than before the feature, and the clay pits are orange on orange. On High the Fairy Ring and the ends of the east and south lanes lie wholly in the far trees' shadow then (the mobs' own glow still shows them). On Low some ferns are nearly black at sunset. The knobs would be `leaves_tint` (also changes the day) and the sunset palette (also changes the approved camp), so this is the user's call.
 - The title's far woods are dark shapes with little detail, and the picture is darker at the top than it was.
 - On hero select, with many badges, the "Start with" row lies over the heroes' hair and forehead. It did before.
 - The Woodlot's trees and one northern pine still hide a hero behind them.
