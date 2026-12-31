@@ -489,6 +489,7 @@ func _validate_dressing() -> void:
 			_fail("%d %s are as tall as the berry bush (%.2f m)" % [towering, field.name, berry_height])
 	_validate_yard(world.get_node("WorldDressing") as Node3D, resources, knee)
 	_validate_groves(world.get_node("WorldDressing"))
+	_validate_lanes(world.get_node("WorldDressing") as Node3D, knee)
 	world.free()
 
 
@@ -509,6 +510,56 @@ func _validate_groves(dressing: Node) -> void:
 			return Vector2(spot.origin.x, spot.origin.z).distance_to(grove[1]) < float(grove[2]) + 2.0).size()
 		if field.spots.size() < GROVE_PLANTS[kind][2] or at_home < field.spots.size() * float(GROVE_PLANTS[kind][1]):
 			_fail("groves: %d of the %d %s grow in their own grove" % [at_home, field.spots.size(), kind])
+
+
+
+## The camp's own props end here, in metres from the fire; past it a mob
+## lane is open ground to where the mobs rise.
+const LANE_START: float = 8.0
+const LANE_END: float = 16.0
+## From a mob to the camera, which looks north and down (CameraFollow).
+const TO_CAMERA: Vector3 = Vector3(0.0, 0.669, 0.743)
+## An imp's chest.
+const CHEST: float = 0.5
+
+
+## Nothing of the dressing stands over the knee in a mob lane, or outside
+## it in a way that hides who comes in.
+func _validate_lanes(dressing: Node3D, knee: float) -> void:
+	var models: Array[Node] = dressing.find_children("*", "MeshInstance3D", true, false)
+	var tall: Dictionary = {}  # what stands over the knee: its box -> its triangles
+	for model: MeshInstance3D in models:
+		var box: AABB = model.global_transform * model.get_aabb()
+		if box.end.y <= knee:
+			continue
+		tall[model] = box
+		var at: Vector2 = Vector2(model.global_position.x, model.global_position.z)
+		if WorldLayout.in_lane(at) and at.length() > LANE_START and maxf(absf(at.x), absf(at.y)) < LANE_END + 8.0:
+			_fail("lanes: %s at %.1v stands %.2f m tall in a mob lane" % [model.name, at, box.end.y])
+	if tall.is_empty():
+		_fail("the world has no trees, so what they hide was not checked")
+	for lane: Vector2 in [Vector2.UP, Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT]:
+		var hidden: PackedStringArray = []
+		var along: float = LANE_START
+		while along <= LANE_END:
+			for side: float in [-1.0, 0.0, 1.0]:
+				var at: Vector2 = lane * along + lane.orthogonal() * side
+				var chest: Vector3 = Vector3(at.x, CHEST, at.y)
+				for model: MeshInstance3D in tall:
+					if (tall[model] as AABB).intersects_ray(chest, TO_CAMERA) != null and _is_hit(model, chest, TO_CAMERA):
+						hidden.append("%.1v by %s" % [at, model.name])
+			along += 1.0
+		if not hidden.is_empty():
+			_fail("lanes: a mob would be hidden at %s" % ", ".join(hidden))
+
+
+func _is_hit(model: MeshInstance3D, from: Vector3, towards: Vector3) -> bool:
+	var to_own: Transform3D = model.global_transform.affine_inverse()
+	var faces: PackedVector3Array = model.mesh.get_faces()
+	for i in range(0, faces.size(), 3):
+		if Geometry3D.ray_intersects_triangle(to_own * from, to_own.basis * towards, faces[i], faces[i + 1], faces[i + 2]) != null:
+			return true
+	return false
 
 
 ## The floor south of the fire, where most fights are: its middle and how

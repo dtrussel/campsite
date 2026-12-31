@@ -104,7 +104,8 @@ void fragment() {
 	// Haunted edge: toward the forest, leaf litter takes over and
 	// colours cool and darken.
 	float edge_d = max(abs(p.x), abs(p.y)) + ragged * 2.0;
-	float litter = 0.85 * smoothstep(edge_start - 5.0, edge_start + 3.0, edge_d + (fbm(p * 0.3) - 0.5) * 6.0);
+	float litter = 0.85 * smoothstep(edge_start - 5.0, edge_start + 3.0,
+		edge_d + (fbm(p * 0.3) - 0.5) * 9.0 + (fbm(p * 1.1 + vec2(5.0, 2.0)) - 0.5) * 5.0);
 	vec3 leaves = vec3(1.0);
 	vec3 forest = mix(vec3(1.0), edge_tint, smoothstep(edge_start, edge_end, edge_d) * 0.65);
 
@@ -139,11 +140,14 @@ void fragment() {
 		}
 	}
 
-	// Mob lanes: trodden, darker trails in from the forest gaps.
+	// Mob lanes: trodden, darker trails in from the forest gaps. They
+	// taper off toward the camp and break up into patches of leaves.
 	float lane_along = max(abs(p.x), abs(p.y));
 	float lane_across = min(abs(p.x), abs(p.y)) + sin(lane_along * 0.45) * 0.5 * sign(p.x * p.y);
-	float lane = (1.0 - smoothstep(lane_width * 0.4, lane_width, lane_across + ragged * 0.6))
-		* smoothstep(lane_start, lane_start + 5.0, lane_along);
+	float lane_reach = smoothstep(lane_start - 2.5, lane_start + 5.0, lane_along);
+	float lane_half = lane_width * (0.25 + 0.95 * lane_reach);
+	float lane = (1.0 - smoothstep(lane_half * 0.4, lane_half, abs(lane_across) + ragged * 0.5))
+		* clamp(lane_reach * 1.3 + (fbm(p * 0.9 + vec2(9.0, 4.0)) - 0.5) * 1.6 * (1.0 - lane_reach), 0.0, 1.0);
 	litter = max(litter, lane);
 	leaves = mix(leaves, lane_tint, lane);
 

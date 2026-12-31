@@ -115,7 +115,7 @@ func _drift_centre(i: int) -> Vector2:
 
 
 func _grow(kind: String, p: Vector2, size: float, turn: float, shade: int = 0) -> void:
-	if WorldLayout.dirt_edge(p) < 0.12 or _taken.call(p, 0.3) or _covered.call(p):
+	if WorldLayout.dirt_edge(p) < 0.12 or WorldLayout.on_trail(p) or _taken.call(p, 0.3) or _covered.call(p):
 		return
 	var at: Vector3 = Vector3(p.x, 0.0, p.y)
 	for other: Transform3D in _spots[kind]:

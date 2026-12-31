@@ -76,6 +76,8 @@ func _plant(world: Node3D, kind: String, mesh: ArrayMesh, spots: Array[Transform
 	var field: PlantField = PlantField.new(kind, mesh, spots, colours, wind, gold)
 	if kind == "Ferns":
 		field.add_to_group(GraphicsQuality.GRASS)  # Low thins them out; the rest are few
+	if kind == "Reeds" or kind == "LilyPads":
+		field.custom_aabb = AABB()  # its own: they are all at the pond, and not drawn away from it
 	world.add_child(field)
 
 

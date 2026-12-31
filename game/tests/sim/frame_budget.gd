@@ -23,11 +23,9 @@ const BUDGET: Dictionary = {
 }
 const MOBS: int = 14
 ## Where Leo stands in each grove (world_views.gd has the same spots). A
-## grove may draw as much as the camp at that time; on High, for strong
-## machines, HIGH_SLACK times that.
+## grove may draw as much as the camp at that time.
 const GROVES: Dictionary = {"pine-grove": Vector3(-9.0, 0.0, -8.6), "pond": Vector3(9.4, 0.0, -8.4),
 	"woodlot": Vector3(-9.4, 0.0, 8.6), "fairy-ring": Vector3(9.8, 0.0, 9.6)}
-const HIGH_SLACK: float = 1.05
 
 var _over: int = 0
 
@@ -161,8 +159,7 @@ func _at(plan: Image, spot: Vector2) -> float:
 func _count(view: String, where: String) -> void:
 	var calls: int = int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
 	var triangles: int = int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME))
-	var slack: float = HIGH_SLACK if where != "camp" and view.ends_with("high") else 1.0
-	var most: Array = BUDGET[view].map(func(limit: int) -> int: return roundi(limit * slack))
+	var most: Array = BUDGET[view]
 	var fits: bool = calls > 0 and calls <= most[0] and triangles <= most[1]
 	print("frame_budget: %s %s%s draw calls %d of %d, triangles %d of %d" % [
 		"ok  " if fits else "FAIL", view, "" if where == "camp" else " " + where, calls, most[0], triangles, most[1]])
