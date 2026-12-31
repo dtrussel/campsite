@@ -52,6 +52,7 @@ CONTROLS (like League of Legends)
                          use the campfire / repair a damaged building
   Left click ........... attack or use what you click. On a finished
                          building: open its card, to see its health or
+                         move it (by day, free) or
                          dismantle it (by day; half of what it cost
                          comes back)
   Mouse wheel .......... zoom

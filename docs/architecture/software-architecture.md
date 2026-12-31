@@ -255,8 +255,11 @@ list from `BuildingAction.of(building)`
 (`game/scripts/buildings/building_action.gd`). An action is a caption, a
 picture, the items it costs or gives, a note, the reason it is off and a
 callable; the card only draws it. The rules live in the action's own
-module (`Dismantle`), which checks them again when it runs. To add an
-action, add it to that list.
+module (`Dismantle`, `BuildingMove`), which checks them again when it runs. To add an
+action, add it to that list. A move is build mode with
+`BuildManager.is_moving()`: the building node itself is moved when it is
+put down, so nothing about it is copied, and `building_moved` has the
+paths baked again.
 
 Tests do not reach into the HUD: rules are checked at `Announcements`
 through the recorder, and one smoke check (`announcements.gd`) hands

@@ -5,8 +5,8 @@ extends NavigationRegion3D
 ## Bakes the walkable area for right-click movement at runtime from the
 ## static colliders in the gameplay scene: the ground is walkable;
 ## resource nodes, buildings, the campfire and camp props are holes.
-## Re-bakes (debounced, on a thread) whenever a building is placed or
-## gone, so paths route around new fences and through where old ones were.
+## Re-bakes (debounced, on a thread) whenever a building is placed, moved
+## or gone, so paths route around new fences and through where old ones were.
 
 signal baked
 
@@ -39,6 +39,7 @@ func _ready() -> void:
 	bake_finished.connect(func() -> void: baked.emit())
 	BuildManager.building_placed.connect(_request_bake.unbind(1))
 	BuildManager.building_removed.connect(_request_bake.unbind(1))
+	BuildManager.building_moved.connect(_request_bake.unbind(1))
 	# Bake once the whole scene (and its dressing) is in the tree.
 	_request_bake.call_deferred()
 

@@ -423,7 +423,7 @@ These are stored as `ResourceDefinition` `.tres` files; see the architecture doc
 - Clicking an unstarted blueprint in build mode takes it back with a full
   refund.
 
-### Building card and Dismantle
+### Building card, Move and Dismantle
 
 - Outside build mode, a left click on a finished building opens a small
   card beside it: its name, its HP and what can be done with it. An
@@ -431,6 +431,13 @@ These are stored as `ResourceDefinition` `.tres` files; see the architecture doc
   closes on Esc, a click elsewhere, or when the building is gone.
 - A left click no longer repairs or crafts there. Right-click does, as
   before, and the card says so.
+- **Move** works in the day and sunset phases. The building becomes the
+  placement ghost, under the rules of a new one (overlaps, R, fences line
+  up), but free, without hammering or XP, and one place only. Its old spot
+  counts as free. It stands and works there, drawn as a pale outline, until
+  it is put down, and stays there on Esc, right-click or nightfall. It
+  keeps its HP, a trap's snaps, its upgrades and what was paid. The build
+  bar shows only its name and whether it can go there.
 - **Dismantle** works in the day and sunset phases ("By day only"
   otherwise). Half of everything paid comes back, rounded down per item,
   whatever the building's HP. The card shows what comes back; what does

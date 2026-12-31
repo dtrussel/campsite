@@ -98,7 +98,7 @@ Controls (LoL-style; also shown in-game with **H**):
 | Input | Action |
 |-------|--------|
 | Right click | Move / attack an imp / gather a resource / use the campfire / repair a damaged building / help a downed Nela up (standing close is enough) |
-| Left click | Attack or use what you click (never moves); on a finished building, open its card: HP and what you can do with it, such as Dismantle (by day, half of what it cost comes back) |
+| Left click | Attack or use what you click (never moves); on a finished building, open its card: HP and what you can do with it, by day: Move (free) or Dismantle (half of what it cost comes back) |
 | Mouse wheel | Zoom |
 | Space | Your hero's signature move. Leo: the Big Whirl, which hits and knocks back everything around him. Nela: the Star Shot, a big pebble that bursts where the mouse points, hurting and slowing the mobs there. 8 s cooldown; your sibling uses their own by themselves |
 | E | Gather the nearest resource |
