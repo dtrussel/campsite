@@ -267,7 +267,7 @@ The **building card** (`game/scripts/ui/building_card.gd`, added by
 list from `BuildingAction.of(building)`
 (`game/scripts/buildings/building_action.gd`). An action is a caption, a
 picture, the items it costs or gives, a note, the reason it is off and a
-callable; the card only draws it. The rules live in the action's own
+callable; the card only draws it, in two columns when there are more than three. The rules live in the action's own
 module (`Dismantle`, `BuildingMove`), which checks them again when it runs. To add an
 action, add it to that list. A move is build mode with
 `BuildManager.is_moving()`: the building node itself is moved when it is

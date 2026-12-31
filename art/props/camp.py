@@ -36,6 +36,7 @@ STRIPE = (0.86, 0.26, 0.2)
 CANVAS_SHADE = (0.8, 0.68, 0.5)
 ROOF = (0.72, 0.22, 0.16)
 ROOF_LIGHT = (0.92, 0.42, 0.24)
+BAND = (0.86, 0.2, 0.16)
 
 
 # --- Primitive builders -----------------------------------------------------
@@ -989,8 +990,8 @@ def gate_leaf():
     detail.bake_prop(parts, "gate_leaf", budget=850, size=512, preview_elevation=25, ray=0.03)
 
 
-def watch_post():
-    common.reset(6)
+def _post_deck():
+    """What every Watch Post stands on: legs, deck and railing."""
     parts = []
     w = 0.7
     for sx in (-1, 1):
@@ -1018,7 +1019,12 @@ def watch_post():
             parts.append(detail.bark_log(1.3, 0.05, rotation=(0, math.radians(-90), 0), location=(sx * 0.8, sy * 0.8, 2.25),
                                          seed=7 + sx + sy * 3, segments=28))
             parts.append(rope_loop(0.065, 0.014, (sx * 0.8, sy * 0.8, 2.1)))
-    # Pyramid roof, covered in staggered courses of shingles.
+    return parts
+
+
+def _post_roof():
+    """A pyramid roof, covered in staggered courses of shingles."""
+    parts = []
     bm = bmesh.new()
     r = 1.3
     base_z = 2.85
@@ -1051,6 +1057,11 @@ def watch_post():
         b2 = b + (b - top).normalized() * 0.06
         parts.append(shingles((a2, b2, top, top), rows=8, cols=11, normal=nrm, lift=0.035, gap=0.014, seed=i + 60,
                               round_tabs=0.0, res=4))
+    return parts
+
+
+def _post_ladder():
+    parts = []
     for k, (sy, sx) in enumerate(((-0.22, None), (0.22, None))):
         parts.append(detail.bark_log(1.8, 0.04, rotation=(0, math.radians(-72), 0), location=(-1.05, sy, 0.85),
                                      seed=9 + k, segments=24))
@@ -1058,7 +1069,78 @@ def watch_post():
         z = 0.25 + k * 0.3
         parts.append(detail.bark_log(0.5, 0.03, rotation=(0, 0, math.pi / 2), location=(-1.2 + z * 0.3, 0, z),
                                      seed=k + 70, segments=20))
-    detail.bake_prop(parts, "watch_post", budget=1500, size=1024, preview_elevation=25, ray=0.05)
+    return parts
+
+
+def watch_post():
+    common.reset(6)
+    detail.bake_prop(_post_deck() + _post_roof() + _post_ladder(), "watch_post", budget=1500, size=1024,
+                     preview_elevation=25, ray=0.05)
+
+
+def _between(a, b, radius, seed, taper=0.9, segments=28):
+    """A bark log from point `a` to point `b`."""
+    a, b = Vector(a), Vector(b)
+    log_ = detail.bark_log((b - a).length, radius, seed=seed, segments=segments, taper=taper)
+    log_.rotation_euler = Vector((1, 0, 0)).rotation_difference((b - a).normalized()).to_euler()
+    log_.location = (a + b) / 2
+    return log_
+
+
+def _great_sling(foot, fork, top, spread, pouch, radius, seed):
+    """A slingshot of tree trunks, facing -Y: the stem from height `foot`
+    to `fork`, the arms up to `top`, `spread` to each side, and the red
+    bands drawn back to `pouch`. All of it stands at `pouch`'s x."""
+    x = pouch[0]
+    parts = [_between((x, 0, foot), (x, 0, fork + radius * 0.6), radius, seed)]
+    for sx in (-1, 1):
+        tip = Vector((x + sx * spread, 0, top))
+        knee = Vector((x + sx * spread * 0.8, 0, fork + (top - fork) * 0.45))
+        parts.append(_between((x, 0, fork), knee, radius * 0.88, seed + 3 + sx))
+        parts.append(_between(knee - Vector((sx * 0.02, 0, 0.06)), tip, radius * 0.8, seed + 7 + sx))
+        for dz in (-0.05, 0.0, 0.05):
+            parts.append(rope_loop(radius * 1.0, 0.022, tuple(tip + Vector((-sx * 0.01, 0, dz - 0.12))), base=BAND, strands=0))
+        parts.append(rope_tube([tip - Vector((0, 0, 0.12)), Vector(pouch) + Vector((sx * 0.1, 0, 0))], 0.04, strands=0,
+                               base=BAND, name="band"))
+    for dz in (-0.05, 0.0, 0.05):
+        parts.append(rope_loop(radius * 1.12, 0.024, (x, 0, fork - 0.12 + dz)))
+    return parts
+
+
+def long_sling_post():
+    """The Watch Post with a slingshot as tall as a hero on its roof."""
+    common.reset(61)
+    parts = _post_deck() + _post_roof() + _post_ladder()
+    pouch = (0, 0.5, 4.3)
+    parts += _great_sling(3.4, 4.1, 5.0, 0.74, pouch, 0.155, 80)
+    parts.append(stone((0.4, 0.4, 0.36), location=(0, 0.52, 4.14), seed=81, flat_bottom=False))
+    # A collar of timber where the stem goes through the roof.
+    for k in range(4):
+        a = k * math.pi / 2
+        parts.append(board((0.42, 0.09, 0.12), location=(math.sin(a) * 0.17, -math.cos(a) * 0.17, 3.72),
+                           rotation=(0, 0, a), seed=k + 82))
+    detail.bake_prop(parts, "long_sling_post", budget=1500, size=1024, preview_elevation=25, ray=0.05)
+
+
+def boulder_sling_post():
+    """The Watch Post with its roof off: a stout slingshot on the open
+    deck, a boulder in its pouch, more beside it, and stones round its legs."""
+    common.reset(62)
+    rng = random.Random(62)
+    parts = _post_deck() + _post_ladder()
+    grey = dict(base=COBBLE, light=COBBLE_LIGHT, dark=COBBLE_DARK)
+    parts += _great_sling(1.6, 2.45, 3.45, 0.78, (0, 0.45, 2.75), 0.17, 90)
+    parts.append(stone((0.86, 0.82, 0.78), location=(0, 0.42, 2.4), seed=91, subdiv=4, flat_bottom=False, **grey))
+    for k, (x, y, z, size) in enumerate(((0.5, 0.5, 1.61, 0.46), (-0.52, 0.48, 1.61, 0.42), (0.52, -0.5, 1.61, 0.4))):
+        parts.append(stone((size, size * 0.95, size * 0.85), location=(x, y, z), rotation=(0, 0, k), seed=92 + k, **grey))
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            for k in range(3):
+                a = k * math.tau / 3 + sx + sy * 0.6
+                size = rng.uniform(0.34, 0.44)
+                parts.append(stone((size, size * 0.85, size * 0.8), rotation=(0, 0, a), seed=100 + len(parts), moss=0.2,
+                                   location=(sx * 0.72 + math.cos(a) * 0.17, sy * 0.72 + math.sin(a) * 0.17, -0.02), **grey))
+    detail.bake_prop(parts, "boulder_sling_post", budget=1500, size=1024, preview_elevation=25, ray=0.05)
 
 
 def torch():
@@ -1416,6 +1498,7 @@ def moon_lantern():
 PROPS = {
     "campfire": campfire, "tent": tent, "fence": fence, "gate_posts": gate_posts, "gate_leaf": gate_leaf,
     "watch_post": watch_post, "torch": torch,
+    "long_sling_post": long_sling_post, "boulder_sling_post": boulder_sling_post,
     "woodpile": woodpile, "crate": crate, "barrel": barrel,
     "hammer": hammer, "moon_lantern": moon_lantern,
 }
