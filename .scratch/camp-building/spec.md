@@ -2,7 +2,7 @@
 
 Status: ready-for-agent
 
-Agreed with the user on 2026-12-31 in a `/grill-with-docs` session on "improve base building and add progression". The terms (camp rank, upgrade, unlock, campsite, blueprint, work site) are in `GLOSSARY.md`. This is the first of two projects; the second, a new campsite, is outlined under Further Notes and gets its own spec after the user has played this one.
+Agreed with the user on 2026-12-31 in a `/grill-with-docs` session on "improve base building and add progression". The terms (camp rank, upgrade, unlock, campsite, blueprint, work site) are in `GLOSSARY.md`. Tickets 01&ndash;15 are in `issues/`; 01, 03 and 04 can start at once. This is the first of two projects; the second, a new campsite, is outlined under Further Notes and gets its own spec after the user has played this one.
 
 ## Problem Statement
 
