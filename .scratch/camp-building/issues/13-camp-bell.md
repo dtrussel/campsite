@@ -1,6 +1,6 @@
 # 13: Camp Bell
 
-Status: ready-for-agent
+Status: claimed
 Blocked by: 11
 
 **What to build:** Winning Chapter 2 opens the Camp Bell. Once a night a hero rings it and the mobs around it are stunned for a moment.
