@@ -34,7 +34,7 @@ Roadmap phases 0–7 are implemented, plus the audio & feel pass
 (feature 016) and repair with the full resource set (feature 017):
 - clay pits, mushroom patches and junk piles;
 - Glow Shards from imps;
-- Feed the Fire, the Berry Snack and the Stone Hearth at the campfire;
+- Feed the Fire, the Berry Snack and two camp ranks (Stone Ring, Stone Hearth) at the campfire;
 - Snap Traps and Glow Lanterns in the build menu;
 - hammer repairs by Leo and by Nela.
 

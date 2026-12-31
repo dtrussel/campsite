@@ -147,13 +147,14 @@ and answers a perk pick at once with the first card (or, with
 lives in `Announcements`, and the display applies none of them:
 
 - **Time of day:** the day, sunset, night and dawn banners.
-- **The morning's news:** the day chest, then tonight's omen (its name,
-  tip and icon). Both are raised with the day itself, so they queue
-  behind the "Day N" banner: each is handed once no story card or perk
-  pick is open and the banner before it has gone. One cut off before it
-  could be read (by a level-up, say) is handed again; nightfall and the
-  end of the run drop the rest. `banner_seconds()` says how long a banner
-  stays, and the HUD's fade uses it.
+- **The day's news:** the day chest, then tonight's omen (its name, tip
+  and icon), and what a new camp rank opened. Each is raised together
+  with something else (the day itself, a level-up), so they queue: each
+  is handed once no story card or perk pick is open and the banner before
+  it has gone. One cut off before it could be read is handed again. The
+  end of the run drops the rest, and nightfall what is over by then
+  (`Banner.lasts` keeps a camp rank). `banner_seconds()` says how long a
+  banner stays, and the HUD's fade uses it.
 - **Mob arrivals:** it connects to each `MobSpawner` as it enters the
   tree. A building-breaker, a thief and the boss each get their own
   banner and colour; a thief's theft and escape say what it took. The
@@ -243,11 +244,23 @@ bandage slots from the player's hero's `can_use_signature_move()`,
 resource tray, the day dial, the lantern dial, tonight's omen (from the
 morning until dawn), the `BuildBar` (one `BuildSlot` for each building
 `BuildManager` offers; a click or a number key goes to
-`BuildManager.choose()`, and a slot can wear a padlock with a reason) and
+`BuildManager.choose()`, and a slot wears a padlock while `BuildOffer`
+has a reason against it) and
 the `RescuePlate`, which goes above the open bar. Push badges rise above
 both. It keeps the sunset vignette pulse, the
 boss's summoning pulse and the lantern chime, which are feedback, not
 announcements.
+
+**What is on offer** has one home,
+`game/scripts/buildings/build_offer.gd`. `BuildOffer.reason_off(definition)`
+is "" or why a building cannot be built yet (today its
+`needs_camp_rank`); the bar, `BuildManager.choose()` and
+`enter_build_mode()` and the HUD's build slot all ask it.
+`rank_reason(rank)` answers for anything else with a rank, and
+`opened_by(rank)` lists what a rank opens. The rank itself is
+`BaseCore.rank`, raised by the `&"camp_rank"` recipes, with
+`rank_raised` for whoever wants to know. New conditions go in there.
+What is paid for is a separate question (`BuildManager.cost_of`).
 
 The **building card** (`game/scripts/ui/building_card.gd`, added by
 `main.gd`, on a layer under the HUD) shows one finished building and the
@@ -813,7 +826,7 @@ The saving systems, and what each saves:
 | `PerkManager` | each hero's `"perks"`; the reset zeroes the perk clock and reshuffles the deal |
 | `CraftingManager` | nothing; the reset clears the craft in progress |
 | `Announcements` | `"met_mobs"`: the mob kinds met this run (their ids), so a Continue does not introduce them again; an old save without it loads as none met |
-| `BaseCore` (the campfire) | `"campfire"`: HP and hearth |
+| `BaseCore` (the campfire) | `"campfire"`: HP and the camp rank (an old save without a rank loads as rank 3) |
 | `BuildingSaves` | `"buildings"`: each building or blueprint's type, place, HP, construction progress and paid cost (`Building.save_entry` / `Building.rebuild`) |
 | `TorchSaves` | `"torches"`: the Ember Heart torches still burning, with their dawns left and radius (`Torch.save_entry` / `Torch.rebuild`) |
 | `MoonLantern` | `"lantern"`: its shards |

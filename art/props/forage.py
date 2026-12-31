@@ -38,9 +38,9 @@ STEM = (0.96, 0.92, 0.8)
 TIN = (0.62, 0.66, 0.7)
 RUST = (0.62, 0.34, 0.2)
 LABEL = (0.82, 0.24, 0.2)
-FIELDSTONE = (0.6, 0.57, 0.52)
-FIELDSTONE_LIGHT = (0.8, 0.75, 0.66)
-FIELDSTONE_DARK = (0.36, 0.33, 0.31)
+FIELDSTONE = (0.4, 0.37, 0.34)
+FIELDSTONE_LIGHT = (0.56, 0.52, 0.46)
+FIELDSTONE_DARK = (0.22, 0.2, 0.19)
 GLOW = (0.45, 0.95, 1.0)
 GLOW_DEEP = (0.55, 0.45, 1.0)
 
@@ -868,7 +868,7 @@ def glow_lantern():
 
 def stone_ring():
     """Big fieldstones laid shoulder to shoulder outside the campfire's own
-    cobbles: paler, squarer and mossy, with a few smaller ones on top."""
+    cobbles: broad, brown and mossy, with a few smaller ones on top."""
     common.reset(35)
     rng = random.Random(35)
     parts = []
@@ -882,7 +882,7 @@ def stone_ring():
     for i in range(count):
         a = i / count * math.tau + rng.uniform(-0.04, 0.04)
         lay((rng.uniform(0.7, 0.82), rng.uniform(0.38, 0.46), rng.uniform(0.32, 0.42)), 400 + i, a, -0.02,
-            0.45 if i % 3 == 0 else 0.0)
+            0.6 if i % 2 == 0 else 0.0)
         if i % 3 == 1:
             lay((rng.uniform(0.36, 0.44), 0.3, rng.uniform(0.2, 0.25)), 430 + i, a + math.pi / count, 0.24, 0.0)
     detail.bake_prop(parts, "stone_ring", budget=1400, size=512, ray=0.04, edge_strength=0.4)
