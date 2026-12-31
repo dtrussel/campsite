@@ -61,6 +61,15 @@ func _click_at(ground: Vector3, button: MouseButton) -> void:
 	await _click_screen(get_viewport().get_camera_3d().unproject_position(ground), button)
 
 
+## Moves the ghost over `ground`.
+func _aim(ground: Vector3) -> void:
+	await _camera_settles()
+	_move_mouse(get_viewport().get_camera_3d().unproject_position(ground))
+	for i in 2:
+		await get_tree().physics_frame
+		await get_tree().process_frame
+
+
 func _click_screen(point: Vector2, button: MouseButton) -> void:
 	_move_mouse(point)
 	for pressed in [true, false]:

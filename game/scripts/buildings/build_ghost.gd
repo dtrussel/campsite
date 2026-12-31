@@ -59,6 +59,29 @@ func blockers(except: Building = null) -> Array[Node]:
 		var body: Node = hit["collider"] as Node
 		if body != null and body != except and not body.is_in_group(BuildManager.GROUND_GROUP):
 			out.append(body)
+	out.append_array(_flat_buildings_under(except))
+	return out
+
+
+## Buildings that block nothing (traps), which no physics query meets.
+func _flat_buildings_under(except: Building) -> Array[Building]:
+	var out: Array[Building] = []
+	var ground: PackedVector2Array = _corners(global_transform, _definition.footprint_size)
+	for node in get_tree().get_nodes_in_group(Building.BUILDINGS_GROUP):
+		var building: Building = node as Building
+		if building != except and building.collision_layer == 0 and building.is_standing() and not Geometry2D.intersect_polygons(
+				ground, _corners(building.global_transform, building.footprint_size())).is_empty():
+			out.append(building)
+	return out
+
+
+## The ground a footprint of `size` covers at `where`, as blockers() sees it.
+static func _corners(where: Transform3D, size: Vector3) -> PackedVector2Array:
+	var half: Vector2 = Vector2(size.x - FenceSnap.TOUCH, size.z - FenceSnap.TOUCH) * 0.5
+	var out: PackedVector2Array = []
+	for corner in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+		var at: Vector3 = where * Vector3(corner.x * half.x, 0.0, corner.y * half.y)
+		out.append(Vector2(at.x, at.z))
 	return out
 
 

@@ -159,15 +159,6 @@ func _pick_up(building: Building) -> void:
 	await _press_action("Move")
 
 
-## Moves the ghost over `ground`.
-func _aim(ground: Vector3) -> void:
-	await _camera_settles()
-	_move_mouse(get_viewport().get_camera_3d().unproject_position(ground))
-	for i in 2:
-		await get_tree().physics_frame
-		await get_tree().process_frame
-
-
 func _move(building: Building, to: Vector3) -> void:
 	await _pick_up(building)
 	await _aim(to)
