@@ -5,7 +5,7 @@ Blocked by: 05
 
 **What to build:** The ground is calm and visibly painted, and the grass has the picked version's shapes, over the whole map, since the camp and the groves share both.
 
-- [ ] Ground and grass match the picked version, with no thin single blades and no grain.
+- [x] Ground and grass match the picked version, with no thin single blades and no grain.
 - [x] Heroes, mobs and pickups stand out on the ground by day and by night.
 - [x] The grass still moves in the wind, and keeps off the paths, the pond and the yard.
 - [x] Paths, lanes and grove grounds are still told apart.
