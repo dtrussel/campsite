@@ -50,7 +50,8 @@ func _ready() -> void:
 		["snack", _snack, 1.8, 1.4, 0.2, 0.0],
 		["trap", _trap, 2.2, 2.0, 0.15, 0.5],
 		["lantern", func() -> Node3D: return _custom("glow_lantern.glb", 1.0), 4.0, 2.4, 0.9, 0.5],
-		["hearth", _hearth, 3.2, 2.4, 0.25, 0.3],
+		["stone_ring", _camp_rank.bind(2), 3.2, 2.4, 0.25, 0.3],
+		["hearth", _camp_rank.bind(3), 3.2, 2.4, 0.25, 0.3],
 		# Buildings and Crafting Table recipes.
 		["wall", func() -> Node3D: return _custom("reinforced_wall.glb", 1.0), 3.0, 1.6, 0.55, 0.35],
 		["crate", func() -> Node3D: return _custom("storage_crate.glb", 1.0), 2.6, 1.8, 0.35, 0.5],
@@ -595,8 +596,8 @@ func _refill() -> Node3D:
 	return root
 
 
-func _hearth() -> Node3D:
+func _camp_rank(rank: int) -> Node3D:
 	var root: Node3D = _campfire_custom()
-	root.add_child(_custom("hearth_ring.glb", 1.0))
+	root.add_child(BaseCore.look_of(rank))
 	return root
 

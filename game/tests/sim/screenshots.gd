@@ -24,7 +24,7 @@ func _ready() -> void:
 	# A sample autosave so the title shows Continue.
 	SaveManager.set_save_path("user://screenshot_save.json")
 	var sample: FileAccess = FileAccess.open("user://screenshot_save.json", FileAccess.WRITE)
-	sample.store_string(SaveManager.serialize({"nights_to_win": 7, "day": 3, "inventory": {}, "campfire": {"hp": 150, "hearth": false},
+	sample.store_string(SaveManager.serialize({"nights_to_win": 7, "day": 3, "inventory": {}, "campfire": {"hp": 150, "rank": 1},
 		"buildings": [], "player": {"xp": 0, "stick": false}, "sibling": {"xp": 0, "slingshot": false, "task": 0}, "stats": {}}))
 	sample.close()
 	var title: Node = load("res://scenes/ui/TitleScreen.tscn").instantiate()
@@ -246,7 +246,8 @@ func _ready() -> void:
 
 	# The Stone Hearth, a snap trap and a glow lantern by the fire,
 	# and a glow shard pickup lying in the grass.
-	CraftingManager.craft(_recipe(&"stone_hearth"), player)
+	while (fire as BaseCore).rank < BaseCore.MAX_RANK:
+		(fire as BaseCore).raise_rank()
 	for spec in [["res://scenes/buildings/SnapTrap.tscn", Vector3(3.2, 0, 3.5)],
 			["res://scenes/buildings/ReinforcedWall.tscn", Vector3(4.5, 0, -1.0)],
 			["res://scenes/buildings/StorageCrate.tscn", Vector3(-4.6, 0, 1.8)],

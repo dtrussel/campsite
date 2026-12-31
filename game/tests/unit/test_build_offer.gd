@@ -1,0 +1,56 @@
+extends "res://tests/unit/unit_test.gd"
+
+## What can be built at each camp rank.
+
+const CAMPFIRE: PackedScene = preload("res://scenes/base/CampfireCore.tscn")
+
+var _fire: BaseCore = null
+
+
+func after_each() -> void:
+	if _fire != null:
+		_fire.free()
+
+
+func test_with_no_campfire_only_rank_1_is_on_offer() -> void:
+	check_eq(_on_offer(), [&"wooden_fence", &"storage_crate", &"crafting_table"], "the first rank's buildings")
+
+
+func test_each_rank_opens_more() -> void:
+	_camp()
+	check_eq(_on_offer(), [&"wooden_fence", &"storage_crate", &"crafting_table"], "rank 1")
+	_fire.raise_rank()
+	check_eq(_on_offer(), [&"wooden_fence", &"reinforced_wall", &"watch_post", &"snap_trap", &"storage_crate", &"crafting_table"], "rank 2")
+	_fire.raise_rank()
+	check_eq(_on_offer().size(), 7, "rank 3 has all seven")
+
+
+func test_a_locked_building_says_which_rank_it_needs() -> void:
+	_camp()
+	check_eq(_reason(&"watch_post"), "Needs camp rank 2", "the Watch Post at rank 1")
+	check_eq(_reason(&"glow_lantern"), "Needs camp rank 3", "the Glow Lantern at rank 1")
+	_fire.raise_rank()
+	check_eq(_reason(&"watch_post"), "", "the Watch Post at rank 2")
+	check_eq(_reason(&"glow_lantern"), "Needs camp rank 3", "the Glow Lantern at rank 2")
+
+
+func test_what_a_rank_opened() -> void:
+	check_eq(_ids(BuildOffer.opened_by(2)), [&"reinforced_wall", &"watch_post", &"snap_trap"], "rank 2")
+	check_eq(_ids(BuildOffer.opened_by(3)), [&"glow_lantern"], "rank 3")
+
+
+func _camp() -> void:
+	_fire = CAMPFIRE.instantiate() as BaseCore
+	(Engine.get_main_loop() as SceneTree).current_scene.add_child(_fire)
+
+
+func _on_offer() -> Array:
+	return _ids(BuildManager.get_known_definitions().filter(BuildOffer.is_on))
+
+
+func _reason(id: StringName) -> String:
+	return BuildOffer.reason_off(BuildManager.get_definition(id))
+
+
+func _ids(definitions: Array) -> Array:
+	return definitions.map(func(definition: BuildingDefinition) -> StringName: return definition.id)

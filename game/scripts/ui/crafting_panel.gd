@@ -12,7 +12,7 @@ extends CanvasLayer
 const CRAFT_RANGE: float = 4.0
 
 var _root: Control = null
-var _rows: Array = []   # [{ recipe, button, row }]
+var _rows: Array = []   # [{ recipe, button, reason, row }]
 var _station: StringName = &""
 var _header_icon: TextureRect = null
 var _table_hint: Control = null
@@ -57,11 +57,14 @@ func _ready() -> void:
 		var spacer_row: Control = Control.new()
 		spacer_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(spacer_row)
+		# Why it is listed but off now ("By day only").
+		var reason: Label = UiKit.label("", 16, Color(1.0, 0.6, 0.5))
+		row.add_child(reason)
 		var button: Button = HudWidgets.icon_button("check", "", _on_craft.bind(recipe), Color(0.55, 0.9, 0.4), null, false, 44)
 		button.tooltip_text = recipe.display_name
 		row.add_child(button)
 		column.add_child(row)
-		_rows.append({ "recipe": recipe, "button": button, "row": row })
+		_rows.append({ "recipe": recipe, "button": button, "reason": reason, "row": row })
 	# At the campfire, before a table exists: "build a table for more".
 	_table_hint = HBoxContainer.new()
 	_table_hint.add_theme_constant_override("separation", 6)
@@ -133,13 +136,14 @@ func _process(_delta: float) -> void:
 
 
 ## Shows the current station's recipes (campfire or table) that are on
-## offer (a tool tier once the tier before it is owned) and enables
+## offer (a tool tier or camp rank only as the next one) and enables
 ## the ones that can be made right now.
 func _refresh() -> void:
 	for row in _rows:
 		var recipe: CraftingRecipe = row["recipe"]
 		(row["row"] as Control).visible = recipe.station == _station and CraftingManager.is_offered(recipe)
 		(row["button"] as Button).disabled = not CraftingManager.can_craft(recipe)
+		(row["reason"] as Label).text = CraftingManager.reason_off(recipe)
 	_header_icon.texture = Fx.icon("table" if _station == CraftingRecipe.STATION_TABLE else "campfire")
 	_table_hint.visible = _station == CraftingRecipe.STATION_CAMPFIRE and not CraftingManager.has_table()
 

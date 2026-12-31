@@ -297,8 +297,8 @@ func _run_continue_scenario() -> void:
 	var buildings: int = get_tree().get_nodes_in_group(Building.BUILDINGS_GROUP).size()
 	_check(buildings == (data["buildings"] as Array).size(), "buildings restored (%d)" % buildings)
 	var fire: BaseCore = _campfire()
-	_check(fire.has_hearth == bool(data["campfire"]["hearth"]) and fire.current_hp == int(data["campfire"]["hp"]),
-		"campfire restored (%d HP, hearth %s)" % [fire.current_hp, fire.has_hearth])
+	_check(fire.rank == int(data["campfire"]["rank"]) and fire.current_hp == int(data["campfire"]["hp"]),
+		"campfire restored (%d HP, camp rank %d)" % [fire.current_hp, fire.rank])
 	var player: Node = get_tree().get_first_node_in_group("player")
 	_check(ProgressionManager.get_xp(player) == int(data["player"]["xp"]) and int(player.get("tool_tier")) == int(data["player"]["tier"]),
 		"Leo's progress restored (level %d)" % ProgressionManager.get_level(player))
@@ -364,17 +364,13 @@ func _check_repair_and_traps(player: Node3D, companion: Node3D, fence: Building)
 	var fire_hp: int = fire.current_hp
 	_check(CraftingManager.craft(feed, player) and fire.current_hp == fire_hp + fire.repair_per_tap, "fed the fire (+%d)" % fire.repair_per_tap)
 
-	# Stone Hearth: once per run, more max HP.
-	ResourceManager.add(&"clay", 5)
-	ResourceManager.add(&"stone", 4)
-	var hearth: CraftingRecipe = _recipe(&"stone_hearth")
-	var max_before: int = fire.max_hp
-	_check(CraftingManager.craft(hearth, player), "built the stone hearth")
-	_check(fire.has_hearth and fire.max_hp == max_before + fire.hearth_bonus_hp and fire.current_hp == fire.max_hp,
-		"hearth raised campfire max HP to %d and healed it" % fire.max_hp)
-	ResourceManager.add(&"clay", 5)
-	ResourceManager.add(&"stone", 4)
-	_check(not CraftingManager.can_craft(hearth), "hearth only once per run")
+	# The camp ranks, one after the other, before what they open is used.
+	for id in [&"stone_ring", &"stone_hearth"]:
+		var raise: CraftingRecipe = _recipe(id)
+		for item in raise.inputs:
+			ResourceManager.add(item, int(raise.inputs[item]))
+		_check(CraftingManager.craft(raise, player) and fire.current_hp == fire.max_hp, "crafted the %s" % raise.display_name)
+	_check(fire.rank == 3 and fire.max_hp == 225, "the camp is at rank 3 with a campfire of 225 HP")
 
 	# Berry Snack: crafted, then eaten first with R.
 	ResourceManager.add(&"berries", 3)

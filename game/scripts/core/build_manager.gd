@@ -17,6 +17,8 @@ extends Node
 
 signal build_mode_entered(definition: BuildingDefinition)
 signal build_mode_exited
+## The player chose `definition` on the bar, but it is not on offer yet.
+signal choice_refused(definition: BuildingDefinition, reason: String)
 signal building_placed(building: Node)
 signal building_completed(building: Node)
 signal blueprint_removed(building: Node)
@@ -108,7 +110,8 @@ func _party_wood_discount() -> int:
 	return 0
 
 
-## The buildings on offer, in the order of the build bar.
+## The buildings on the build bar, in its order. BuildOffer says which of
+## them can be built yet.
 func get_known_definitions() -> Array[BuildingDefinition]:
 	return _definitions
 
@@ -131,7 +134,7 @@ func is_in_build_mode() -> bool:
 
 
 func enter_build_mode(definition: BuildingDefinition) -> bool:
-	if definition == null or definition.get_scene() == null:
+	if definition == null or not BuildOffer.is_on(definition) or definition.get_scene() == null:
 		return false
 	if is_in_build_mode():
 		_destroy_ghost()
@@ -159,9 +162,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		if is_in_build_mode():
 			exit_build_mode()
 		else:
-			var first: BuildingDefinition = _definitions[0] if not _definitions.is_empty() else null
-			if first != null:
-				enter_build_mode(first)
+			for definition in _definitions:
+				if enter_build_mode(definition):
+					break
 		return
 
 	if not is_in_build_mode():
@@ -208,10 +211,15 @@ static func number_key(idx: int) -> String:
 
 
 ## The player picks `definition` in build mode, by its picture on the
-## build bar or its number key.
+## build bar or its number key. One not on offer yet leaves the choice as
+## it was.
 func choose(definition: BuildingDefinition) -> void:
-	if is_in_build_mode() and definition != _active_definition:
+	if not is_in_build_mode() or definition == _active_definition:
+		return
+	if BuildOffer.is_on(definition):
 		enter_build_mode(definition)
+	else:
+		choice_refused.emit(definition, BuildOffer.reason_off(definition))
 
 
 func _try_confirm() -> void:

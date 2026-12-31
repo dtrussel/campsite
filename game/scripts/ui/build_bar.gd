@@ -4,9 +4,10 @@ extends PanelContainer
 ## BuildBar
 ##
 ## Build mode's bar along the bottom of the screen, above the hero bar: a
-## BuildSlot for every building on offer, in the order of the number keys,
-## under a line with the chosen one's name and whether it can go where
-## the ghost stands. A click on a slot chooses it, as its key does
+## BuildSlot for every building, in the order of the number keys, under a
+## line with the chosen one's name and whether it can go where the ghost
+## stands. One not on offer yet wears a padlock, and choosing it only says
+## why. A click on a slot chooses it, as its key does
 ## (BuildManager has the keys). It shows while build mode is on, except
 ## under a perk pick, which has the mouse and the keys 1-3 to itself.
 
@@ -15,6 +16,8 @@ const PLACE_Y: float = -140.0
 const CAN_PLACE: String = "Click to place it"
 const BLOCKED: String = "It can't go here"
 const TOO_DEAR: String = "You need more for it"
+## How long the line says why a building cannot be chosen.
+const REFUSED_SECONDS: float = 2.5
 const _GAP: float = 6.0
 const _GOOD_COLOR: Color = Color(0.62, 0.92, 0.5)
 const _BAD_COLOR: Color = Color(1.0, 0.6, 0.5)
@@ -23,6 +26,9 @@ var _slots: Array[BuildSlot] = []
 var _row: HBoxContainer = null
 var _name: Label = null
 var _status: Label = null
+## The building last refused, and how long that is still said.
+var _refused: BuildingDefinition = null
+var _refused_left: float = 0.0
 
 
 func _init() -> void:
@@ -55,11 +61,17 @@ func _init() -> void:
 
 
 func _ready() -> void:
-	BuildManager.build_mode_entered.connect(func(_definition: BuildingDefinition) -> void: _refresh())
+	BuildManager.build_mode_entered.connect(func(_definition: BuildingDefinition) -> void:
+		_refused_left = 0.0
+		_refresh())
+	BuildManager.choice_refused.connect(func(definition: BuildingDefinition, _reason: String) -> void:
+		_refused = definition
+		_refused_left = REFUSED_SECONDS)
 	BuildManager.build_mode_exited.connect(_refresh)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	_refused_left -= delta
 	_refresh()
 
 
@@ -95,12 +107,16 @@ func _refresh() -> void:
 	visible = BuildManager.is_in_build_mode() and not PerkManager.is_picking()
 	if not visible:
 		return
-	var on_offer: Array[BuildingDefinition] = BuildManager.get_known_definitions()
-	if _slots.map(func(slot: BuildSlot) -> BuildingDefinition: return slot.definition) != on_offer:
-		_fill(on_offer)
+	var known: Array[BuildingDefinition] = BuildManager.get_known_definitions()
+	if _slots.map(func(slot: BuildSlot) -> BuildingDefinition: return slot.definition) != known:
+		_fill(known)
 	var chosen: BuildingDefinition = BuildManager.get_active_definition()
 	for slot in _slots:
-		slot.refresh(slot.definition == chosen)
+		slot.refresh(slot.definition == chosen, BuildOffer.reason_off(slot.definition))
+	if _refused_left > 0.0:
+		_name.text = _refused.display_name
+		_say(BuildOffer.reason_off(_refused), _BAD_COLOR)
+		return
 	_name.text = chosen.display_name
 	if BuildManager.can_place_here():
 		_say(CAN_PLACE, _GOOD_COLOR)
@@ -110,13 +126,13 @@ func _refresh() -> void:
 		_say(TOO_DEAR, _BAD_COLOR)
 
 
-func _fill(on_offer: Array[BuildingDefinition]) -> void:
+func _fill(known: Array[BuildingDefinition]) -> void:
 	for slot in _slots:
 		_row.remove_child(slot)
 		slot.queue_free()
 	_slots.clear()
-	for i in on_offer.size():
-		var slot: BuildSlot = BuildSlot.new(on_offer[i], BuildManager.number_key(i))
+	for i in known.size():
+		var slot: BuildSlot = BuildSlot.new(known[i], BuildManager.number_key(i))
 		# A right-click goes on to the bar (_gui_input).
 		slot.mouse_filter = Control.MOUSE_FILTER_PASS
 		slot.pressed.connect(func() -> void:

@@ -96,6 +96,8 @@ func _buildings() -> Node3D:
 	for building in BuildManager.get_known_definitions():
 		all.add_child(_look_of(building.get_scene()))
 	all.add_child(_look_of(Torch.SCENE))
+	for rank in range(2, BaseCore.MAX_RANK + 1):
+		all.add_child(BaseCore.look_of(rank))
 	return all
 
 

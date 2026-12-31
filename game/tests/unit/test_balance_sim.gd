@@ -10,7 +10,7 @@ const Reflex = preload("res://tests/sim/sim_reflex.gd")
 
 
 func test_prepared_camp_builds_up_to_the_agreed_one_by_night_3() -> void:
-	check_eq(Prep.camp_for(3), {"fences": 4, "traps": 1, "torches": 2, "tool_tier": 1}, "night 3 has the modest camp")
+	check_eq(Prep.camp_for(3), {"camp_rank": 2, "fences": 4, "traps": 1, "torches": 2, "tool_tier": 1}, "night 3 has the modest camp")
 	for item in Prep.camp_for(3).keys():
 		check(Prep.camp_for(1)[item] <= Prep.camp_for(2)[item] and Prep.camp_for(2)[item] <= Prep.camp_for(3)[item],
 			"%s never go down over the days" % item)

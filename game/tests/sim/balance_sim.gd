@@ -35,7 +35,8 @@ extends Node
 ## Prepared, at each nightfall (sim_prep.gd):
 ##   night 1   2 Wooden Fences (N, S), 1 torch
 ##   night 2   4 fences (one per lane), 2 torches
-##   night 3+  4 fences, 1 Snap Trap (N), 2 torches, tool tier 1
+##   night 3+  camp rank 2 (raised that day, which heals the campfire),
+##             4 fences, 1 Snap Trap (N), 2 torches, tool tier 1
 ## Each day whatever broke is built again, fences are mended and the trap
 ## refilled. The hero gets the XP for what is new, as in the game.
 ##
@@ -50,7 +51,7 @@ extends Node
 ##
 ## What it leaves out: days are skipped (both heroes heal to full, as 200
 ## s of regen would do, but nothing is gathered, eaten or repaired by
-## hand and the campfire is never mended), the prepared camp has no
+## hand and the campfire is mended only by a new camp rank), the prepared camp has no
 ## Crafting Table, the Moon Lantern gets no shards, and the hero never
 ## dodges, retreats or picks targets cleverly.
 
@@ -309,6 +310,10 @@ func _walk_back(distance: float) -> void:
 ## Brings the camp up to what a prepared player has on `night`.
 func _prepare(night: int) -> void:
 	var camp: Dictionary = Prep.camp_for(night)
+	for recipe in CraftingManager.get_recipes():
+		if recipe.camp_rank > _fire.rank and recipe.camp_rank <= int(camp["camp_rank"]):
+			_fire.raise_rank()
+			_earn_recipe_xp(recipe.id)
 	_build(&"wooden_fence", Prep.FENCE_SPOTS.slice(0, camp["fences"]), _fences)
 	_build(&"snap_trap", Prep.TRAP_SPOTS.slice(0, camp["traps"]), _traps)
 	for fence in _fences.values():

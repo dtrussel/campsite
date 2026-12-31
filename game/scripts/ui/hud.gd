@@ -768,7 +768,7 @@ func _refresh_slots() -> void:
 	(_slots[&"craft"] as HudWidgets.AbilitySlot).set_state(craft_ready)
 	var can_build: bool = false
 	for definition in BuildManager.get_known_definitions():
-		can_build = can_build or ResourceManager.can_afford(BuildManager.cost_of(definition))
+		can_build = can_build or (BuildOffer.is_on(definition) and ResourceManager.can_afford(BuildManager.cost_of(definition)))
 	(_slots[&"build"] as HudWidgets.AbilitySlot).set_state(can_build)
 	(_slots[&"build"] as HudWidgets.AbilitySlot).highlight = BuildManager.is_in_build_mode()
 

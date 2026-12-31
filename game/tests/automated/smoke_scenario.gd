@@ -119,6 +119,12 @@ func _campfire() -> BaseCore:
 	return get_tree().get_first_node_in_group("base_core") as BaseCore
 
 
+## Raises the camp to `rank`, as its recipes would.
+func _raise_rank(rank: int) -> void:
+	while _campfire().rank < rank:
+		_campfire().raise_rank()
+
+
 func _spawn_mob(definition: MobDefinition, position: Vector3) -> Mob:
 	var mob: Mob = definition.get_scene().instantiate() as Mob
 	get_tree().current_scene.add_child(mob)
