@@ -30,13 +30,19 @@ func _init(caption: String, picture: String, on_run: Callable) -> void:
 
 ## Everything the card offers for `building`, in its order.
 static func of(building: Building) -> Array[BuildingAction]:
-	return [_dismantle(building)]
+	return [_move(building), _dismantle(building)]
 
 
 ## Whether the card would show `other` just the same.
 func looks_like(other: BuildingAction) -> bool:
 	return label == other.label and glyph == other.glyph and items == other.items \
 		and items_word == other.items_word and note == other.note and reason_off == other.reason_off
+
+
+static func _move(building: Building) -> BuildingAction:
+	var action: BuildingAction = BuildingAction.new("Move", "footsteps", BuildManager.start_move.bind(building))
+	action.reason_off = BuildingMove.reason_off(building)
+	return action
 
 
 static func _dismantle(building: Building) -> BuildingAction:

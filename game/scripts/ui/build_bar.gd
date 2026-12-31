@@ -9,10 +9,13 @@ extends PanelContainer
 ## the ghost stands. A click on a slot chooses it, as its key does
 ## (BuildManager has the keys). It shows while build mode is on, except
 ## under a perk pick, which has the mouse and the keys 1-3 to itself.
+## While a finished building is moved it is only the line: there is
+## nothing to choose or to pay.
 
 ## The bottom edge's offset from the screen's.
 const PLACE_Y: float = -140.0
 const CAN_PLACE: String = "Click to place it"
+const CAN_PUT_DOWN: String = "Click to put it down"
 const BLOCKED: String = "It can't go here"
 const TOO_DEAR: String = "You need more for it"
 const _GAP: float = 6.0
@@ -95,6 +98,7 @@ func _refresh() -> void:
 	visible = BuildManager.is_in_build_mode() and not PerkManager.is_picking()
 	if not visible:
 		return
+	_row.visible = not BuildManager.is_moving()
 	var on_offer: Array[BuildingDefinition] = BuildManager.get_known_definitions()
 	if _slots.map(func(slot: BuildSlot) -> BuildingDefinition: return slot.definition) != on_offer:
 		_fill(on_offer)
@@ -103,8 +107,8 @@ func _refresh() -> void:
 		slot.refresh(slot.definition == chosen)
 	_name.text = chosen.display_name
 	if BuildManager.can_place_here():
-		_say(CAN_PLACE, _GOOD_COLOR)
-	elif ResourceManager.can_afford(BuildManager.cost_of(chosen)):
+		_say(CAN_PUT_DOWN if BuildManager.is_moving() else CAN_PLACE, _GOOD_COLOR)
+	elif BuildManager.is_moving() or ResourceManager.can_afford(BuildManager.cost_of(chosen)):
 		_say(BLOCKED, _BAD_COLOR)
 	else:
 		_say(TOO_DEAR, _BAD_COLOR)
