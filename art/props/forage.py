@@ -6,7 +6,8 @@
 - snap_trap_base / snap_trap_jaw: a wooden snap trap (jaws animate in Godot)
 - glow_lantern:                a stone-footed post with a caged glow crystal
 - glow_shard:                  a small glowing crystal (imp drop pickup)
-- hearth_ring:                 clay bricks around the campfire (Stone Hearth)
+- stone_ring:                  fieldstones around the campfire (camp rank 2)
+- hearth_ring:                 clay bricks around the campfire (camp rank 3)
 
 Run: python art/props/forage.py [prop ...]"""
 
@@ -24,7 +25,7 @@ from mathutils import Matrix, Vector, noise  # noqa: E402
 from lib import common, detail, paint_bake, preview  # noqa: E402
 from nature.rocks import boulder  # noqa: E402
 from props.camp import (BARK as BARK_COL, END_GRAIN as END_GRAIN_COL, IRON, WOOD, WOOD_DARK, WOOD_LIGHT, block, colour_wood, log, rope_ring,  # noqa: E402
-                        stake)
+                        stake, stone)
 
 CLAY = (0.78, 0.42, 0.24)
 CLAY_LIGHT = (0.9, 0.58, 0.36)
@@ -37,6 +38,9 @@ STEM = (0.96, 0.92, 0.8)
 TIN = (0.62, 0.66, 0.7)
 RUST = (0.62, 0.34, 0.2)
 LABEL = (0.82, 0.24, 0.2)
+FIELDSTONE = (0.4, 0.37, 0.34)
+FIELDSTONE_LIGHT = (0.56, 0.52, 0.46)
+FIELDSTONE_DARK = (0.22, 0.2, 0.19)
 GLOW = (0.45, 0.95, 1.0)
 GLOW_DEEP = (0.55, 0.45, 1.0)
 
@@ -862,6 +866,28 @@ def glow_lantern():
                      edge_strength=0.4)
 
 
+def stone_ring():
+    """Big fieldstones laid shoulder to shoulder outside the campfire's own
+    cobbles: broad, brown and mossy, with a few smaller ones on top."""
+    common.reset(35)
+    rng = random.Random(35)
+    parts = []
+    count = 11
+    radius = 1.2
+
+    def lay(size, seed, angle, z, moss):
+        parts.append(stone(size, location=(math.cos(angle) * radius, math.sin(angle) * radius, z),
+                           rotation=(0, 0, angle + math.pi / 2 + rng.uniform(-0.12, 0.12)), seed=seed,
+                           base=FIELDSTONE, light=FIELDSTONE_LIGHT, dark=FIELDSTONE_DARK, moss=moss))
+    for i in range(count):
+        a = i / count * math.tau + rng.uniform(-0.04, 0.04)
+        lay((rng.uniform(0.7, 0.82), rng.uniform(0.38, 0.46), rng.uniform(0.32, 0.42)), 400 + i, a, -0.02,
+            0.6 if i % 2 == 0 else 0.0)
+        if i % 3 == 1:
+            lay((rng.uniform(0.36, 0.44), 0.3, rng.uniform(0.2, 0.25)), 430 + i, a + math.pi / count, 0.24, 0.0)
+    detail.bake_prop(parts, "stone_ring", budget=1400, size=512, ray=0.04, edge_strength=0.4)
+
+
 def hearth_ring():
     """Clay bricks laid in a ring just outside the campfire stones: chipped,
     fired unevenly, sooted on the faces toward the fire."""
@@ -1063,7 +1089,8 @@ def crafting_table():
 PROPS = {
     "clay_pit": clay_pit, "clay_pit_dug": clay_pit_dug, "mushrooms": mushrooms, "mushrooms_picked": mushrooms_picked,
     "junk_pile": junk_pile, "junk_pile_picked": junk_pile_picked, "snap_trap_base": snap_trap_base,
-    "snap_trap_jaw": snap_trap_jaw, "glow_shard": glow_shard, "glow_lantern": glow_lantern, "hearth_ring": hearth_ring,
+    "snap_trap_jaw": snap_trap_jaw, "glow_shard": glow_shard, "glow_lantern": glow_lantern, "stone_ring": stone_ring,
+    "hearth_ring": hearth_ring,
     "reinforced_wall": reinforced_wall, "storage_crate": storage_crate, "crafting_table": crafting_table,
 }
 

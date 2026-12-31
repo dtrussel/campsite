@@ -5,9 +5,9 @@ extends RefCounted
 ## build up to that, and later nights keep it.
 
 const CAMPS: Array[Dictionary] = [
-	{"fences": 2, "traps": 0, "torches": 1, "tool_tier": 0},
-	{"fences": 4, "traps": 0, "torches": 2, "tool_tier": 0},
-	{"fences": 4, "traps": 1, "torches": 2, "tool_tier": 1},
+	{"camp_rank": 1, "fences": 2, "traps": 0, "torches": 1, "tool_tier": 0},
+	{"camp_rank": 1, "fences": 4, "traps": 0, "torches": 2, "tool_tier": 0},
+	{"camp_rank": 2, "fences": 4, "traps": 1, "torches": 2, "tool_tier": 1},
 ]
 
 ## Where things go, in the order they are built. The fences stand across
@@ -18,7 +18,7 @@ const TRAP_SPOTS: Array[Vector3] = [Vector3(0, 0, -6)]
 const TORCH_SPOTS: Array[Vector3] = [Vector3(2.2, 0, -2.2), Vector3(-2.2, 0, 2.2)]
 
 
-## The camp at the fall of `night`: how many fences, traps and torches,
-## and the hero's tool tier.
+## The camp at the fall of `night`: its rank, how many fences, traps and
+## torches, and the hero's tool tier.
 static func camp_for(night: int) -> Dictionary:
 	return CAMPS[clampi(night, 1, CAMPS.size()) - 1]

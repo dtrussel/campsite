@@ -19,6 +19,8 @@ extends Node
 
 signal build_mode_entered(definition: BuildingDefinition)
 signal build_mode_exited
+## The player chose `definition` on the bar, but it is not on offer yet.
+signal choice_refused(definition: BuildingDefinition, reason: String)
 signal building_placed(building: Node)
 signal building_completed(building: Node)
 signal blueprint_removed(building: Node)
@@ -113,7 +115,8 @@ func _party_wood_discount() -> int:
 	return 0
 
 
-## The buildings on offer, in the order of the build bar.
+## The buildings on the build bar, in its order. BuildOffer says which of
+## them can be built yet.
 func get_known_definitions() -> Array[BuildingDefinition]:
 	return _definitions
 
@@ -136,7 +139,11 @@ func is_in_build_mode() -> bool:
 
 
 func enter_build_mode(definition: BuildingDefinition) -> bool:
-	if definition == null or definition.get_scene() == null:
+	return definition != null and BuildOffer.is_on(definition) and _show_ghost_of(definition)
+
+
+func _show_ghost_of(definition: BuildingDefinition) -> bool:
+	if definition.get_scene() == null:
 		return false
 	if is_in_build_mode():
 		_destroy_ghost()
@@ -150,9 +157,10 @@ func enter_build_mode(definition: BuildingDefinition) -> bool:
 
 
 ## Picks up a finished building: build mode with it as the ghost, until it
-## is put down or the move is cancelled (exit_build_mode, nightfall).
+## is put down or the move is cancelled (exit_build_mode, nightfall). One
+## that stands can be moved whether or not it is on offer now.
 func start_move(building: Building) -> bool:
-	if BuildingMove.reason_off(building) != "" or not enter_build_mode(building.definition):
+	if BuildingMove.reason_off(building) != "" or not _show_ghost_of(building.definition):
 		return false
 	_ghost_yaw_degrees = building.global_rotation_degrees.y
 	_move = BuildingMove.new(building)
@@ -179,9 +187,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		if is_in_build_mode():
 			exit_build_mode()
 		else:
-			var first: BuildingDefinition = _definitions[0] if not _definitions.is_empty() else null
-			if first != null:
-				enter_build_mode(first)
+			for definition in _definitions:
+				if enter_build_mode(definition):
+					break
 		return
 
 	if not is_in_build_mode():
@@ -245,10 +253,15 @@ static func number_key(idx: int) -> String:
 
 
 ## The player picks `definition` in build mode, by its picture on the
-## build bar or its number key. Not during a move.
+## build bar or its number key. One not on offer yet leaves the choice as
+## it was. Not during a move.
 func choose(definition: BuildingDefinition) -> void:
-	if is_in_build_mode() and not is_moving() and definition != _active_definition:
+	if not is_in_build_mode() or is_moving() or definition == _active_definition:
+		return
+	if BuildOffer.is_on(definition):
 		enter_build_mode(definition)
+	else:
+		choice_refused.emit(definition, BuildOffer.reason_off(definition))
 
 
 func _begin_line() -> void:

@@ -19,6 +19,7 @@ build_seconds = 3.0
 footprint_size = Vector3(1.6, 1.2, 0.45)
 ui_color = Color(0.6, 0.55, 0.5, 1)
 sort_order = 15
+needs_camp_rank = 2
 place_sound = &"stone_place"
 icon = ExtResource("9_icon")
 snap_family = &"fence"

@@ -54,7 +54,7 @@ worked:
 - [ ] Right-click a damaged fence to fix it; give Nela the Repair task
       with **V**.
 - [ ] At the campfire: Feed the Fire, cook a Berry Snack (eat it with
-      **R**), and lay the Stone Hearth.
+      **R**), and lay the Stone Ring and later the Stone Hearth.
 - [ ] Pick up a Glow Shard an imp dropped; build a Snap Trap (**B**, **3**)
       and a Glow Lantern (**B**, **4**).
 - [ ] Send the sibling to guard the camp with **G**.

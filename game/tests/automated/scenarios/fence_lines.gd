@@ -165,10 +165,13 @@ func _check_gate() -> void:
 	_check(placed.size() == 1 and placed[0].definition.id == &"gate" and ResourceManager.get_count(&"wood") == 16
 		and placed[0].global_position.distance_to(_middle + Vector3(1.6, 0, 0)) < 0.01,
 		"a gate lines up with a fence, and a drag places just the one")
+	_raise_rank(2)
+	ResourceManager.add(&"stone", 10)
+	ResourceManager.add(&"clay", 10)
 	BuildManager.enter_build_mode(BuildManager.get_definition(&"reinforced_wall"))
 	await _point_at(_middle + Vector3(3.4, 0, 0.2))
-	_check(_ghosts()[0].global_position.distance_to(_middle + Vector3(3.2, 0, 0)) < 0.01, "a wall lines up with a gate")
-	await _point_at(_middle + Vector3(1.6, 0, 0.3))
+	_check(_ghosts()[0].is_shown_valid and _ghosts()[0].global_position.distance_to(_middle + Vector3(3.2, 0, 0)) < 0.01, "a wall lines up with a gate")
+	await _point_at(_middle + Vector3(1.6, 0, 0.1))
 	_check(not _ghosts()[0].is_shown_valid, "nothing else can stand on it")
 	await _clear(fence)
 

@@ -15,6 +15,8 @@ extends Resource
 @export var footprint_size: Vector3 = Vector3(1.0, 1.0, 1.0)
 @export var ui_color: Color = Color.WHITE
 @export var sort_order: int = 100        # lower comes first in the build bar
+## The camp rank that opens it (BuildOffer).
+@export_range(1, 3) var needs_camp_rank: int = 1
 ## Sound when placed (AudioLibrary id).
 @export var place_sound: StringName = &"place"
 ## Seconds of hammering from blueprint to building.

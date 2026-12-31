@@ -323,9 +323,9 @@ Pine trees give wood, and mushroom patches are now only scenery.
 | Name        | Rarity   | Cap | Source | Uses |
 |-------------|----------|-----|--------|------|
 | Wood        | Common   | 20  | Trees and pines | Every building, torches, Feed the Fire, repairs, table crafts |
-| Stone       | Common   | 20  | Rocks | Watch Post, Crate, Table, Reinforced Wall, Stone Hearth |
+| Stone       | Common   | 20  | Rocks | Watch Post, Crate, Table, Reinforced Wall, both camp ranks |
 | Berries     | Common   | 20  | Berry bushes | Eat (R), Berry Snack, Bandage |
-| Clay        | Uncommon | 20  | Clay pits in the NE and SW corners | Reinforced Wall, Stone Hearth, tier 3 tools |
+| Clay        | Uncommon | 20  | Clay pits in the NE and SW corners | Reinforced Wall, camp rank 3, tier 3 tools |
 | Scrap       | Rare     | 20  | Junk piles near the E and S spawn lanes | Trap, Lantern, Table, every tool tier, Trap Refill |
 | Glow Shards | Rare     | 10  | Imps (12% chance per kill, and at least every 7th) and every bramble beast | Glow Lantern, the Moon Lantern, tier 2 and 3 tools |
 
@@ -374,6 +374,27 @@ These are stored as `ResourceDefinition` `.tres` files; see the architecture doc
 - **Wooden Fence** (placeable by the player).
 - **Watch Post** (placeable by the player, companions can be assigned).
 
+### Camp rank
+
+The camp grows through three ranks in a run. It starts at rank 1, never
+drops, and is raised at the campfire's crafting panel, which lists only
+the next rank.
+
+| Rank | Recipe | Campfire | Opens |
+|------|--------|----------|-------|
+| 1 | &ndash; | 150 HP | Wooden Fence, Gate, Storage Crate, Crafting Table |
+| 2 | Stone Ring | 175 HP, a ring of big stones | Reinforced Wall, Watch Post, Snap Trap |
+| 3 | Stone Hearth | 225 HP, a ring of clay bricks | Glow Lantern |
+
+- Raising the rank finishes at once and heals the campfire fully, so it
+  works only in the day and sunset phases. At night and dawn the recipe
+  is listed with "By day only".
+- A banner names what the new rank opened. It waits for a level-up's
+  banner and a perk pick, and Continue does not show it again.
+- The costs fit a stash of 20, without a Storage Crate. Torches and
+  tools do not depend on the rank.
+- A run saved before camp ranks goes on at rank 3 with its saved HP.
+
 ### Build mode
 
 - The player toggles build mode with **B**, and with it the **build bar**
@@ -381,7 +402,9 @@ These are stored as `ResourceDefinition` `.tres` files; see the architecture doc
   costs now (dimmed when it cannot be paid, what is short in red) and
   its number key (1&ndash;9, then 0; an eleventh is by click only). A
   click on a picture or its key chooses it. Above the pictures stand the
-  chosen building's name and whether it can go where the ghost is. The
+  chosen building's name and whether it can go where the ghost is. A
+  building the camp rank does not open yet wears a padlock; choosing it
+  says "Needs camp rank 2" and changes nothing. The
   bar steps aside for a long story card and is away during a perk pick.
 - A &ldquo;ghost&rdquo; building follows the cursor.
 - Green ghost = valid placement; red ghost = invalid (overlapping, off
@@ -524,7 +547,8 @@ but not while a mob is at the campfire: that one comes first.
 | Feed the Fire | Campfire | 1 Wood | +20 campfire HP (only while it is damaged) |
 | Torch | Campfire | 2 Wood | A torch (plant with Q): slows mobs within 4.2 m and burns them for 2 damage/s |
 | Berry Snack | Campfire | 3 Berries | A snack (R: +35 HP) |
-| Stone Hearth | Campfire | 5 Clay + 4 Stone | Campfire +75 max HP, fully healed; once per run |
+| Stone Ring | Campfire | 10 Wood + 5 Stone | Camp rank 2 (see "Camp rank"); by day only |
+| Stone Hearth | Campfire | 5 Clay + 8 Stone + 2 Scrap | Camp rank 3, once rank 2 is reached; by day only |
 | Bandage | Table | 2 Berries + 1 Wood | X next to the companion: +25 HP, or a revive |
 | Sturdy Stick | Table | 4 Wood + 2 Scrap | Leo's tool tier 1 (see below) |
 | Ember Stick | Table | 3 Wood + 2 Scrap + 2 Glow Shards | Leo's tier 2 |

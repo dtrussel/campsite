@@ -20,6 +20,8 @@ func run() -> void:
 		hero.set_physics_process(false)
 	Party.player_hero().global_position = Vector3(3.0, 0.0, 6.0)
 	await _camera_settles()
+	await _check_locked()
+	_raise_rank(BaseCore.MAX_RANK)
 	await _check_opens_and_closes()
 	await _check_costs_follow_the_stash()
 	await _check_pick_by_click()
@@ -27,6 +29,33 @@ func run() -> void:
 	await _check_says_whether_it_can_be_placed()
 	await _check_eleven()
 	await _close_main()
+
+
+## At rank 1: what the rank does not open yet wears a padlock, and
+## neither its key, a click on it nor placing gets past that.
+func _check_locked() -> void:
+	_fill_stash(20)
+	await _press(&"toggle_build_mode")
+	await _point(_screen(SPOT))
+	var locked: Array = _slots().filter(func(slot: BuildSlot) -> bool: return slot.is_locked()).map(
+		func(slot: BuildSlot) -> StringName: return slot.definition.id)
+	_check(locked == [&"reinforced_wall", &"watch_post", &"snap_trap", &"glow_lantern"], "rank 1 has four padlocks on the bar (%s)" % [locked])
+	var before: int = _blueprints().size()
+	await _press_key(KEY_4)
+	_check(_chosen() == [&"wooden_fence"] and _bar().status_text() == "Needs camp rank 2" and _label_on_screen(_bar(), "Watch Post"),
+		"the Watch Post's key says it needs camp rank 2, and the fence stays chosen")
+	await _click(_slot(&"glow_lantern").get_global_rect().get_center(), MOUSE_BUTTON_LEFT)
+	_check(_chosen() == [&"wooden_fence"] and _bar().status_text() == "Needs camp rank 3" and _blueprints().size() == before,
+		"a click on the Glow Lantern says rank 3, and nothing is placed")
+	_check(await _wait_until(func() -> bool: return _bar().status_text() != "Needs camp rank 3" and _label_on_screen(_bar(), "Wooden Fence"),
+		BuildBar.REFUSED_SECONDS + 1.0), "then the bar is back to the fence")
+	_check(not BuildManager.enter_build_mode(BuildManager.get_definition(&"watch_post")), "no placement of a locked building starts")
+	_raise_rank(2)
+	await _frames(2)
+	_check(not _slot(&"watch_post").is_locked() and _slot(&"glow_lantern").is_locked(), "rank 2 takes the Watch Post's padlock off at once")
+	await _press_key(KEY_4)
+	_check(_chosen() == [&"watch_post"], "and its key chooses it")
+	await _press(&"toggle_build_mode")
 
 
 func _check_opens_and_closes() -> void:

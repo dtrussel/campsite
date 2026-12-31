@@ -9,7 +9,8 @@ extends Resource
 ##
 ## A recipe can instead have an `effect` on the camp:
 ##   &"feed_fire"    - heals the campfire (only while it is damaged)
-##   &"stone_hearth" - upgrades the campfire (once per run)
+##   &"camp_rank"    - raises the camp to `camp_rank`, the next one (only
+##                     by day)
 ##   &"tool_tier"    - the next tier of a hero's signature tool (Leo's
 ##                     Sturdy Stick, then Ember Stick; Nela's Slingshot).
 ##                     The hero whose `signature_tiers` names this recipe
@@ -21,7 +22,8 @@ extends Resource
 ## res://assets/icons/) is shown as their result in the crafting panel.
 
 const EFFECT_TOOL_TIER: StringName = &"tool_tier"
-const EFFECTS: Array[StringName] = [&"feed_fire", &"stone_hearth", EFFECT_TOOL_TIER, &"trap_refill"]
+const EFFECT_CAMP_RANK: StringName = &"camp_rank"
+const EFFECTS: Array[StringName] = [&"feed_fire", EFFECT_CAMP_RANK, EFFECT_TOOL_TIER, &"trap_refill"]
 const STATION_CAMPFIRE: StringName = &"campfire"
 const STATION_TABLE: StringName = &"table"
 
@@ -32,6 +34,8 @@ const STATION_TABLE: StringName = &"table"
 @export var output_id: StringName = &""
 @export var output_amount: int = 1
 @export var effect: StringName = &""
+## The rank a &"camp_rank" recipe raises the camp to.
+@export var camp_rank: int = 0
 @export var station: StringName = &"campfire"
 @export var icon_name: String = ""
 @export var xp_reward: int = 3

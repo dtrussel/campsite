@@ -53,18 +53,30 @@ func get_recipes() -> Array[CraftingRecipe]:
 
 ## Whether the crafting panel lists `recipe` now. A tool tier is listed
 ## while it is the next one for a hero in the camp, so an owned tier is
-## off the list; every other recipe always is on it.
+## off the list, and so with camp ranks; every other recipe always is on
+## it.
 func is_offered(recipe: CraftingRecipe) -> bool:
 	if recipe == null:
 		return false
+	if recipe.effect == CraftingRecipe.EFFECT_CAMP_RANK:
+		return recipe.camp_rank == BuildOffer.camp_rank() + 1
 	if recipe.effect != CraftingRecipe.EFFECT_TOOL_TIER:
 		return true
 	var holder: Hero = _tier_owner(recipe.id)
 	return holder != null and holder.tool_tier == holder.tier_of_recipe(recipe.id) - 1
 
 
+## Why a listed `recipe` cannot be made at this time of day, whatever the
+## stash holds, or "". Raising the camp rank heals the campfire fully, so
+## it cannot be kept for a bad night.
+func reason_off(recipe: CraftingRecipe) -> String:
+	if recipe.effect == CraftingRecipe.EFFECT_CAMP_RANK and not TimeManager.is_daytime():
+		return TimeManager.BY_DAY_ONLY
+	return ""
+
+
 func can_craft(recipe: CraftingRecipe) -> bool:
-	if recipe == null or not ResourceManager.can_afford(recipe.inputs) or not _effect_possible(recipe):
+	if recipe == null or not ResourceManager.can_afford(recipe.inputs) or reason_off(recipe) != "" or not _effect_possible(recipe):
 		return false
 	if recipe.output_id != &"" and ResourceManager.room_for(recipe.output_id) < recipe.output_amount:
 		return false
@@ -101,7 +113,7 @@ func _campfire() -> BaseCore:
 
 
 ## Whether an effect recipe can do anything right now (no wasted wood on
-## a full campfire, the hearth only once, a tool tier only as the next).
+## a full campfire, a tool tier or camp rank only as the next).
 func _effect_possible(recipe: CraftingRecipe) -> bool:
 	match recipe.effect:
 		&"":
@@ -109,9 +121,9 @@ func _effect_possible(recipe: CraftingRecipe) -> bool:
 		&"feed_fire":
 			var fire: BaseCore = _campfire()
 			return fire != null and fire.get_missing_hp() > 0
-		&"stone_hearth":
+		CraftingRecipe.EFFECT_CAMP_RANK:
 			var fire: BaseCore = _campfire()
-			return fire != null and not fire.has_hearth and not fire.is_destroyed
+			return fire != null and not fire.is_destroyed and is_offered(recipe)
 		CraftingRecipe.EFFECT_TOOL_TIER:
 			# A hero's next tool tier, whichever role the hero plays.
 			var holder: Hero = _tier_owner(recipe.id)
@@ -153,5 +165,5 @@ func _apply_effect(recipe: CraftingRecipe) -> void:
 			Fx.burst(&"repair", fire.global_position + Vector3(0, 0.8, 0))
 			Fx.float_text(fire, "+%d" % fire.repair_per_tap, Color(0.55, 1.0, 0.6), 1.8)
 			GameManager.record(&"repairs")
-		&"stone_hearth":
-			fire.build_hearth()
+		CraftingRecipe.EFFECT_CAMP_RANK:
+			fire.raise_rank()

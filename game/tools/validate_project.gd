@@ -131,6 +131,8 @@ func _validate_data() -> void:
 		_check_id(building.id, building.resource_path, building_ids)
 		_check_scene(building.scene_path, building.resource_path)
 		_check_items(building.cost, item_ids, building.resource_path)
+		if building.needs_camp_rank < 1 or building.needs_camp_rank > BaseCore.MAX_RANK:
+			_fail("%s needs camp rank %d; there are ranks 1 to %d" % [building.resource_path, building.needs_camp_rank, BaseCore.MAX_RANK])
 		if building.draws_lines and building.snap_family == &"":
 			_fail("%s is drawn as a row but has no snap_family" % building.resource_path)
 		if building.snap_family != &"" and building.footprint_size.x < building.footprint_size.z:
@@ -177,6 +179,7 @@ func _validate_data() -> void:
 		if recipe.result_icon() == null:
 			_fail("%s has no result icon (output item icon or icon_name)" % recipe.resource_path)
 
+	_validate_camp_ranks()
 	_validate_heroes(recipe_ids)
 	_validate_hero_contact_times()
 	_validate_hero_clip_records()
@@ -221,6 +224,36 @@ func _validate_data() -> void:
 	for key in needed.keys():
 		if not obtainable.has(StringName(key)):
 			_fail("item '%s' is needed by a cost/recipe but nothing produces it" % key)
+
+
+## Every camp rank after the first has one recipe, made at the campfire,
+## that a stash with no Storage Crate can hold, and opens a building; and
+## the campfire has HP and a look for it.
+func _validate_camp_ranks() -> void:
+	ResourceManager.reset()
+	var ranks: Array[int] = []
+	for res in DefinitionLoader.load_all("res://resources/recipes/"):
+		var recipe: CraftingRecipe = res as CraftingRecipe
+		if recipe.effect != CraftingRecipe.EFFECT_CAMP_RANK:
+			if recipe.camp_rank != 0:
+				_fail("%s has a camp_rank but not the camp_rank effect" % recipe.resource_path)
+			continue
+		ranks.append(recipe.camp_rank)
+		if recipe.station != CraftingRecipe.STATION_CAMPFIRE:
+			_fail("%s raises the camp rank, so it is made at the campfire" % recipe.resource_path)
+		for item in recipe.inputs:
+			if int(recipe.inputs[item]) > ResourceManager.get_cap(StringName(item)):
+				_fail("%s costs %d %s, more than a stash holds (%d)" % [recipe.resource_path, int(recipe.inputs[item]), item, ResourceManager.get_cap(StringName(item))])
+	ranks.sort()
+	if ranks != Array(range(2, BaseCore.MAX_RANK + 1), TYPE_INT, &"", null):
+		_fail("the camp rank recipes raise to %s; every rank from 2 to %d needs one" % [ranks, BaseCore.MAX_RANK])
+	for rank in range(2, BaseCore.MAX_RANK + 1):
+		if BuildOffer.opened_by(rank).is_empty():
+			_fail("camp rank %d opens no building" % rank)
+	var fire: BaseCore = (load("res://scenes/base/CampfireCore.tscn") as PackedScene).instantiate() as BaseCore
+	if fire.rank_hp.size() != BaseCore.MAX_RANK or BaseCore.RANK_LOOKS.size() != BaseCore.MAX_RANK:
+		_fail("the campfire needs HP and a look for each of its %d ranks" % BaseCore.MAX_RANK)
+	fire.free()
 
 
 ## The audio library: every listed id has at least one variant file,

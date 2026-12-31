@@ -1,6 +1,6 @@
 # 11: Unlocked buildings, starting with the Scarecrow
 
-Status: ready-for-agent
+Status: claimed
 Blocked by: 02
 
 **What to build:** Winning Chapter 1 opens the Scarecrow for good. From rank 2 on, it can be built, and imps near it go for it instead of the campfire.

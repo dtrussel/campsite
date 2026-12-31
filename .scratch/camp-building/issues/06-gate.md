@@ -20,6 +20,6 @@ Blocked by: 03
 - `Gate` (`game/scripts/buildings/gate.gd`) stands on a physics layer of its own, 6 "gates": mobs collide with it, heroes do not, the ghost and the mouse see it, and the navigation mesh does not. At many angles the gap it leaves between two fences is too narrow for the mesh, so a `NavigationLink3D` leads paths through its middle.
 - It lets heroes through as a blueprint too, and mobs are stopped by the blueprint as by a fence's.
 - *Start* values: 4 wood, 40 HP, 2 s to build, 1.6 x 1.2 x 0.3 m. It opens when a hero is within 0.9 m of the footprint, shuts at 1.3 m, and swings 100 degrees in 0.25 s.
-- It is second on the bar (`sort_order` 12), so the number keys after 1 move up by one. It has no camp rank yet: ticket 02 was not in.
+- It is second on the bar (`sort_order` 12), so the number keys after 1 move up by one. It is on offer at camp rank 1, the default of `needs_camp_rank`.
 - For 08: a scene with `gate.gd`, collision layer 32, its own definition, models and Collision box, and the leaf's hinge at `Visual/Leaf`. The models are `gate_posts` (600 triangles) and `gate_leaf` (850) in `art/props/camp.py`.
 - The small gap that ring halves drawn from both ends can leave (03) is still there: a Gate is as wide as a fence and does not close it.

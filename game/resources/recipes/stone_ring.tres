@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="CraftingRecipe" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/crafting/crafting_recipe.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"stone_ring"
+display_name = "Stone Ring"
+description = "Big stones around the campfire: camp rank 2. New buildings open, and the campfire is healed and holds 175 HP. By day only."
+inputs = {
+&"wood": 10,
+&"stone": 5
+}
+effect = &"camp_rank"
+camp_rank = 2
+icon_name = "stone_ring"
+xp_reward = 10
+sort_order = 30
