@@ -13,7 +13,7 @@ Blocked by: 11, 12
 
 ## Comments
 
-**2026-12-31, built.** Pictures, the code from before the feature on the left and now on the right, all on Medium: `captures/final-day.webp`, `final-sunset`, `final-night`, `final-night-fight`, `final-title` (as it opens, from the back, with Mum home), `final-hero-select` (Leo and Nela picked, with badges) and `final-groves` (the four groves by day).
+**2026-12-31, built.** Pictures, the code from before the feature on the left and now on the right, all on Medium: `captures/final-day.webp`, `final-sunset`, `final-night`, `final-night-fight`, `final-title` (as it opens, from the back, with Mum home), `final-hero-select` (the same save on both sides: a new one, and one with badges) and `final-groves` (the four groves by day).
 
 **Left for the user:** the first three boxes. **Left open on purpose:** the spec and this ticket are not `done` before the final pictures are approved, the laptop test (ticket 10) is made and the code is reviewed; the roadmap row says so.
 
@@ -34,4 +34,22 @@ Blocked by: 11, 12
 - On hero select, with many badges, the "Start with" row lies over the heroes' hair and forehead. It did before.
 - The Woodlot's trees and one northern pine still hide a hero behind them.
 
-**Not checked:** a real graphics card, other window sizes than 1280x720, the omens' nights, Chapter 2's boss night, title and hero select on High.
+**Not checked:** a real graphics card, title and hero select on High. (Other window sizes, the omens' nights and the boss night: see below.)
+
+**2026-12-31, after the code review**
+
+- **Load time** against `4032b57` (before the feature), in ms, software renderer at 1280x720 on Medium, a temporary scene as in ticket 06, seven starts of each in turn. Median (lowest to highest):
+
+  | | Before | Now |
+  |---|---|---|
+  | Load the scene | 757 (739-811) | 919 (798-1151) |
+  | Build the camp | 654 (645-724) | 688 (672-990) |
+  | First frame drawn | 1151 (1049-1531) | 1113 (1043-1417) |
+  | **First open, all** | **2593 (2454-3058)** | **2733 (2553-3423)** |
+  | Open the camp again | 733 (630-829) | 723 (671-1068) |
+
+  About where it was: some 0.15 s more on the first open, nearly all of it in loading the scene, and nothing the second time. Not fixed. A real graphics card is not measured.
+- **Makes way:** the pond's boulders, the old stump, the jack-o'-lanterns and the two patches of brown mushrooms could be built on and stayed visible; they make way now. Trees, pines, lantern posts and the signpost can still be built on and stay. The Moon Lantern's shrine has no collider either: a building can stand in it. The validator names any dressing that does neither.
+- **Lamps on the ground:** on Low their picture is half as fine and painted every other frame; no pixel in the four camp views differs by more than 3%. On every level it is painted only when a lamp has changed.
+- **The approved camp is unchanged:** in the four views on Medium 99 to 445 of 921,600 pixels differ from the build before this review, at most 7 of them by more than 3%.
+- **Also looked at:** all four omens' nights and the Moon-Eater's night in Chapter 2 on Medium, and the title, hero select, day, night and boss at 1920x1080, 1024x768 and 1280x800. The game keeps 16:9 and puts bars above and below, so the layout is the same everywhere. No new clashes. Low and High at sunset, at night and in a night fight: `captures/camp-final-levels-dusk-night.webp`.
