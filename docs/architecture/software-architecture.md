@@ -246,6 +246,15 @@ badges rise above. It keeps the sunset vignette pulse, the
 boss's summoning pulse and the lantern chime, which are feedback, not
 announcements.
 
+The **building card** (`game/scripts/ui/building_card.gd`, added by
+`main.gd`, on a layer under the HUD) shows one finished building and the
+list from `BuildingAction.of(building)`
+(`game/scripts/buildings/building_action.gd`). An action is a caption, a
+picture, the items it costs or gives, a note, the reason it is off and a
+callable; the card only draws it. The rules live in the action's own
+module (`Dismantle`), which checks them again when it runs. To add an
+action, add it to that list.
+
 Tests do not reach into the HUD: rules are checked at `Announcements`
 through the recorder, and one smoke check (`announcements.gd`) hands
 the real HUD a banner, a story card and a toast and finds them on
