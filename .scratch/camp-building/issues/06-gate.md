@@ -1,6 +1,6 @@
 # 06: Gate
 
-Status: ready-for-agent
+Status: claimed
 Blocked by: 03
 
 **What to build:** A Gate that closes a ring of fences without locking the heroes in: heroes walk through it, mobs must chew it down.

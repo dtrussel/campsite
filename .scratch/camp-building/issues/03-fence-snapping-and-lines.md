@@ -14,7 +14,7 @@ Blocked by: none
 - [x] Buildings outside the family (crate, post, trap) neither snap nor drag.
 - [x] Which buildings snap together is data, so the Gate (06) can join.
 - [x] Unit tests cover where a piece snaps and how a line is split and paid for. A smoke scenario drags a line it can only partly pay for.
-- [ ] `tools/check.sh` passes.
+- [x] `tools/check.sh` passes.
 
 ## Comments
 
@@ -24,5 +24,6 @@ Built as three modules in `game/scripts/buildings/`: `FenceSnap` (where a piece 
 - *Start* values: a piece snaps when the cursor is within 0.9 m of where its middle would go (`FenceSnap.REACH`); a row has at most 16 pieces (`FenceLine.MAX_PIECES`); a drag under half a piece (0.8 m) is a click.
 - A corner covers the end of the piece it joins, flush on the outside. An end that is joined already is not on offer. The middle of a piece does not draw, so a click there still takes an unstarted blueprint back.
 - A row runs along its first piece or at a right angle to it; pieces turn to lie along it. A row begun at a snapped piece stays joined to that end when it turns.
+- A drag begun on an unstarted blueprint leaves it alone; only a click takes it back.
 - Fences and walls are now placed when the button is let go, not when it is pressed; other buildings as before.
 - Esc or right-click during a drag drops the row but stays in build mode; a second press leaves it.

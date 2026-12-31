@@ -194,7 +194,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif _selected_number(event) > 0:
 		_select_index(_selected_number(event) - 1)
 	elif event.is_action_pressed("confirm_build"):
-		if _active_definition.draws_lines and not is_moving() and _blueprint_under_ghost() == null:
+		if _active_definition.draws_lines and not is_moving():
 			_begin_line()
 		else:
 			_try_confirm()
@@ -288,6 +288,9 @@ func _finish_line() -> void:
 		places.append(ghost.global_transform)
 	var is_placed: Array[bool] = _line_paid
 	_drop_line()
+	if places.size() == 1:
+		_try_confirm()  # a click, which may take a blueprint back
+		return
 	for i in places.size():
 		if is_placed[i]:
 			_pay_and_place(places[i])

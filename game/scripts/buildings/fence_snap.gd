@@ -43,7 +43,7 @@ static func standing(tree: SceneTree, family: StringName, except: Building = nul
 		return out
 	for node in tree.get_nodes_in_group(Building.BUILDINGS_GROUP):
 		var building: Building = node as Building
-		if building == null or building == except or building.is_queued_for_deletion() or building.definition == null:
+		if building == null or building == except or not building.is_standing() or building.definition == null:
 			continue
 		if building.definition.snap_family == family:
 			out.append(Piece.new(building.global_transform, building.definition.footprint_size))

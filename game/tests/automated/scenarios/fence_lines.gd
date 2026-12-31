@@ -15,6 +15,7 @@ func run() -> void:
 	await _check_snapping()
 	await _check_row_partly_paid()
 	await _check_row_round_something()
+	await _check_row_from_a_blueprint()
 	await _check_dropped_drags()
 	await _check_other_buildings()
 	BuildManager.exit_build_mode()
@@ -115,6 +116,24 @@ func _check_row_round_something() -> void:
 	_check(spots == [0.0, 2.0, 3.0] and ResourceManager.get_count(&"wood") == 0,
 		"the piece that does not fit is skipped and costs nothing (%s)" % [spots])
 	await _clear(crate)
+
+
+## A drag that begins on an unstarted blueprint draws from there; only a
+## click takes the blueprint back.
+func _check_row_from_a_blueprint() -> void:
+	_stock_wood(6)
+	var from: Vector3 = _middle + Vector3(-2.4, 0, 0)
+	var crate: Building = BuildManager.place_blueprint(BuildManager.get_definition(&"storage_crate"), Transform3D(Basis(), from), {})
+	await _frames()
+	BuildManager.enter_build_mode(BuildManager.get_definition(&"wooden_fence"))
+	await _drag(from, from + Vector3(3.2, 0, 0))
+	await _let_go()
+	_check(is_instance_valid(crate) and crate.is_standing() and _blueprints().size() == 3 and ResourceManager.get_count(&"wood") == 0,
+		"a drag begun on a blueprint leaves it, and places the pieces beyond it")
+	await _point_at(from)
+	await _click()
+	_check(_blueprints().size() == 2, "a click takes it back")
+	await _clear()
 
 
 func _check_dropped_drags() -> void:
