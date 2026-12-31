@@ -1,6 +1,6 @@
 # 07: Upgrades, starting with Fence to Wall
 
-Status: ready-for-agent
+Status: claimed
 Blocked by: 02, 04
 
 **What to build:** The whole upgrade path, on its first case: from rank 2, a Wooden Fence's card offers Reinforced Wall for the difference in cost. A hero hammers it up in place while the fence keeps standing. The rules are in the spec's "Upgrades" section.
