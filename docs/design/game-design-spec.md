@@ -389,7 +389,7 @@ the next rank.
 - Raising the rank finishes at once and heals the campfire fully, so it
   works only in the day and sunset phases. At night and dawn the recipe
   is listed with "By day only".
-- A banner names what the new rank opened. It waits for a level-up's
+- A banner names the buildings and upgrades the new rank opened. It waits for a level-up's
   banner and a perk pick, and Continue does not show it again.
 - The costs fit a stash of 20, without a Storage Crate. Torches and
   tools do not depend on the rank.
