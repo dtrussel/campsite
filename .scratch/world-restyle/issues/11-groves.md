@@ -26,15 +26,15 @@ Blocked by: 10
 
 | Day | High | Medium | Low |
 |---|---|---|---|
-| Camp (limit 570 / 1,150, 445 / 685, 312 / 316) | 563 / 1,074 → 528 / 893 | 435 / 642 → 422 / 615 | 305 / 297 → 304 / 298 |
-| Pine Grove | 574 / 1,219 → 519 / 918 | 403 / 645 → 390 / 571 | 279 / 279 → 272 / 241 |
-| Stony Pond | 492 / 880 → 470 / 744 | 367 / 470 → 361 / 439 | 291 / 254 → 291 / 248 |
-| Woodlot | 591 / 1,185 → 527 / 921 | 433 / 667 → 411 / 626 | 302 / 304 → 294 / 297 |
-| Fairy Ring | 549 / 1,003 → 481 / 798 | 418 / 606 → 389 / 559 | 313 / 314 → 294 / 281 |
+| Camp (limit 570 / 1,150, 445 / 685, 312 / 316) | 563 / 1,074 → 528 / 887 | 435 / 642 → 422 / 614 | 305 / 297 → 304 / 298 |
+| Pine Grove | 574 / 1,219 → 517 / 899 | 403 / 645 → 389 / 563 | 279 / 279 → 272 / 236 |
+| Stony Pond | 492 / 880 → 467 / 732 | 367 / 470 → 358 / 431 | 291 / 254 → 289 / 243 |
+| Woodlot | 591 / 1,185 → 525 / 912 | 433 / 667 → 409 / 621 | 302 / 304 → 294 / 296 |
+| Fairy Ring | 549 / 1,003 → 481 / 795 | 418 / 606 → 387 / 558 | 313 / 314 → 293 / 281 |
 
-"Now" includes ticket 12. By night every view is under its limit; the highest are 540 / 1,014 of 565 / 1,075 on Medium and 396 / 513 of 420 / 540 on Low, both in the camp.
+"Now" includes ticket 12. By night every view is under its limit; the highest are 540 / 1,012 of 565 / 1,075 on Medium and 396 / 512 of 420 / 540 on Low, both in the camp.
 
-**The forest wall with the new pines** (old left, new right: `captures/forest-wall-new-pines.webp`): one kind of leaf from the grove to the wall, by day and night. With the camera in the north-west corner (Leo at (-15, -15)), by day: Low 333k triangles → 271k (the old pines were over the limit of 316k there), Medium 648k → 560k, High 1,115k → 926k; draw calls 279 → 281, 368 → 370, 524 → 526. Two pines there can still hide a hero, as before.
+**The forest wall with the new pines** (old left, new right: `captures/forest-wall-new-pines.webp`): one kind of leaf from the grove to the wall, by day and night. With the camera in the north-west corner (Leo at (-15, -15)), by day: Low 333k triangles → 261k (the old pines were over the limit of 316k there), Medium 648k → 548k, High 1,115k → 904k; draw calls the same (279, 368, 524). Two pines there can still hide a hero, as before.
 
 - **Easy to thin out:** Low draws half the ferns. `FERN_GROUPS`, `BUSHES` and `beds` in `grove_plants.gd` and `GROVES` in `yard_field.gd` are the knobs.
 - **Still weak:** the giant old pine stands out of view until one walks to the back of its grove, so the fallen trunk is what one sees first. The Woodlot's three big trees hide a hero behind them and shade the chopping block, as before. The meadow west of the pond is plain. By night the Resin trees are brighter than they were. The clay pits stand out by day, but little by night.

@@ -69,7 +69,7 @@ def boughs(rng, tiers, tones):
         for row in range(rows):
             t = (0.3, 0.6, 0.88)[row]
             r, h = slope(z, radius, height, droop, t)
-            long = (0.5, 0.56, 0.68)[row] * (1.0 - 0.3 * up_tree)
+            long = (0.48, 0.52, 0.6)[row] * (1.0 - 0.3 * up_tree)
             wide = (0.34, 0.42, 0.42)[row] * (1.0 - 0.3 * up_tree)
             count = max(5, round(math.tau * r / (wide * 0.66)))
             turn = rng.random() * math.tau
@@ -160,7 +160,7 @@ def build(name, seed, count, base_radius, total, tones=AUTUMN):
     step = (total - z) / (count + 0.4)
     tiers = []
     for i in range(count):
-        radius = base_radius * 0.86 * (1.0 - i / max(count - 1, 1) * 0.62)
+        radius = base_radius * 0.72 * (1.0 - i / max(count - 1, 1) * 0.62)
         tiers.append((z, radius, step * 1.55, step * 0.45))
         z += step
     cones = common.join([shell(*tier, tones[0]) for tier in tiers], "cones")
