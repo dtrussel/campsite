@@ -375,7 +375,13 @@ These are stored as `ResourceDefinition` `.tres` files; see the architecture doc
 
 ### Build mode
 
-- The player toggles build mode (e.g. with **B**).
+- The player toggles build mode with **B**, and with it the **build bar**
+  along the bottom of the screen: a picture of each building, what it
+  costs now (dimmed when it cannot be paid, what is short in red) and
+  its number key (1&ndash;9, then 0; an eleventh is by click only). A
+  click on a picture or its key chooses it. Above the pictures stand the
+  chosen building's name and whether it can go where the ghost is. The
+  bar steps aside for a long story card and is away during a perk pick.
 - A &ldquo;ghost&rdquo; building follows the cursor.
 - Green ghost = valid placement; red ghost = invalid (overlapping, off
   terrain, or insufficient resources).
@@ -808,7 +814,8 @@ started losing night 3 (perk cards ticket 07).
 | Sprint               | **Shift** (later)      |
 | Interact / gather    | **E** (later)          |
 | Attack               | **Left mouse** (later) |
-| Toggle build mode    | **B** (later)          |
+| Toggle build mode    | **B**                  |
+| Choose a building    | **1&ndash;9, 0** / click on the build bar |
 | Place building       | **Left mouse**         |
 | Cancel build         | **Right mouse / Esc**  |
 | Open a building's card | **Left mouse**       |

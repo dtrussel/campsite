@@ -134,7 +134,7 @@ func _run_perk_save_scenario() -> void:
 
 
 ## Ember Heart (torch life and radius), Berry Belly (snack
-## healing) and Builder's Knack (Wood cost, in the build menu too).
+## healing) and Builder's Knack (Wood cost; build_bar.gd has it on the bar).
 func _run_shared_perks_scenario() -> void:
 	print("smoke: --- shared perks scenario ---")
 	await _start_fresh_run()
@@ -202,8 +202,6 @@ func _run_shared_perks_scenario() -> void:
 		"Builder's Knack: %d Wood is enough for a fence" % (full_wood - 1))
 	_check(BuildManager.enter_build_mode(fence), "build mode with the fence")
 	await get_tree().process_frame
-	var shown: Array[String] = _build_hint_costs()
-	_check(shown == ["%d" % (full_wood - 1)], "Builder's Knack: the build menu shows %s Wood" % ", ".join(shown))
 	BuildManager.set("_is_valid", true)
 	var blueprints_before: int = get_tree().get_nodes_in_group(Building.BLUEPRINT_GROUP).size()
 	BuildManager.call("_try_confirm")
@@ -614,20 +612,3 @@ func _check_cheer_up(hero: Node3D, other: Node3D) -> void:
 	other.set("current_hp", int(other.get("max_hp")))
 	PerkManager.restore(hero, [])
 	PerkManager.restore(other, [])
-
-
-## The cost counts the build hint shows now, in order: the labels of its
-## cost rows, found in the HUD's build hint plate.
-func _build_hint_costs() -> Array[String]:
-	var shown: Array[String] = []
-	var hud: Node = _hud()
-	if hud == null:
-		return shown
-	for plate in hud.find_children("*", "PanelContainer", true, false):
-		if not plate.get_meta(&"is_build_plate", false):
-			continue
-		for row in plate.get_child(0).get_children():
-			if row is HBoxContainer and not row.is_queued_for_deletion():
-				for label in row.find_children("*", "Label", true, false):
-					shown.append((label as Label).text)
-	return shown

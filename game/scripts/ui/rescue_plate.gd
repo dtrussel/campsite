@@ -7,18 +7,22 @@ extends PanelContainer
 ## bar. Down, the player sees who is coming and the seconds left, then
 ## the rescue's progress; helping the companion up shows its progress
 ## too. Hidden the rest of the time. While a perk pick is open it drops
-## over the hero bar, clear of the cards.
+## over the hero bar, clear of the cards; while the build bar is open it
+## goes up above that.
 
 ## The bottom edge's offset from the screen's: above the hero bar, or over
 ## it during a perk pick.
 const PLACE_Y: float = -136.0
 const PLACE_Y_PICKING: float = -20.0
+const _BUILD_BAR_GAP: float = 6.0
 const BAR_SIZE: Vector2 = Vector2(300, 16)
 const _WAIT_COLOR: Color = Color(0.85, 0.32, 0.22)
 const _WAIT_TOP: Color = Color(1.0, 0.62, 0.42)
 const _HELP_COLOR: Color = Color(0.33, 0.62, 0.24)
 const _HELP_TOP: Color = Color(0.62, 0.86, 0.42)
 
+## The build bar, which has the place above the hero bar first.
+var build_bar: Control = null
 var _text: Label = null
 var _seconds: Label = null
 var _bar: HudWidgets.StatBar = null
@@ -74,6 +78,8 @@ func _process(_delta: float) -> void:
 func _show(text: String, ratio: float, color: Color, top: Color, seconds: String = "") -> void:
 	visible = true
 	offset_bottom = PLACE_Y_PICKING if PerkManager.is_picking() else PLACE_Y
+	if build_bar != null and build_bar.visible:
+		offset_bottom = build_bar.offset_bottom - build_bar.size.y - _BUILD_BAR_GAP
 	offset_top = offset_bottom  # it grows up from there
 	_text.text = UiKit.party_text(text)
 	_seconds.text = seconds
