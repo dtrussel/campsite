@@ -1,0 +1,29 @@
+[gd_scene load_steps=6 format=3 uid="uid://b0campsitebuildgate01"]
+
+[ext_resource type="Script" path="res://scripts/buildings/gate.gd" id="1_gate"]
+[ext_resource type="Resource" uid="uid://b0campsitebuilddefgate" path="res://resources/buildings/gate.tres" id="2_def"]
+[ext_resource type="PackedScene" path="res://assets/custom/gate_posts.glb" id="3_posts"]
+[ext_resource type="PackedScene" path="res://assets/custom/gate_leaf.glb" id="4_leaf"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_gate"]
+size = Vector3(1.6, 1.2, 0.3)
+
+[node name="Gate" type="StaticBody3D"]
+collision_layer = 32
+collision_mask = 1
+script = ExtResource("1_gate")
+definition = ExtResource("2_def")
+
+[node name="Visual" type="Node3D" parent="."]
+metadata/style_tint = Color(0.82, 0.71, 0.66, 1)
+
+[node name="Posts" parent="Visual" instance=ExtResource("3_posts")]
+
+[node name="Leaf" type="Node3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.63, 0, 0)
+
+[node name="Model" parent="Visual/Leaf" instance=ExtResource("4_leaf")]
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
+shape = SubResource("BoxShape3D_gate")

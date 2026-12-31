@@ -212,6 +212,6 @@ func _is_free(id: StringName, where: Vector3) -> bool:
 	box.size = size
 	query.shape = box
 	query.transform = Transform3D(Basis(Vector3.UP, TURN), where + Vector3(0.0, size.y * 0.5, 0.0))
-	query.collision_mask = 30
+	query.collision_mask = BuildGhost.BLOCKING_LAYERS
 	return get_viewport().find_world_3d().direct_space_state.intersect_shape(query).all(func(hit: Dictionary) -> bool:
 		return (hit["collider"] as Node).is_in_group(BuildManager.GROUND_GROUP))
