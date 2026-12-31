@@ -11,3 +11,5 @@ Blocked by: 02, 03, 09
 - [ ] Whether the mobs look out of place is noted; if so, they get their own feature.
 
 ## Comments
+
+**2026-12-31: ready for the user.** Pictures: `captures/camp-final-*.webp`. For the laptop, also look at a camp full of torches and lanterns at night: tickets 06 and 09 changed how lamps light the ground (`GroundGlow`) and let 16 lamps instead of 8 light a model. High is darker than Medium at sunset; it already was at the start (`captures/light-sunset-before-after.webp`).
