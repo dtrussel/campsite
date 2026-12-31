@@ -31,6 +31,16 @@ const PLAN: Dictionary = {
 	# Washing day at the well.
 	"Washtub": [[5.35, 3.75, 10.0, 0.0]],
 }
+## The same out in the groves: a day's work left lying in the Woodlot, and
+## stepping stones to the water. Only kinds that the yard has as well.
+const GROVES: Dictionary = {
+	"ChoppingBlock": [[-11.35, 5.0, 60.0, 0.0]],
+	"Kindling": [[-11.1, 6.35, 100.0, 0.0]],
+	"Board": [[-13.3, 7.5, 68.0, 0.0], [-13.05, 7.65, 80.0, 0.05]],
+	"FlagstoneA": [[9.05, -9.3, 20.0, 0.0], [9.65, -9.95, 75.0, 0.0]],
+	"FlagstoneB": [[9.3, -9.65, 120.0, 0.0]],
+	"Pebbles": [[8.7, -10.6, 0.0, 0.0], [10.3, -8.6, 70.0, 0.0], [11.6, -8.45, 140.0, 0.0], [15.6, -10.6, 200.0, 0.0], [8.15, -11.6, 310.0, 0.0]],
+}
 const FLAT: PackedStringArray = ["FlagstoneA", "FlagstoneB", "Pebbles", "CuttingBoard"]
 ## Paving round the well: metres from its middle, how many stones, and how
 ## many of them time has left.
@@ -50,6 +60,7 @@ var _room: Array = []  # [Vector2 middle, float reach] of every thing
 var _taken: Callable
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _spots: Dictionary = {}  # kind -> Array[Transform3D]
+var _shades: Dictionary = {}  # kind -> Array[Color]
 
 
 ## `taken` tells whether something stands within a margin of a spot:
@@ -66,14 +77,26 @@ func build(world: Node3D) -> void:
 			_lay(models, kind, Vector2(place[0], place[1]), deg_to_rad(place[2]), 1.0, place[3])
 	_pave(models)
 	_strew_pebbles(models)
+	_shade()
+	for kind: String in GROVES:
+		for place: Array in GROVES[kind]:
+			_lay(models, kind, Vector2(place[0], place[1]), deg_to_rad(place[2]), 1.0, place[3])
+	_shade()
 	for kind: String in _spots:
 		var spots: Array[Transform3D] = []
 		spots.assign(_spots[kind])
 		var shades: Array[Color] = []
-		for i in spots.size():
-			shades.append(Color.WHITE * _rng.randf_range(0.9, 1.08))
+		shades.assign(_shades[kind])
 		world.add_child(YardThings.new(kind, models.get_node(kind) as MeshInstance3D, spots, shades, not FLAT.has(kind)))
 	models.free()
+
+
+## Gives each thing that has none its own shade.
+func _shade() -> void:
+	for kind: String in _spots:
+		var shades: Array = _shades.get_or_add(kind, [])
+		while shades.size() < _spots[kind].size():
+			shades.append(Color.WHITE * _rng.randf_range(0.9, 1.08))
 
 
 func _lay(models: Node, kind: String, p: Vector2, turn: float, size: float, height: float = 0.0) -> void:

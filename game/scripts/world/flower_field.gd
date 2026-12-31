@@ -45,8 +45,9 @@ func _init(taken: Callable, covered: Callable) -> void:
 		_colours[kind] = [] as Array[Color]
 
 
-## `beds`: spots at the foot of the bushes, each with whether it is white.
-func build(world: Node3D, beds: Array) -> void:
+## `beds`: spots at the foot of the bushes, each with whether it is white;
+## `wild_beds`: the same out in the groves.
+func build(world: Node3D, beds: Array, wild_beds: Array) -> void:
 	_rng.state = DRIFTS_STATE
 	for i in DRIFTS:
 		_grow_drift(i)
@@ -56,6 +57,8 @@ func build(world: Node3D, beds: Array) -> void:
 		for i in 5:
 			var p: Vector2 = bed[0] + Vector2(_rng.randfn(0.0, 0.45), _rng.randfn(0.0, 0.35))
 			_grow("Daisies" if bed[1] else "Buttercups", p, _rng.randf_range(0.8, 1.05), _rng.randf() * TAU)
+	for bed: Array in wild_beds:
+		_grow("Daisies" if bed[1] else "Buttercups", bed[0], _rng.randf_range(0.8, 1.05), _rng.randf() * TAU)
 	var meshes: Dictionary = {
 		"Daisies": _cluster(5, 0.1, 0.31, 8, Color(1.0, 0.98, 0.93), Color(1.0, 0.66, 0.14)),
 		"Buttercups": _cluster(5, 0.076, 0.24, 5, Color(1.0, 0.8, 0.18), Color(0.95, 0.5, 0.08)),

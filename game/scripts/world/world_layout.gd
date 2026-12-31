@@ -39,6 +39,10 @@ const GROVES: Array = [
 
 const POND_CENTRE: Vector2 = Vector2(12.0, -12.0)
 const POND_RADIUS: float = 3.1
+## How far its bare, gravelly shore reaches from the water, on average.
+const SHORE: float = 0.9
+## The landmark of the Fairy Ring.
+const OLD_STUMP: Vector2 = Vector2(12.8, 12.2)
 
 ## Paths: [width, points]. The first is the old road out south.
 const PATHS: Array = [
@@ -92,6 +96,11 @@ static func in_pond(p: Vector2, margin: float = 0.0) -> bool:
 	return p.distance_to(POND_CENTRE) < POND_RADIUS + margin
 
 
+## The gravel round the pond, where no meadow grows; tufts at its edge do.
+static func on_shore(p: Vector2) -> bool:
+	return in_pond(p, SHORE - 0.25)
+
+
 ## The grove `p` belongs to (by corner), or MEADOW / CAMP.
 static func zone_at(p: Vector2) -> Zone:
 	if p.length() < CAMP_RADIUS:
@@ -126,6 +135,8 @@ static func apply_to_ground(material: ShaderMaterial) -> void:
 	material.set_shader_parameter("path_count", segments.size())
 	material.set_shader_parameter("groves", groves)
 	material.set_shader_parameter("pond", Vector3(POND_CENTRE.x, POND_CENTRE.y, POND_RADIUS))
+	material.set_shader_parameter("shore", SHORE)
+	material.set_shader_parameter("old_stump", OLD_STUMP)
 	material.set_shader_parameter("clearing_radius", CLEARING_RADIUS)
 
 

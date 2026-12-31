@@ -77,8 +77,8 @@ them in `test-plan.md` files, archived in `docs/history/features/`.)
   - With `SMOKE_FRAME_DELAY=40` (as CI runs it), a third pass sleeps
     40 ms every frame.
 - **Frame budget** (`game/tests/sim/frame_budget.tscn`, the last step of
-  `tools/check.sh`, about 10 s). It draws a set day view and a set night
-  view with 14 mobs, on each graphics quality, and fails when their draw calls or triangles pass
+  `tools/check.sh`, about 20 s). It draws a set day view and a set night
+  view with 14 mobs, on each graphics quality, and the four groves at both times, and fails when their draw calls or triangles pass
   the budget in its script, or when the ground was not painted. The counts are the same on every run and
   need no graphics card, only `xvfb-run`: without it the step says
   SKIPPED, and with `FRAME_BUDGET=required` (CI) it fails. If the

@@ -488,7 +488,27 @@ func _validate_dressing() -> void:
 		if towering > 0:
 			_fail("%d %s are as tall as the berry bush (%.2f m)" % [towering, field.name, berry_height])
 	_validate_yard(world.get_node("WorldDressing") as Node3D, resources, knee)
+	_validate_groves(world.get_node("WorldDressing"))
 	world.free()
+
+
+## What one tells each grove by: plant -> the grove it belongs to, by its
+## place in WorldLayout.GROVES, how much of it at least grows there, and
+## how many of them there are at least.
+const GROVE_PLANTS: Dictionary = {"Ferns": [0, 0.5, 40], "Reeds": [1, 1.0, 15], "LilyPads": [1, 1.0, 5], "Toadstools": [3, 0.7, 12]}
+
+
+func _validate_groves(dressing: Node) -> void:
+	for kind: String in GROVE_PLANTS:
+		var field: PlantField = dressing.get_node_or_null(kind) as PlantField
+		if field == null:
+			_fail("groves: there are no %s" % kind)
+			continue
+		var grove: Array = WorldLayout.GROVES[GROVE_PLANTS[kind][0]]
+		var at_home: int = field.spots.filter(func(spot: Transform3D) -> bool:
+			return Vector2(spot.origin.x, spot.origin.z).distance_to(grove[1]) < float(grove[2]) + 2.0).size()
+		if field.spots.size() < GROVE_PLANTS[kind][2] or at_home < field.spots.size() * float(GROVE_PLANTS[kind][1]):
+			_fail("groves: %d of the %d %s grow in their own grove" % [at_home, field.spots.size(), kind])
 
 
 ## The floor south of the fire, where most fights are: its middle and how
@@ -528,14 +548,16 @@ func _validate_yard(dressing: Node3D, resources: Array[Node], knee: float) -> vo
 				_fail("yard: %s at %.1v crowds what can be gathered" % [kind.name, at])
 	var again: Node = (load("res://scenes/world/TestWorld.tscn") as PackedScene).instantiate()
 	add_child(again)
-	if _yard_plan(again) != _yard_plan(dressing):
-		_fail("yard: its things lie elsewhere the second time the world is built")
+	if _small_things(again) != _small_things(dressing):
+		_fail("the yard's things or the plants stand elsewhere the second time the world is built")
 	again.free()
 
 
-func _yard_plan(world: Node) -> Dictionary:
+func _small_things(world: Node) -> Dictionary:
 	var plan: Dictionary = {}
 	for kind: YardThings in world.find_children("*", "YardThings", true, false):
+		plan[kind.name] = kind.spots
+	for kind: PlantField in world.find_children("*", "PlantField", true, false):
 		plan[kind.name] = kind.spots
 	return plan
 

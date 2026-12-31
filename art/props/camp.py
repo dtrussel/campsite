@@ -1,7 +1,7 @@
 """Camp props in the chunky, painted style: campfire (stones + teepee
 logs), the cream A-frame tent with crossed poles (feature 031, after
 the October concept art), stake fence, watch post, torch, woodpile,
-crate, barrel and toadstools. Each prop is built from bevelled blocks,
+crate and barrel. Each prop is built from bevelled blocks,
 logs and ropes, coloured per part, then painted-baked.
 
 Run: python art/props/camp.py [prop ...]"""
@@ -1183,81 +1183,6 @@ def barrel():
     detail.bake_prop_lows(parts, "barrel", budget=1000, lows=lows, dense_only=dense, size=512, ray=0.03)
 
 
-def toadstools():
-    """Fly agarics: domed red caps with raised white warts, gilled
-    undersides, fibrous stems with a skirt, a mossy foot."""
-    common.reset(11)
-    rng = random.Random(11)
-    parts = []
-    for i, (x, y, s) in enumerate([(0, 0, 1.0), (0.3, 0.15, 0.7), (-0.22, 0.25, 0.55)]):
-        height = 0.32 * s
-        rad = 0.07 * s
-        stem = revolve([(0.0, 0.0), (rad * 1.35, 0.0), (rad * 1.15, height * 0.12)] +
-                       [(rad * (1.0 - 0.18 * k / 8), height * (0.12 + 0.88 * k / 8)) for k in range(1, 9)] +
-                       [(0.0, height * 1.0)], 32,
-                       shape=lambda a, z, r, s=s: r * (1 + 0.04 * math.sin(a * 9 + z * 40)), name="stem")
-        common.color_by(stem, lambda p, n, s=s: common.lerp((0.96, 0.92, 0.84), (0.82, 0.74, 0.62),
-                        _clamp(noise.noise(Vector((p.x * 60 / s, p.y * 60 / s, p.z * 6))) * 0.8 + 0.2 -
-                               p.z / (0.32 * s))), smooth=True)
-        stem.location = (x, y, 0)
-        parts.append(stem)
-        skirt = revolve([(rad * 0.95, height * 0.78), (rad * 1.6, height * 0.66), (rad * 1.5, height * 0.62),
-                         (rad * 0.95, height * 0.72)], 32, shape=lambda a, z, r: r * (1 + 0.08 * math.sin(a * 7)),
-                        name="skirt")
-        common.set_color(skirt, (0.97, 0.94, 0.86))
-        skirt.location = (x, y, 0)
-        parts.append(skirt)
-        # Cap: a dense dome with real warts and radial gills below.
-        cap_r = 0.22 * s
-        bm = bmesh.new()
-        bmesh.ops.create_uvsphere(bm, u_segments=128, v_segments=56, radius=cap_r)
-        warts = []
-        while len(warts) < int(14 + 8 * s):
-            d = Vector((rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(0.0, 1.0))).normalized()
-            wr = rng.uniform(0.09, 0.15)
-            if all(d.angle(o) > (wr + r2) * 1.3 for o, r2 in warts):
-                warts.append((d, wr))
-        for v in bm.verts:
-            d = v.co.normalized()
-            if v.co.z < 0:
-                a = math.atan2(v.co.y, v.co.x)
-                v.co.z *= 0.25
-                ring = Vector((v.co.x, v.co.y)).length / cap_r
-                if 0.3 < ring < 0.95:
-                    v.co.z += abs(math.sin(a * 40)) * 0.006 * s
-            else:
-                bump = 0.0
-                for wd, wr in warts:
-                    ang = d.angle(wd)
-                    if ang < wr:
-                        bump = max(bump, (1 - (ang / wr) ** 2) ** 0.5)
-                v.co *= 1.0 + bump * 0.045
-            v.co.z *= 0.8
-        bmesh.ops.translate(bm, verts=bm.verts, vec=(x, y, 0.32 * s))
-        cap = common.mesh_object("cap", bm)
-        common.shade_smooth(cap)
-        centre = Vector((x, y, 0.32 * s))
-
-        def colour(pos, normal, centre=centre, warts=warts, cap_r=cap_r):
-            local = pos - centre
-            if local.z < -0.002:
-                a = math.atan2(local.y, local.x)
-                ring = Vector((local.x, local.y)).length / cap_r
-                gill = abs(math.sin(a * 40))
-                c = common.lerp((0.86, 0.76, 0.62), (0.97, 0.9, 0.78), gill)
-                return common.lerp(c, (0.88, 0.14, 0.12), _clamp((ring - 0.93) * 12))
-            d = Vector((local.x, local.y, local.z / 0.8)).normalized()
-            for wd, wr in warts:
-                if d.angle(wd) < wr * 0.85:
-                    return common.lerp((1.0, 0.96, 0.9), (0.9, 0.86, 0.78), _clamp(noise.noise(pos * 120.0)))
-            up = _clamp(local.z / (cap_r * 0.8))
-            c = common.lerp((0.97, 0.26, 0.15), (0.8, 0.12, 0.1), up)
-            return common.lerp(c, (0.98, 0.42, 0.2), _clamp(noise.noise(pos * 25.0) - 0.3) * 0.4)
-        common.color_by(cap, colour, smooth=True)
-        parts.append(cap)
-    detail.bake_prop(parts, "toadstools", budget=900, size=512, ray=0.02, edge_strength=0.2)
-
-
 def hammer():
     """Feature 045: a kid-sized wooden mallet the heroes hold while they
     build. The grip sits at the origin with the handle up local Z (glTF +Y);
@@ -1445,7 +1370,7 @@ def moon_lantern():
 
 PROPS = {
     "campfire": campfire, "tent": tent, "fence": fence, "watch_post": watch_post, "torch": torch,
-    "woodpile": woodpile, "crate": crate, "barrel": barrel, "toadstools": toadstools,
+    "woodpile": woodpile, "crate": crate, "barrel": barrel,
     "hammer": hammer, "moon_lantern": moon_lantern,
 }
 

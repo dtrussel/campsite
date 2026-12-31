@@ -10,7 +10,7 @@ extends Node3D
 ##   - the painted ground's paths and grove grounds (via WorldLayout),
 ##   - the grass (GrassField), the bushes that frame the camp
 ##     (BushField), wildflowers (FlowerField), thickest round the Fairy
-##     Ring, ferns in the shady groves and reeds round the pond,
+##     Ring, and what grows only in the groves (GrovePlants),
 ##   - each grove's dressing and landmark: the giant pine, the pond,
 ##     the woodcutters' stumps and woodpile, the old stump's fairy ring,
 ##   - a forest wall that matches the grove behind it, with gaps where
@@ -20,12 +20,14 @@ extends Node3D
 ## Nothing here affects gameplay except the colliders of the tent,
 ## woodpile, stall, well and pond. Solid decor stays off the mob lanes.
 
-const GRASS_SHADER: Shader = preload("res://shaders/grass.gdshader")
 const WATER_SHADER: Shader = preload("res://shaders/pond_water.gdshader")
 ## The camp's wood is deeper and redder than the dirt it stands on, so
 ## each keeps its own colour by day. The wooden buildings have the same
 ## tint in their scenes, and the tent's canvas has its own in Cosmetics.
 const WOOD_TINT: Color = Color(0.82, 0.71, 0.66)
+## Stones that are only there to look at are darker and cooler than the
+## warm, pale rocks that one can gather.
+const STONE_TINT: Color = Color(0.7, 0.75, 0.78)
 const WOODEN: PackedStringArray = ["crate", "barrel", "camp_sign", "log_seat", "stump_seat", "lantern_post", "woodpile",
 	"cook_tripod", "market_stall"]
 
@@ -33,17 +35,23 @@ const WOODEN: PackedStringArray = ["crate", "barrel", "camp_sign", "log_seat", "
 ## posts and what blocks the way stay. Up to LARGEST_SMALL in scale, or
 ## LARGEST_STONE.
 const SMALL: PackedStringArray = ["crate", "barrel", "water_bucket", "log_seat", "stump_seat", "cook_tripod", "camp_lantern",
-	"toadstools", "tree_stump", "pumpkin_small", "rock_a", "rock_b", "rock_c"]
+	"tree_stump", "pumpkin_small", "rock_a", "rock_b", "rock_c"]
 const LARGEST_SMALL: float = 1.5
 const LARGEST_STONE: float = 0.6
 
-## Where _rng goes on for what comes after the camp's decor, and for the
-## forest: neither moves when something before it is placed differently.
+## Where _rng goes on for what comes after the camp's decor, the pond's
+## stones, the old stump and the groves, and for the forest: none of it
+## moves when something before it is placed differently.
 const GROVES_STATE: int = -607302921812080681
+const POND_STATE: int = 7338045974945257088
+const RING_STATE: int = -6910974567739729354
+const ROAD_STATE: int = 3544953976901061476
 const BORDER_STATE: int = 7264902402324706588
 
 ## Among the models to scatter: a bush, which BushField grows there.
 const BUSH: String = "bush"
+## And toadstools, which GrovePlants grows.
+const TOADSTOOLS: String = "toadstools"
 
 @export var dressing_seed: int = 1337
 @export var border_inner: float = 21.5
@@ -55,6 +63,7 @@ var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _keep_out: Array = []  # [Vector2 center, float radius]
 var _scene_cache: Dictionary = {}
 var _wild_bushes: Array[Transform3D] = []
+var _wild_toadstools: Array[Transform3D] = []
 
 
 func _ready() -> void:
@@ -65,13 +74,16 @@ func _ready() -> void:
 	_build_groves()
 	var yard: YardField = YardField.new(_blocked)
 	yard.build(self)
-	GrassField.new(_blocked, yard.covers).build(self, YardField.NOOKS)
+	var bare: Callable = func(p: Vector2) -> bool: return yard.covers(p) or WorldLayout.on_shore(p)
+	GrassField.new(_blocked, bare).build(self, YardField.NOOKS)
+	var groves: GrovePlants = GrovePlants.new(_blocked)
+	groves.build(self, _wild_toadstools)
 	_rng.state = BORDER_STATE
 	_build_border()
 	_build_haunted_edges()
 	var bushes: BushField = BushField.new(_blocked)
-	bushes.build(self, _wild_bushes)
-	FlowerField.new(_blocked, yard.covers).build(self, bushes.beds)
+	bushes.build(self, _wild_bushes + groves.bushes(true), groves.bushes(false))
+	FlowerField.new(_blocked, bare).build(self, bushes.beds, groves.beds)
 
 
 func _apply_ground() -> void:
@@ -259,8 +271,8 @@ func _build_groves() -> void:
 	_build_pond()
 	_build_woodlot()
 	_build_fairy_ring()
-	_build_ferns()
 	# Small stones along the road's verges.
+	_rng.state = ROAD_STATE
 	for i in range(10):
 		var z: float = _rng.randf_range(7.0, 19.0)
 		var x: float = _rng.randf_range(1.4, 2.4) * (1.0 if i % 2 == 0 else -1.0)
@@ -273,13 +285,13 @@ func _build_groves() -> void:
 ## log and toadstools in the needle litter.
 func _build_pine_grove() -> void:
 	_landmark("custom/pine_d.glb", Vector2(-15.0, -14.2), 1.8, 1.0)
-	_spawn_model("custom/log_seat.glb", Vector3(-12.8, 0, -6.6), 1.35, 0.5)
+	MakesWay.join(_spawn_model("custom/log_seat.glb", Vector3(-12.7, 0, -6.9), 2.1, 0.5))
 	_scatter_grove(0, GREEN_PINES, 9, 13.5, 0.85, 1.25, 1.4, true)
-	_scatter_grove(0, ["custom/toadstools.glb"], 4, 9.0, 0.7, 1.1, 0.8)
+	_scatter_grove(0, [TOADSTOOLS], 4, 9.0, 0.7, 1.1, 0.8)
 
 
-## NE: the pond, ringed with stones and reeds, lily pads on the water,
-## clay banks (the resource nodes) and boulders and pines behind.
+## NE: the pond, ringed with stones (its reeds and lily pads are
+## GrovePlants'), clay banks (the resource nodes) and boulders and pines behind.
 func _build_pond() -> void:
 	var centre: Vector2 = WorldLayout.POND_CENTRE
 	var water: MeshInstance3D = MeshInstance3D.new()
@@ -305,30 +317,13 @@ func _build_pond() -> void:
 	body.position = Vector3(centre.x, 0, centre.y)
 	# Stones round the rim, leaving the shore open where the path arrives.
 	var approach: float = (Vector2(9.0, -9.0) - centre).angle()
-	var reeds: Array = [[], []]
-	for i in range(26):
+	for i in range(0, 26, 2):
 		var a: float = TAU * float(i) / 26.0 + _rng.randf_range(-0.08, 0.08)
 		if absf(angle_difference(a, approach)) < 0.6:
 			continue
 		var rim: Vector2 = centre + Vector2.from_angle(a) * (WorldLayout.POND_RADIUS + _rng.randf_range(0.0, 0.35))
-		if i % 2 == 0:
-			_spawn_model(BOULDERS[_rng.randi() % 3], Vector3(rim.x, 0, rim.y), _rng.randf_range(0.3, 0.55), _rng.randf() * TAU)
-		elif absf(angle_difference(a, approach + PI)) < 2.0:
-			# Reed beds on the far shore.
-			for k in range(3):
-				var q: Vector2 = rim + Vector2(_rng.randfn(0.0, 0.3), _rng.randfn(0.0, 0.3))
-				var s: float = _rng.randf_range(0.8, 1.2)
-				reeds[0].append(Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3(s, s, s)), Vector3(q.x, 0, q.y)))
-				reeds[1].append(Color(0.5, 0.6, 0.26).lerp(Color(0.7, 0.68, 0.34), _rng.randf()))
-	_add_water_plants("Reeds", _make_reed_mesh(), reeds, 0.5, 0.1)
-	# Lily pads.
-	var pads: Array = [[], []]
-	for i in range(9):
-		var q2: Vector2 = centre + Vector2.from_angle(_rng.randf() * TAU) * _rng.randf_range(0.8, WorldLayout.POND_RADIUS - 0.5)
-		var s2: float = _rng.randf_range(0.7, 1.2)
-		pads[0].append(Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3(s2, 1, s2)), Vector3(q2.x, 0.04, q2.y)))
-		pads[1].append(Color(0.36, 0.56, 0.22).lerp(Color(0.5, 0.66, 0.26), _rng.randf()))
-	_add_water_plants("LilyPads", _make_lily_mesh(), pads, 0.005, 0.015)
+		_spawn_model(BOULDERS[_rng.randi() % 3], Vector3(rim.x, 0, rim.y), _rng.randf_range(0.3, 0.55), _rng.randf() * TAU)
+	_rng.state = POND_STATE
 	_scatter_grove(1, BOULDERS, 6, 14.5, 0.9, 1.6, 1.4)
 	_scatter_grove(1, GREEN_PINES, 4, 15.5, 0.85, 1.15, 1.4, true)
 
@@ -345,18 +340,14 @@ func _build_woodlot() -> void:
 	_scatter_grove(2, BROADLEAF, 5, 14.5, 0.9, 1.2, 1.6, true)
 
 
-## SE, the Fairy Ring: a lush dell round a giant old stump with a fairy ring of
-## toadstools (the mushroom patches grow beside it) and flowering bushes.
+## SE, the Fairy Ring: a lush dell round a giant old stump, with flowering
+## bushes. The ring of toadstools round it is GrovePlants'; the mushroom
+## patches grow in it.
 ## The landmark is low on purpose: the sun casts shadows north, and
 ## anything tall here would darken the east lane and hide the kids.
 func _build_fairy_ring() -> void:
-	var stump: Vector2 = Vector2(12.8, 12.2)
-	_landmark("custom/tree_stump.glb", stump, 2.6, 1.3)
-	for i in range(10):
-		var a: float = TAU * float(i) / 10.0 + _rng.randf_range(-0.15, 0.15)
-		var q: Vector2 = stump + Vector2.from_angle(a) * _rng.randf_range(1.9, 2.3)
-		if _clear(q, 0.3, false):
-			_spawn_model("custom/toadstools.glb", Vector3(q.x, 0, q.y), _rng.randf_range(0.55, 0.8), _rng.randf() * TAU)
+	_landmark("custom/tree_stump.glb", WorldLayout.OLD_STUMP, 2.6, 1.3)
+	_rng.state = RING_STATE
 	_scatter_grove(3, [BUSH], 6, 8.0, 0.7, 1.05, 1.0)
 	_scatter_grove(3, BROADLEAF, 4, 14.5, 0.9, 1.2, 1.6, true)
 
@@ -391,135 +382,7 @@ func _scatter_grove(index: int, paths: Array, count: int, min_r: float, min_s: f
 		placed += 1
 
 
-# --- Ferns and water plants ------------------------------------------------
-
-## Ferns carpet the shade of the Pine Grove and the back of the Woodlot,
-## with a few round the old stump.
-func _build_ferns() -> void:
-	var spots: Array[Transform3D] = []
-	var greens: Array[Color] = []
-	for spec in [[0, 70], [2, 40], [3, 14]]:
-		var grove: Array = WorldLayout.GROVES[spec[0]]
-		var made: int = 0
-		var tries: int = 0
-		while made < spec[1] and tries < spec[1] * 10:
-			tries += 1
-			var p: Vector2 = grove[1] + Vector2.from_angle(_rng.randf() * TAU) * sqrt(_rng.randf()) * (float(grove[2]) + 2.0)
-			if p.length() < 9.0 or not _clear(p, 0.4, false) or WorldLayout.in_lane(p, -1.5):
-				continue
-			var s: float = _rng.randf_range(1.1, 1.7)
-			spots.append(Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3(s, s, s)), Vector3(p.x, 0, p.y)))
-			greens.append(Color(0.88, 0.94, 0.94).lerp(Color(1.1, 1.05, 0.95), _rng.randf()))
-			made += 1
-	add_child(PlantField.new("Ferns", _make_fern_mesh(), spots, greens, 0.05, 0.15))
-
-
-## Seven arching fronds of broad paired leaflets; darker at the heart
-## (about 0.5 m tall, 1 m across).
-func _make_fern_mesh() -> ArrayMesh:
-	var mesh: PlantMesh = PlantMesh.new()
-	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
-	rng.seed = 7
-	for i in range(7):
-		var angle: float = TAU * float(i) / 7.0 + rng.randf_range(-0.2, 0.2)
-		var out: Vector3 = Vector3(cos(angle), 0, sin(angle))
-		var across: Vector3 = Vector3(-out.z, 0, out.x)
-		var length: float = rng.randf_range(0.42, 0.55)
-		var lift: float = rng.randf_range(0.34, 0.45)
-		var steps: int = 5
-		for k in range(steps):
-			var t0: float = float(k) / steps
-			var t1: float = float(k + 1) / steps
-			var p0: Vector3 = out * length * t0 + Vector3(0, lift * sin(t0 * PI * 0.8), 0)
-			var p1: Vector3 = out * length * t1 + Vector3(0, lift * sin(t1 * PI * 0.8), 0)
-			var green: Color = Color(0.14, 0.3, 0.14).lerp(Color(0.4, 0.58, 0.19), t1)
-			# A pair of leaflets, out and a little forward, the last ones one tip.
-			for side in [1.0, -1.0]:
-				var tip: Vector3 = p0.lerp(p1, 0.8) + across * 0.17 * (1.0 - t0 * 0.7) * side + Vector3(0, -0.03, 0)
-				var shade: Color = green * (1.07 if side > 0.0 else 0.88)
-				mesh.vertex(p0, Vector3.UP, shade * 0.85, t0)
-				mesh.vertex(p1, Vector3.UP, shade, t1, t1)
-				mesh.vertex(tip, Vector3.UP, shade * 1.08, t1, t1)
-	return mesh.commit()
-
-
-func _add_water_plants(node_name: String, mesh: ArrayMesh, data: Array, color_height: float = 0.26,
-		wind: float = 0.08) -> void:
-	var multimesh: MultiMesh = MultiMesh.new()
-	multimesh.transform_format = MultiMesh.TRANSFORM_3D
-	multimesh.use_colors = true
-	multimesh.mesh = mesh
-	multimesh.instance_count = data[0].size()
-	for i in range(data[0].size()):
-		multimesh.set_instance_transform(i, data[0][i])
-		multimesh.set_instance_color(i, data[1][i])
-	var instance: MultiMeshInstance3D = MultiMeshInstance3D.new()
-	instance.name = node_name
-	instance.multimesh = multimesh
-	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var material: ShaderMaterial = ShaderMaterial.new()
-	material.shader = GRASS_SHADER
-	material.set_shader_parameter("color_height", color_height)
-	material.set_shader_parameter("wind_strength", wind)
-	instance.material_override = material
-	GroundGlow.light(instance, material)
-	MakesWay.join(instance, Array(data[0], TYPE_TRANSFORM3D, &"", null))
-	add_child(instance)
-
-
-func _add_stem(st: SurfaceTool, from: Vector3, to: Vector3, width: float) -> void:
-	var side: Vector3 = Vector3(width, 0.0, 0.0)
-	for v in [from - side, from + side, to + side, from - side, to + side, to - side]:
-		st.set_color(Color.WHITE)
-		st.set_normal(Vector3.UP)
-		st.add_vertex(v)
-
-
-## A clump of tall reed blades and two cattail heads (about 0.9 m).
-func _make_reed_mesh() -> ArrayMesh:
-	var st: SurfaceTool = SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
-	rng.seed = 11
-	for i in range(7):
-		var angle: float = rng.randf() * TAU
-		var out: Vector3 = Vector3(cos(angle), 0, sin(angle))
-		var across: Vector3 = Vector3(-out.z, 0, out.x)
-		var height: float = rng.randf_range(0.6, 0.95)
-		var base: Vector3 = out * rng.randf_range(0.0, 0.08)
-		var tip: Vector3 = base + out * rng.randf_range(0.08, 0.2) + Vector3(0, height, 0)
-		for v in [base - across * 0.025, base + across * 0.025, tip]:
-			st.set_color(Color.WHITE)
-			st.set_normal(Vector3.UP)
-			st.add_vertex(v)
-	var head_colour: Color = Color(0.45, 0.3, 0.18)
-	for spot in [Vector3(0.04, 0.0, 0.02), Vector3(-0.05, 0.0, -0.03)]:
-		var h: float = 0.85 if spot.x > 0.0 else 0.72
-		_add_stem(st, spot, spot + Vector3(0, h, 0), 0.01)
-		for side in [Vector3(0.03, 0, 0), Vector3(0, 0, 0.03)]:
-			var a: Vector3 = spot + Vector3(0, h - 0.2, 0)
-			var b: Vector3 = spot + Vector3(0, h - 0.04, 0)
-			for v in [a - side, a + side, b + side, a - side, b + side, b - side]:
-				st.set_color(head_colour)
-				st.set_normal(Vector3.UP)
-				st.add_vertex(v)
-	return st.commit()
-
-
-## A round lily pad with a notch (about 0.4 m across), lying flat.
-func _make_lily_mesh() -> ArrayMesh:
-	var st: SurfaceTool = SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var segments: int = 10
-	for k in range(segments - 1):
-		var a0: float = 0.35 + (TAU - 0.7) * float(k) / (segments - 1)
-		var a1: float = 0.35 + (TAU - 0.7) * float(k + 1) / (segments - 1)
-		for v in [Vector3(0, 0.01, 0), Vector3(cos(a1) * 0.2, 0.01, sin(a1) * 0.2), Vector3(cos(a0) * 0.2, 0.01, sin(a0) * 0.2)]:
-			st.set_color(Color.WHITE)
-			st.set_normal(Vector3.UP)
-			st.add_vertex(v)
-	return st.commit()
-
+# --- Water ------------------------------------------------------------------
 
 ## A flat disc with a softly wobbling shoreline. UV.x carries the
 ## distance from the centre (0) to the shore (1) for the water shader.
@@ -587,6 +450,9 @@ func _spawn_model(path: String, position: Vector3, uniform_scale: float, yaw: fl
 	if path == BUSH:
 		_wild_bushes.append(BushField.standing(Vector2(position.x, position.z), uniform_scale, yaw))
 		return null
+	if path == TOADSTOOLS:
+		_wild_toadstools.append(BushField.standing(Vector2(position.x, position.z), uniform_scale, yaw))
+		return null
 	if not _scene_cache.has(path):
 		_scene_cache[path] = load("res://assets/" + path) as PackedScene
 	var scene: PackedScene = _scene_cache[path]
@@ -597,10 +463,12 @@ func _spawn_model(path: String, position: Vector3, uniform_scale: float, yaw: fl
 	node.position = position
 	node.rotation.y = yaw
 	node.scale = Vector3.ONE * uniform_scale
-	# Rocks and hills keep their painted colours: a flat tint would wash
-	# out the hand-painted texture.
+	# Hills keep their painted colours: a flat tint would wash out the
+	# hand-painted texture.
 	if (path.contains("tree_") or path.contains("pine_") or path.contains("bush")) and not path.contains("dead"):
 		node.set_meta(Stylize.FOLIAGE_META, true)
+	if path.contains("rock_"):
+		node.set_meta(Stylize.TINT_META, STONE_TINT)
 	if WOODEN.has(path.get_file().get_basename()):
 		node.set_meta(Stylize.TINT_META, WOOD_TINT)
 	if SMALL.has(path.get_file().get_basename()) and uniform_scale <= (LARGEST_STONE if path.contains("rock_") else LARGEST_SMALL):

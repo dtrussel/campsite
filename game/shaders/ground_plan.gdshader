@@ -22,19 +22,23 @@ uniform vec3 glade_tint = vec3(1.1, 1.0, 0.86);
 uniform vec3 needle_tint = vec3(1.0, 0.68, 0.52);
 uniform vec3 stone_tint = vec3(0.82, 0.92, 1.08);
 uniform vec3 lush_tint = vec3(0.84, 1.0, 0.78);
+uniform vec3 ring_tint = vec3(0.68, 0.8, 0.72);
+uniform vec3 shore_tint = vec3(0.86, 1.02, 1.12);
 uniform float lane_start = 10.0;
 uniform float lane_width = 1.4;
 uniform float edge_start = 17.0;
 uniform float edge_end = 30.0;
 // Set by WorldLayout.apply_to_ground(): path segments (ax, az, bx, bz)
 // with half-widths, groves (cx, cz, radius, zone) and the pond
-// (cx, cz, radius).
+// (cx, cz, radius), the shore round it, and the old stump.
 uniform float clearing_radius = 5.2;
 uniform vec4 path_segments[24];
 uniform float path_widths[24];
 uniform int path_count = 0;
 uniform vec4 groves[4];
 uniform vec3 pond = vec3(0.0, 0.0, 0.0);
+uniform float shore = 0.9;
+uniform vec2 old_stump = vec2(0.0, 0.0);
 
 float hash(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -129,6 +133,9 @@ void fragment() {
 		} else if (zone == 5) {
 			// Fairy Ring: lush, deep green.
 			grass *= mix(vec3(1.0), lush_tint, w);
+			// The ring itself: a band of darker grass under the toadstools.
+			float ring = abs(length(p - old_stump) - 2.65 + wobble(p) * 0.25);
+			grass *= mix(vec3(1.0), ring_tint, 1.0 - smoothstep(0.25, 0.6, ring));
 		}
 	}
 
@@ -140,10 +147,15 @@ void fragment() {
 	litter = max(litter, lane);
 	leaves = mix(leaves, lane_tint, lane);
 
-	// The pond's dark mud bank (the water mesh sits on top).
+	// The pond's pale gravel shore, dark and wet at the water (the water
+	// mesh sits on top).
 	float mud = 0.0;
 	if (pond.z > 0.0) {
-		mud = 0.85 * (1.0 - smoothstep(pond.z - 0.2, pond.z + 1.1, length(p - pond.xy) + ragged * 0.5));
+		float bank = length(p - pond.xy) - pond.z;
+		float gravel = clamp(0.5 - (bank - shore + wobble(p)) / 1.6, 0.0, 1.0);
+		ramp = max(ramp, gravel);
+		dirt = mix(dirt, shore_tint, smoothstep(0.3, 0.6, gravel) * smoothstep(-0.2, 0.2, edge));
+		mud = 0.8 * (1.0 - smoothstep(0.1, 0.45, bank + ragged * 0.25));
 	}
 
 	if (part == 0) {

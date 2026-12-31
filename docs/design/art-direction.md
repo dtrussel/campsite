@@ -235,12 +235,12 @@ Each mob still reads by its own palette against the warm ground (spec §L, colou
 
 The camp sits in a forest clearing. Four mob lanes come in along the axes as open, trodden trails. The corners between them are four groves, each with its resource, ground, landmark and forest wall:
 
-| Corner | Grove |
-|---|---|
-| NW | Pine Grove |
-| NE | Stony Pond |
-| SW | Woodlot |
-| SE | Fairy Ring |
+| Corner | Grove | What one knows it by |
+|---|---|---|
+| NW | Pine Grove | dark green pines over the glowing autumn ones, ferns on rusty needles, a fallen trunk |
+| NE | Stony Pond | water lilies, beds of cattails, a bare gravel shore, dark mossy stones |
+| SW | Woodlot | cut stumps, split firewood and boards round a woodpile, fallen leaves |
+| SE | Fairy Ring | the giant old stump in a ring of red toadstools, flowers everywhere |
 
 Footpaths lead to each grove, and the old road runs south.
 
@@ -250,7 +250,8 @@ The plan lives in `WorldLayout`. `GroundPaint` paints it on the ground once, whe
 
 - **Calm, and visibly painted.** Broad brush strokes and little fans of blades, no grain, no thin single blades. Dark tufts are few and soft, so that heroes, mobs and pickups stand out.
 - **A crisp edge.** Grass meets dirt in whole painted blades with a plum shade under them; small clumps lean over the edge. `WorldLayout.dirt_edge()` is that line for anything placed along it (the same wobble is in `ground_plan.gdshader`: change both).
-- **Plants** are `PlantField`s, one per kind, of meshes built with `PlantMesh` (broad folded leaves in vertex colours). `GrassField` places the grass.
+- **Plants** are `PlantField`s, one per kind, of meshes built with `PlantMesh` (broad folded leaves in vertex colours). `GrassField` places the grass, `GrovePlants` what grows only in the groves. The camp's bushes and flowers go on into the groves, so that there is no seam.
+- **What can be gathered is the brighter one.** Rocks to gather are pale and warm, stones of the dressing darker and cooler (`STONE_TINT`); Resin trees are orange among green pines.
 - **Dressing makes way.** What stands under a building, a blueprint or a torch is hidden while that stands. `PlantField`s take part by themselves; any other small thing joins with one call, `MakesWay.join(node)`. Give it no collider.
 - **Lamps light the ground through `GroundGlow`.** Godot lights one object with at most eight lamps and drops the rest in no set order, which could put the campfire out on the ground. `GroundGlow` paints every lamp's light into one small texture that the ground and the plants look up, the campfire first, up to 32 lamps. New lamps take part by themselves; a new ground or plant shader has to include `ground_glow.gdshaderinc`. Models are still lit by Godot, 16 lamps at most each (`max_lights_per_object`): nine reach the campfire, and with Godot's eight its stones could lose the fire's own light.
 - **The yard is lived in.** Small things lie by the prop they belong to and say what the kids were just doing: a story on the blanket, a cart with its wheel off, firewood half split, washing day at the well (`YardField`). They stay below the knee, have no collider and make way for buildings; the floor south of the fire stays empty to fight on.

@@ -5,8 +5,8 @@ extends RefCounted
 ##
 ## The bushes that are only there to look at: round mounds of leaves,
 ## some in white or yellow flower. They frame the camp in groups, a big
-## one with small ones leaning on it and flowers at its foot, and stand in
-## the Fairy Ring and the forest wall behind it. Lower, darker and plainer
+## one with small ones leaning on it and flowers at its foot, and stand
+## in the groves and the forest wall. Lower, darker and plainer
 ## than the berry bush, and never with anything red. PlantFields: Bushes,
 ## FloweringBushes, and BushShadows, which casts for both.
 
@@ -42,11 +42,13 @@ func _init(taken: Callable) -> void:
 	_rng.seed = 7707
 
 
-## `wild`: the bushes outside the camp, all in flower.
-func build(world: Node3D, wild: Array[Transform3D]) -> void:
+## `wild`: the bushes outside the camp in flower, and `wild_plain`: those
+## that are not.
+func build(world: Node3D, wild: Array[Transform3D], wild_plain: Array[Transform3D]) -> void:
 	for group: Array in GROUPS:
 		_grow_group(group[0], group[1], group[2])
 	_flowering.append_array(wild)
+	_plain.append_array(wild_plain)
 	var plain: ArrayMesh = _bush(false)
 	_plant(world, "Bushes", plain, _plain, 0.03, 0.12)
 	_plant(world, "FloweringBushes", _bush(true), _flowering, 0.03, 0.12)
