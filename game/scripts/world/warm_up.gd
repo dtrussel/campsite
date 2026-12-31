@@ -125,7 +125,7 @@ func _effects() -> Node3D:
 	(stake.mesh as BoxMesh).material = StandardMaterial3D.new()
 	Stylize.apply_mesh(stake, "prop")
 	all.add_child(stake)
-	for shader in [Building.BUILD_SHADER, Building.GHOST_SHADER, PointerCommands.RIM_SHADER]:
+	for shader in [SiteLook.BUILD_SHADER, SiteLook.GHOST_SHADER, PointerCommands.RIM_SHADER]:
 		var material: ShaderMaterial = ShaderMaterial.new()
 		material.shader = shader
 		material.set_shader_parameter("albedo_texture", PAINTING)

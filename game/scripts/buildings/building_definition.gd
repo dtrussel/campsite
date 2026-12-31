@@ -19,6 +19,11 @@ extends Resource
 @export_range(1, 3) var needs_camp_rank: int = 1
 ## Whether only one can stand or be under construction (BuildOffer).
 @export var one_at_a_time: bool = false
+## Whether the build bar offers it. Off for one that only an upgrade makes;
+## its cost is then what it counts as worth when nobody knows what was paid.
+@export var in_build_bar: bool = true
+## What it can become where it stands. The card lists them all.
+@export var upgrades: Array[UpgradeOption] = []
 ## Sound when placed (AudioLibrary id).
 @export var place_sound: StringName = &"place"
 ## Seconds of hammering from blueprint to building.

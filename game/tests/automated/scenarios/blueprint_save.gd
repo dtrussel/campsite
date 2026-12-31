@@ -21,7 +21,7 @@ func _run_blueprint_save_scenario() -> void:
 	post.add_build_progress(def.build_seconds * 0.5)
 	await get_tree().process_frame
 	var hp_before: int = post.current_hp
-	var clip_before: float = float((post.get("_ghost_material") as ShaderMaterial).get_shader_parameter("clip_y"))
+	var clip_before: float = _build_line(post)
 	var data: Dictionary = RunSession.snapshot()
 	# Looked at before another frame runs: the hero goes on building at once.
 	await _continue_from(SaveManager.parse(SaveManager.serialize(data)))
@@ -34,8 +34,7 @@ func _run_blueprint_save_scenario() -> void:
 		"Continue keeps a half-built watch post as a blueprint (50%%, %d HP, same spot)" % hp_before)
 	if loaded == null:
 		return
-	var ghost_material: ShaderMaterial = loaded.get("_ghost_material") as ShaderMaterial
-	var clip_after: float = float(ghost_material.get_shader_parameter("clip_y")) if ghost_material != null else -1000.0
+	var clip_after: float = _build_line(loaded)
 	_check(loaded.get_node_or_null("Ghost") != null and loaded.get_node_or_null("Site") != null
 		and absf(clip_after - clip_before) < 0.02 and not loaded.is_physics_processing(),
 		"it comes back as a ghost on its site, the build line where it was (%.2f m), not shooting yet" % clip_after)

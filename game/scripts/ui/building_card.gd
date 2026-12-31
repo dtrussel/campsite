@@ -30,6 +30,7 @@ var _hint: Label = null
 var _rows: VBoxContainer = null
 var _actions: Array[BuildingAction] = []
 var _shown_hp: int = -1
+var _shown_stage: Upgrade.Stage = Upgrade.Stage.NONE
 ## Which side of the building it is on: 1 right, -1 left.
 var _side: float = 1.0
 
@@ -79,6 +80,9 @@ func is_open() -> bool:
 
 func open(target: Building) -> void:
 	building = target
+	var fire: BaseCore = get_tree().get_first_node_in_group("base_core") as BaseCore
+	if fire != null and not fire.rank_raised.is_connected(_on_rank_raised):
+		fire.rank_raised.connect(_on_rank_raised)
 	_name.text = target.definition.display_name
 	_clear_rows()
 	_refresh()
@@ -86,6 +90,10 @@ func open(target: Building) -> void:
 	_panel.reset_size()
 	_side = _best_side()
 	_place()
+
+
+func _on_rank_raised(_rank: int) -> void:
+	_refresh()
 
 
 func close() -> void:
@@ -113,7 +121,7 @@ func _process(_delta: float) -> void:
 	if not _is_still_up():
 		close()
 		return
-	if building.current_hp != _shown_hp:
+	if building.current_hp != _shown_hp or Upgrade.stage_of(building) != _shown_stage:
 		_refresh()
 	_place()
 
@@ -127,6 +135,7 @@ func _refresh() -> void:
 	if not is_open() or not is_instance_valid(building) or not building.is_standing():
 		return
 	_shown_hp = building.current_hp
+	_shown_stage = Upgrade.stage_of(building)
 	_hp.set_values(building.current_hp, building.get_max_hp())
 	_hint.text = _right_click_hint()
 	_hint.visible = _hint.text != ""
@@ -159,6 +168,8 @@ func _clear_rows() -> void:
 
 
 func _right_click_hint() -> String:
+	if building.is_build_site():
+		return "Right-click it to work on it"
 	if Repair.needs_repair(building):
 		return "Right-click it to repair"
 	return "Right-click it to craft" if building is CraftingTable else ""
@@ -170,7 +181,7 @@ func _make_row(action: BuildingAction) -> Control:
 	var row: VBoxContainer = UiKit.vbox(2)
 	row.add_child(UiKit.divider(WIDTH - 40.0))
 	var button: Button = HudWidgets.icon_button(action.glyph, action.label, _on_action.bind(action),
-		UiKit.COLOR_GOLD_LIGHT, null, false, _BUTTON_HEIGHT)
+		UiKit.COLOR_GOLD_LIGHT, action.picture, false, _BUTTON_HEIGHT)
 	button.custom_minimum_size.x = 0.0
 	button.add_theme_font_size_override("font_size", 17)
 	button.disabled = action.reason_off != ""

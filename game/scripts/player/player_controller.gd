@@ -170,9 +170,9 @@ func command_repair(target: Node3D) -> void:
 	_agent.target_position = target.global_position
 
 
-## Walk to a blueprint and hammer it up.
+## Walk to a blueprint or an upgrade under way and hammer it up.
 func command_build(target: Building) -> void:
-	if not _can_command() or target == null or not target.is_blueprint():
+	if not _can_command() or target == null or not target.is_build_site():
 		return
 	cancel_gather()
 	_resume_node = null
@@ -516,7 +516,7 @@ func _show_level_up(level: int, quiet: bool) -> void:
 
 ## Auto-attack and auto-build: only when the player gave
 ## no command (or the hero is gathering), never while walking by hand.
-## Fighting comes first, then the interrupted gather, then blueprints.
+## Fighting comes first, then the interrupted gather, then what is to be built.
 func _tick_auto() -> void:
 	if not _can_command() or _keyboard_direction().length() > 0.0:
 		return
@@ -534,7 +534,7 @@ func _tick_auto() -> void:
 		if is_instance_valid(node) and node.is_gatherable:
 			command_gather(node)
 	elif not is_gathering():
-		var site: Building = BuildManager.next_blueprint()
+		var site: Building = BuildManager.next_build_site()
 		if site != null:
 			command_build(site)
 

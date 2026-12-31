@@ -481,6 +481,29 @@ the next rank.
 - A finished building keeps and saves what was paid for it. When that is
   unknown (an older save), its definition's cost counts.
 
+### Upgrades
+
+- From its card a building can become a better one where it stands. Each
+  choice shows its cost, what gets better and, when it is off, why (the
+  camp rank it needs, or a stash that is short).
+
+  | Building | Becomes | Cost | Effect | Camp rank |
+  |---|---|---|---|---|
+  | Wooden Fence | Reinforced Wall | the difference: 3 stone, 2 clay | 150 HP instead of 50 | 2 |
+
+- Ordering one pays for it, by day or at night, and makes the building a
+  **work site**: the new shape rises as a ghost over the old one, with a
+  progress bar. Heroes hammer it up as they do a blueprint, and the site
+  that has waited longest comes first. It takes the new building's
+  `build_seconds`.
+- Until then the building stands, works and takes damage as the old one.
+  The HP it lacked, the new one lacks too. If it is destroyed first, what
+  was paid for the upgrade is lost.
+- Take back, on the card, gives everything back until the first blow.
+  Move and Dismantle are off meanwhile ("Being upgraded").
+- A finished upgrade gives the build XP, but does not count as built.
+  Dismantling then gives back half of all that was paid.
+
 ### Auto-attack
 
 *Playtest 1 (feature 044):* when the hero is idle or gathering, it fights

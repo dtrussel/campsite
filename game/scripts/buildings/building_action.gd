@@ -10,6 +10,8 @@ extends RefCounted
 ## The caption on its button, and the picture (a HudWidgets.Glyph kind).
 var label: String = ""
 var glyph: String = ""
+## A picture to show instead of the glyph, if there is one.
+var picture: Texture2D = null
 ## Items shown on the card, with the word before them: what it costs, or
 ## what comes back.
 var items: Dictionary = {}
@@ -30,13 +32,44 @@ func _init(caption: String, picture: String, on_run: Callable) -> void:
 
 ## Everything the card offers for `building`, in its order.
 static func of(building: Building) -> Array[BuildingAction]:
-	return [_move(building), _dismantle(building)]
+	var actions: Array[BuildingAction] = []
+	if building.upgrade != null:
+		actions.append(_take_back(building))
+	else:
+		for option in building.definition.upgrades:
+			actions.append(_upgrade(building, option))
+	actions.append(_move(building))
+	actions.append(_dismantle(building))
+	return actions
 
 
 ## Whether the card would show `other` just the same.
 func looks_like(other: BuildingAction) -> bool:
-	return label == other.label and glyph == other.glyph and items == other.items \
+	return label == other.label and glyph == other.glyph and picture == other.picture and items == other.items \
 		and items_word == other.items_word and note == other.note and reason_off == other.reason_off
+
+
+static func _upgrade(building: Building, option: UpgradeOption) -> BuildingAction:
+	var action: BuildingAction = BuildingAction.new(option.result().display_name, "hammer",
+		Upgrade.order.bind(building, option))
+	action.picture = option.result().icon
+	action.items = Upgrade.cost_of(building, option)
+	action.items_word = "Upgrade:"
+	action.note = option.effect
+	action.reason_off = Upgrade.reason_off(building, option)
+	return action
+
+
+static func _take_back(building: Building) -> BuildingAction:
+	var action: BuildingAction = BuildingAction.new("Take back", "close", building.upgrade.take_back)
+	var paid: Dictionary = building.upgrade.paid()
+	action.items = Dismantle.what_fits(paid)
+	action.items_word = "Back:"
+	action.note = "Becoming: %s" % building.upgrade.option.result().display_name
+	if action.items != paid:
+		action.note += "\nStash full: the rest is lost"
+	action.reason_off = building.upgrade.reason_not_taken_back()
+	return action
 
 
 static func _move(building: Building) -> BuildingAction:
