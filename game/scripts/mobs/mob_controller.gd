@@ -276,7 +276,8 @@ func _drop_loot() -> void:
 	loot_amount = 0
 
 
-## Holds the mob in place (snap traps). Longer stuns replace shorter.
+## Holds the mob in place (snap traps, the Camp Bell); a blow on its way
+## does not land. Longer stuns replace shorter.
 func stun(seconds: float) -> void:
 	_stun_remaining = maxf(_stun_remaining, seconds)
 
@@ -323,7 +324,7 @@ func _physics_process(delta: float) -> void:
 		_spawn_remaining -= delta
 		return
 	if _stun_remaining > 0.0:
-		# Held by a snap trap: no moving, no attacking.
+		# Held by a snap trap or the Camp Bell: no moving, no attacking.
 		_stun_remaining -= delta
 		velocity = Vector3.ZERO
 		if _visual != null:
@@ -426,6 +427,8 @@ func _land_attack(target_or_freed: Variant) -> void:
 	if target == null or not target.has_method("take_damage"):
 		return
 	var delayed: bool = definition.attack_hit_delay > 0.0
+	if delayed and is_stunned():
+		return
 	if delayed:
 		var target_3d: Node3D = target as Node3D
 		var toward: Vector3 = Vector3.ZERO

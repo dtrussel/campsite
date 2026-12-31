@@ -30,6 +30,13 @@ func test_winning_chapter_1_opens_it_until_the_profile_is_deleted() -> void:
 	check(not BuildingUnlocks.is_open(&"scarecrow"), "deleting the profile locks it again")
 
 
+func test_winning_chapter_2_opens_the_camp_bell() -> void:
+	Profile.record_chapter_won(1)
+	check(not BuildingUnlocks.is_open(&"camp_bell"), "Chapter 1 does not open it")
+	Profile.record_chapter_won(2)
+	check(BuildingUnlocks.is_open(&"camp_bell"), "Chapter 2 does")
+
+
 func test_the_second_chapter_is_not_the_first() -> void:
 	BuildingUnlocks.list = {&"watch_post": {BuildingUnlocks.CHAPTER: 2}}
 	Profile.record_chapter_won(1)

@@ -46,6 +46,10 @@ SACK = (0.88, 0.74, 0.5)
 HAT = (0.36, 0.25, 0.17)
 HAT_LIGHT = (0.52, 0.37, 0.24)
 INK = (0.13, 0.09, 0.08)
+BRASS = (0.8, 0.55, 0.2)
+BRASS_LIGHT = (0.98, 0.8, 0.4)
+BRASS_DARK = (0.38, 0.23, 0.1)
+BRASS_GREEN = (0.42, 0.56, 0.42)
 
 
 # --- Primitive builders -----------------------------------------------------
@@ -1562,11 +1566,73 @@ def scarecrow():
     detail.bake_prop(parts, "scarecrow", budget=1450, size=512, preview_elevation=20, ray=0.04)
 
 
+def camp_bell_frame():
+    """The Camp Bell's frame: two stout posts leaning in, a beam roped on
+    top and braces under it. The bell (camp_bell) hangs from the beam."""
+    common.reset(61)
+    parts = []
+    for sx in (-1, 1):
+        parts.append(bark_stake(1.68, 0.085, location=(sx * 0.62, 0, 0), tilt=(0, -0.05 * sx), seed=sx + 24, point=0.7))
+        for sy in (-1, 1):
+            parts.append(detail.bark_log(0.62, 0.05, location=(sx * 0.62, sy * 0.17, 0.2),
+                                         rotation=(0, math.radians(-90) + 0.55, sy * -math.pi / 2), seed=sx + sy * 2 + 31, segments=24))
+        for k in range(4):
+            parts.append(rope_loop(0.118, 0.019, (sx * 0.535, 0, 1.58 + k * 0.036), squash=1.0))
+        parts.append(rope_loop(0.11, 0.019, (sx * 0.605, 0, 0.36)))
+        parts.append(rope_loop(0.11, 0.019, (sx * 0.603, 0, 0.4)))
+    parts.append(detail.bark_log(1.56, 0.085, location=(0, 0, 1.72), rotation=(0, 0.02, 0), taper=0.95, seed=41, segments=44))
+    detail.bake_prop(parts, "camp_bell_frame", budget=700, size=512, preview_elevation=25, ray=0.04)
+
+
+def _brass(p, n):
+    """Old brass: bright on the bulges, brown in the grooves, some green
+    under the shoulder."""
+    c = common.lerp(BRASS, BRASS_LIGHT, _clamp(0.35 + noise.noise(p * 6.0) * 0.6 + n.z * 0.4))
+    for z in (-0.17, -0.44):
+        c = common.lerp(c, BRASS_DARK, _clamp(1.0 - abs(p.z - z) / 0.016))
+    c = common.lerp(c, BRASS_GREEN, _clamp(noise.noise(p * 5.0 + Vector((3, 1, 7))) * 1.6 - 0.35) * 0.55)
+    return BRASS_DARK if Vector((p.x, p.y)).dot(Vector((n.x, n.y))) < -0.002 else c
+
+
+def camp_bell():
+    """The Camp Bell's bell on its wooden yoke, with the clapper and a pull
+    rope that ends in a red rag. Its origin is the beam it swings from."""
+    common.reset(62)
+    bell = revolve([(0.0, -0.13), (0.09, -0.135), (0.15, -0.155), (0.185, -0.2), (0.2, -0.27), (0.215, -0.35), (0.245, -0.43),
+                    (0.3, -0.5), (0.335, -0.54), (0.33, -0.565), (0.3, -0.56), (0.25, -0.5), (0.2, -0.4), (0.16, -0.24),
+                    (0.0, -0.2)][::-1], 72, name="bell")
+    bm = bmesh.new()
+    bm.from_mesh(bell.data)
+    bmesh.ops.subdivide_edges(bm, edges=[e for e in bm.edges if abs(e.verts[0].co.z - e.verts[1].co.z) > 1e-4], cuts=4,
+                              use_grid_fill=True)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    bm.to_mesh(bell.data)
+    bm.free()
+    common.color_by(bell, _brass, smooth=True)
+    parts = [bell, board((0.36, 0.13, 0.1), location=(0, 0, -0.1), seed=17, base=WOOD_DARK, light=WOOD)]
+    for x in (-0.11, 0.11):
+        parts.append(rope_loop(0.1, 0.018, (x, 0, -0.03), rotation=(0, math.radians(90), 0), squash=1.05))
+    parts.append(rope_tube([(0, 0, -0.42), (0.0, -0.005, -0.7), (0.012, 0, -0.95)], 0.017))
+    clapper = common.mesh_object("clapper", _ball(0.065))
+    common.set_color(clapper, IRON)
+    parts.append(place(clapper, (0, 0, -0.59)))
+    parts.append(board((0.13, 0.03, 0.17), location=(0.015, 0, -1.02), rotation=(0, 0.1, 0.2), seed=5, base=STRIPE,
+                       light=ROOF_LIGHT, dark=ROOF, knots=False))
+    detail.bake_prop(parts, "camp_bell", budget=750, size=512, preview_elevation=20, ray=0.03)
+
+
+def _ball(radius):
+    bm = bmesh.new()
+    bmesh.ops.create_icosphere(bm, subdivisions=3, radius=radius)
+    return bm
+
+
 PROPS = {
     "campfire": campfire, "tent": tent, "fence": fence, "gate_posts": gate_posts, "gate_leaf": gate_leaf,
     "watch_post": watch_post, "torch": torch,
     "woodpile": woodpile, "crate": crate, "barrel": barrel,
     "hammer": hammer, "moon_lantern": moon_lantern, "scarecrow": scarecrow,
+    "camp_bell_frame": camp_bell_frame, "camp_bell": camp_bell,
 }
 
 if __name__ == "__main__":

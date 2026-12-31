@@ -286,6 +286,19 @@ def trap_snap(v):
     return out
 
 
+def camp_bell(v):
+    """The Camp Bell rung hard: three strokes of a small brass bell, each a
+    clapper's tick, a bright strike and a hum that rings on."""
+    out = silence(2.6)
+    for i, at in enumerate((0.0, 0.3, 0.62)):
+        gain = (1.0, 0.8, 0.95)[i]
+        place(out, bell(midi_hz(79), 1.9, 1.5) * gain, at)
+        place(out, bell(midi_hz(79) * 1.006, 1.6, 0.6) * 0.45 * gain, at)
+        place(out, bell(midi_hz(67), 1.7, 0.4) * 0.4 * gain, at)
+        place(out, knock(2300, 0.05, seed=880 + i, q=2.5) * 0.35 * gain, at)
+    return reverb(out, 0.2, 1.6)
+
+
 def bramble_spawn(v):
     """A Bramble Beast rising: creaking wood, falling dirt and a deep,
     grumpy groan (big, but more grumbly than scary)."""
@@ -573,6 +586,7 @@ SOUNDS = {
     "scrap": (scrap, 3),
     "shard": (shard, 2),
     "trap_snap": (trap_snap, 2),
+    "camp_bell": (camp_bell, 1),
     "bramble_spawn": (bramble_spawn, 2),
     "bramble_death": (bramble_death, 2),
     "bramble_slam": (bramble_slam, 2),

@@ -14,6 +14,7 @@ extends Node
 ##   Left click a finished building -> open its card (BuildingCard)
 ##   Right/left click a downed companion -> walk over and help them up
 ##   Right click a Crafting Table -> walk over and open crafting
+##   Right click a Camp Bell -> walk over and ring it
 ## Also drives the hover feedback: a pulsing rim on the unit under the
 ## cursor, a context cursor (move / attack / gather / use / repair / look at), and the
 ## attack-range ring while an attack is targeted.
@@ -103,6 +104,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		Hover.GROUND, Hover.BUILDING:
 			if not is_right:
 				return  # left click on plain ground does nothing (LoL)
+			if building is CampBell:
+				if _player.command_ring(building):
+					_spawn_marker(building.global_position, _hover_color(Hover.CAMPFIRE))
+				get_viewport().set_input_as_handled()
+				return
 			_player.command_move(_hover_point)
 			_spawn_marker(_hover_point, Color(0.45, 1.0, 0.5))
 		_:
