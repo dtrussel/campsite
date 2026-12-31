@@ -104,7 +104,7 @@ func _buildings() -> Node3D:
 func _effects() -> Node3D:
 	var materials: Array[Material] = [
 		Fx.particle_material(true), Fx.particle_material(false),
-		PointerCommands.marker_material(Color.WHITE), BuildManager.make_ghost_material(Color.WHITE),
+		PointerCommands.marker_material(Color.WHITE), BuildGhost.make_material(Color.WHITE),
 		ToolLook.glow_material(),
 	]
 	var all: Node3D = Node3D.new()

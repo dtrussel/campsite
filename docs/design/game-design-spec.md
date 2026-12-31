@@ -381,6 +381,17 @@ These are stored as `ResourceDefinition` `.tres` files; see the architecture doc
   terrain, or insufficient resources).
 - Left-click commits placement and spends resources.
 - Right-click or Esc cancels build mode.
+- **Snapping:** near the end of a standing fence or wall, or a blueprint
+  of one, the ghost lines up with it: end to end, or at a right angle
+  over the end when turned with R. A corner is flush on the outside, so a
+  ring drawn round in one direction closes. Buildings snap that share a
+  `snap_family` in their data.
+- **Rows:** dragging with the left button draws a straight row of fences
+  or walls (`draws_lines` in the data), at most 16, along the first piece
+  or at a right angle to it. Letting go places them, each a blueprint of
+  its own. Pieces that do not fit or cannot be paid for are red and
+  skipped, counted from where the drag began. Right-click or Esc during a
+  drag drops the row and stays in build mode.
 
 *Construction (playtest 1, feature 044):*
 - A placed building is a **blueprint**: a see-through blue ghost of the
