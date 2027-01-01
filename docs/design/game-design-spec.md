@@ -72,7 +72,7 @@ story ([spec](../../.scratch/endless-mode/spec.md)).
   Lanterns and tool tiers.
 - **Tougher nights:** wave sizes keep growing past their lists as in the
   chapters. On top of that, each night after 7 gives mobs **+10% HP**
-  (`MobSpawner.strength_on`; an imp has 67 HP on night 9 against 56 on
+  (`MobSpawner.strength_on`; an imp has 70 HP on night 9 against 59 on
   night 7),
   and turns one imp into a beast and one into a gremlin, so heavy and
   sneaky mobs make up a growing share of each wave (42% on night 10
@@ -752,9 +752,9 @@ more HP a night past night 7).
 |---|---|---|---|---|
 | The breather after a push | 12 s | 6 s | 5 s | 5 s |
 | The latest start of the second and third push | 45 and 83 s | 37 and 67 s | 32 and 57 s | 27 and 47 s |
-| HP | &times;1 | &times;1.3 | &times;2.2 | &times;3.7 |
+| HP | &times;1 | &times;1.3 | &times;2.3 | &times;3.9 |
 | Speed | &times;1 | &times;1.2 | &times;1.4 | &times;1.6 |
-| Damage to the campfire | &times;1 | &times;1.6 | &times;2.5 | &times;3.4 |
+| Damage to the campfire | &times;1 | &times;1.6 | &times;2.6 | &times;3.6 |
 | Damage to heroes | &times;1 | &times;0.8 | &times;0.55 | &times;0.4 |
 
 - The factors are for imps and Bramble Beasts. A bite hurts a hero less
