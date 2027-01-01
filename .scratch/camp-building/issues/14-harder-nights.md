@@ -1,6 +1,6 @@
 # 14: Harder nights from night 4
 
-Status: ready-for-agent
+Status: claimed
 Blocked by: 08, 09, 10
 
 **What to build:** From night 4 on, a camp that kept growing holds and one that stopped does not. Chapter 1 stays as fair as it is.
