@@ -30,3 +30,5 @@ Blocked by: 05, 12, 13, 14
 - By day the hover highlight turns a pale building such as the Watch Post nearly white.
 - The camp rank banner's list stays up over the build bar's first seconds, and "Back to the fire!" can cover the top of an open card.
 - On nights 1 and 2 of the second run the script's right-click on the Camp Bell did not ring it within 5 s; on night 3 it did. Not looked into: the Watch Post stood in front of the bell on screen, so the click may have hit that or a mob.
+
+**A flaky check, fixed.** The first full check went red in the stalled pass: "but not past 7 m" (`rank_3_upgrades.gd`, from ticket 10). The game was right. The check read an imp's speed once a frame, and after a stall the imp had already walked into the lantern's reach. Running that shard six at a time it failed in 3 of 12 runs; it now looks at every physics step, and passed 12 of 12.

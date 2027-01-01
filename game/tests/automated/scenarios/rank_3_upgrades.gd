@@ -111,7 +111,11 @@ func _bite_twice(wall: Building, path: String) -> Mob:
 ## How fast an imp walks `away` metres from the lantern.
 func _speed_at(away: float) -> float:
 	var imp: Mob = _spawn_mob(load(IMP) as MobDefinition, LANTERN_AT + Vector3(-away, 0, 0))
-	await _wait_until(func() -> bool: return imp.velocity.length() > 0.1, 5.0)
+	# Looked at every physics step: in one long frame it walks far enough
+	# to be at another distance.
+	var end: int = Engine.get_physics_frames() + 5 * Engine.physics_ticks_per_second
+	while imp.velocity.length() <= 0.1 and Engine.get_physics_frames() < end:
+		await get_tree().physics_frame
 	var speed: float = imp.velocity.length()
 	await _gone(imp)
 	return speed
