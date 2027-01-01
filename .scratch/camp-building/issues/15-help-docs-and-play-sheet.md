@@ -1,6 +1,6 @@
 # 15: Help, docs and the play sheet
 
-Status: ready-for-agent
+Status: claimed
 Blocked by: 05, 12, 13, 14
 
 **What to build:** The game and its docs explain ranks, upgrades and the new buildings, and the user has a sheet to play Chapter 1 with before the Lakeshore is specified.
