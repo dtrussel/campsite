@@ -52,14 +52,15 @@ func save_state() -> Dictionary:
 	return {"inventory": inventory}
 
 
-## Saving system: adds the saved inventory to the (fresh) stash, up to
-## the stash caps.
+## Saving system: puts the saved inventory in the (fresh) stash, all of it:
+## the crates that held it come back after it, and what is over the cap
+## is kept in any case.
 func load_state(data: Dictionary) -> void:
 	var inventory: Variant = data.get("inventory", {})
 	if not inventory is Dictionary:
 		return
 	for key in (inventory as Dictionary).keys():
-		add(StringName(key), int(inventory[key]))
+		_put_in(StringName(key), int(inventory[key]))
 
 
 func get_definitions() -> Array[ResourceDefinition]:
@@ -81,14 +82,15 @@ func has(id: StringName, amount: int) -> bool:
 ## Adds up to the stash cap. Returns the new count; `room_for()` tells
 ## callers beforehand whether anything fits.
 func add(id: StringName, amount: int) -> int:
+	return _put_in(id, mini(amount, room_for(id)))
+
+
+func _put_in(id: StringName, amount: int) -> int:
 	if amount <= 0 or not _inventory.has(id):
 		return get_count(id)
-	var added: int = mini(amount, room_for(id))
-	if added <= 0:
-		return get_count(id)
-	var new_value: int = get_count(id) + added
+	var new_value: int = get_count(id) + amount
 	_inventory[id] = new_value
-	resource_changed.emit(id, new_value, added)
+	resource_changed.emit(id, new_value, amount)
 	return new_value
 
 

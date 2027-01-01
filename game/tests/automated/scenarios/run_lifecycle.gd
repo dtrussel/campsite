@@ -12,6 +12,7 @@ func run() -> void:
 	await _run_old_save_scenario()
 	await _run_autoload_save_scenario()
 	await _run_world_save_scenario()
+	await _run_full_stash_scenario()
 	await _run_reset_scenario()
 
 
@@ -118,6 +119,26 @@ func _run_old_save_scenario() -> void:
 	_check(lost.is_empty(), "saving the continued run keeps every field of the old save (changed: %s)" % [lost])
 	for node in get_tree().get_nodes_in_group(Building.BUILDINGS_GROUP) + get_tree().get_nodes_in_group("torches"):
 		node.queue_free()
+
+
+## More than the camp alone holds, in Storage Crates, survives Continue.
+func _run_full_stash_scenario() -> void:
+	print("smoke: --- a stash held by crates, continued ---")
+	await _start_fresh_run()
+	_spawn_building(&"storage_crate", Vector3(5, 0, 5))
+	_spawn_building(&"storage_crate", Vector3(-5, 0, 5))
+	ResourceManager.add(&"wood", 55)
+	ResourceManager.add(&"stone", 20)
+	var data: Dictionary = SaveManager.parse(SaveManager.serialize(RunSession.snapshot()))
+	# As from the title: the old camp, crates and all, is long gone.
+	await _close_main()
+	for node in get_tree().get_nodes_in_group(Building.BUILDINGS_GROUP):
+		node.queue_free()
+	await get_tree().process_frame
+	_check(ResourceManager.get_cap(&"wood") == 20, "with the old camp gone the stash holds 20")
+	await _continue_from(data)
+	_check(ResourceManager.get_cap(&"wood") == 60 and ResourceManager.get_count(&"wood") == 55 and ResourceManager.get_count(&"stone") == 20,
+		"Continue brings back both crates and all 55 Wood (%d)" % ResourceManager.get_count(&"wood"))
 
 
 ## The autoloads save themselves. A level-up just
