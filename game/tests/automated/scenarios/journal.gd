@@ -60,7 +60,7 @@ func _run_journal_scenario() -> void:
 	var chest: DayChest = chests[0] as DayChest if not chests.is_empty() else null
 	if chest != null:
 		var spot: Vector2 = Vector2(chest.global_position.x, chest.global_position.z)
-		_check(spot.length() > WorldLayout.CAMP_RADIUS * 2.0, "the chest stands out at the map edge (%.1f m out)" % spot.length())
+		_check(spot.length() > CampsiteDefinition.CAMP_RADIUS * 2.0, "the chest stands out at the map edge (%.1f m out)" % spot.length())
 		var page: JournalPage = Journal.get_page(chest.page_id)
 		_check(page != null and page.found_in == &"chest" and not Journal.is_found(page.id),
 			"the chest holds a page not yet found")

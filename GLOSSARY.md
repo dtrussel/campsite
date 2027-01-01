@@ -32,7 +32,8 @@ The words this project uses for its own concepts. Use them in code, tickets and 
 - **Warm-up:** getting everything a run can show ready while the loading screen is up, so nothing has to load in the middle of a night.
 - **Run outcome:** how a run ended, as the profile hears it: the run config, whether it was won, the night it ended on and the run's stats.
 
-- **Campsite:** the map a run is played on: its camp, lanes, groves and resources. Every run is on one campsite from start to end. There is one so far; a second, the Lakeshore, is planned. *Not* a named place on it, like Pine Grove, nor the camp, which is what the heroes build there. *Avoid:* "map" or "place" for it.
+- **Campsite:** the map a run is played on: its camp, lanes, groves and resources. Every run is on one campsite from start to end. There is one so far, Hollow Wood; a second, the Lakeshore, is planned. *Not* a named place on it, like Pine Grove, nor the camp, which is what the heroes build there. *Avoid:* "map" or "place" for it.
+- **Campsite definition:** the data that makes one campsite: its groves, lanes, paths, water, resources and chest spots, and what its forest wall is made of. What only that campsite has, such as Hollow Wood's pond, is its own dressing. *Avoid:* "layout" or "map plan" in new code.
 
 ## On screen
 

@@ -1,9 +1,9 @@
-class_name YardField
+class_name HollowWoodYard
 extends RefCounted
 
-## YardField
+## HollowWoodYard
 ##
-## The small things that make the yard a home, each beside the prop it
+## The small things that make Hollow Wood's yard a home, each beside the prop it
 ## belongs to: what the kids were just busy with, and stones where feet
 ## have worn the ground. All are below the knee and none has a collider,
 ## and the floor south of the fire stays free to fight on. The models are
@@ -57,6 +57,7 @@ const NOOKS: Array[Vector2] = [Vector2(3.7, -2.95), Vector2(2.35, -2.75), Vector
 
 var _room: Array = []  # [Vector2 middle, float reach] of every thing
 
+var _campsite: CampsiteDefinition
 var _taken: Callable
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _spots: Dictionary = {}  # kind -> Array[Transform3D]
@@ -65,7 +66,8 @@ var _shades: Dictionary = {}  # kind -> Array[Color]
 
 ## `taken` tells whether something stands within a margin of a spot:
 ## func(spot: Vector2, margin: float) -> bool.
-func _init(taken: Callable) -> void:
+func _init(campsite: CampsiteDefinition, taken: Callable) -> void:
+	_campsite = campsite
 	_taken = taken
 	_rng.seed = 909
 
@@ -131,7 +133,7 @@ func _strew_pebbles(models: Node) -> void:
 		if _spots.get("Pebbles", []).size() == PEBBLES:
 			return
 		var p: Vector2 = Vector2.from_angle(_rng.randf() * TAU) * _rng.randf_range(3.6, 6.2)
-		var edge: float = WorldLayout.dirt_edge(p)
+		var edge: float = _campsite.dirt_edge(p)
 		if edge < -0.55 or edge > -0.08 or _taken.call(p, 0.1) or _is_laid(p, 0.15, _room):
 			continue
 		_lay(models, "Pebbles", p, _rng.randf() * TAU, _rng.randf_range(0.7, 1.1))

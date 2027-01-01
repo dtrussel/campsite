@@ -85,6 +85,11 @@ static func for_endless() -> RunConfig:
 	return config
 
 
+## The campsite the run is played on.
+func campsite() -> CampsiteDefinition:
+	return Campsites.hollow_wood()
+
+
 ## Whether the run has a Moon-Eater at all: Chapter 2, not endless.
 func has_moon_eater() -> bool:
 	return chapter == 2 and not endless

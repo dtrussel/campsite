@@ -3,10 +3,11 @@ extends Node
 
 ## GroundPaint
 ##
-## Paints the map plan (WorldLayout) into textures, once per start of the
-## game, so the ground shader only has to look them up instead of working
-## the plan out for every pixel of every frame. Never saved or shipped:
-## it always matches the plan. The pictures stay on the graphics card in
+## Paints a campsite's plan (CampsiteDefinition) into textures when its
+## ground is first shown, so the ground shader only has to look them up
+## instead of working the plan out for every pixel of every frame. One
+## campsite's are kept at a time; another's take their place. Never saved
+## or shipped: they always match the plan. The pictures stay on the graphics card in
 ## the viewports they were painted in, so this node lives on the root.
 
 const PLAN_SHADER: Shader = preload("res://shaders/ground_plan.gdshader")
@@ -19,14 +20,20 @@ const PIXELS: int = 1024
 
 static var _painted: GroundPaint = null
 
+var _campsite: CampsiteDefinition = null
 var _textures: Array[ViewportTexture] = []
 
 
-## Gives the ground's material its plan, painting it first if need be.
-static func apply_to(material: ShaderMaterial) -> void:
+## Gives the ground's material the plan of `campsite`, painting it first if
+## need be.
+static func apply_to(material: ShaderMaterial, campsite: CampsiteDefinition) -> void:
+	if is_instance_valid(_painted) and _painted._campsite != campsite:
+		_painted.queue_free()
+		_painted = null
 	if not is_instance_valid(_painted):
 		_painted = GroundPaint.new()
 		_painted.name = "GroundPaint"
+		_painted._campsite = campsite
 		_painted._paint()
 		# Later in the frame, but before it is drawn.
 		(Engine.get_main_loop() as SceneTree).root.add_child.call_deferred(_painted)
@@ -41,7 +48,7 @@ func _paint() -> void:
 		plan.shader = PLAN_SHADER
 		plan.set_shader_parameter("part", part)
 		plan.set_shader_parameter("extent", EXTENT)
-		WorldLayout.apply_to_ground(plan)
+		_campsite.apply_to_ground(plan)
 		var viewport: SubViewport = SubViewport.new()
 		viewport.size = Vector2i(PIXELS, PIXELS)
 		viewport.disable_3d = true

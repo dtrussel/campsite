@@ -11,6 +11,7 @@ var spawner: MobSpawner = null
 func _init() -> void:
 	# Never enters the tree: only the plan is asked for.
 	world = (load("res://scenes/world/TestWorld.tscn") as PackedScene).instantiate()
+	(world as CampWorld).set_up(Campsites.hollow_wood())
 	spawner = world.get_node("MobSpawner") as MobSpawner
 
 

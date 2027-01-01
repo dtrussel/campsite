@@ -31,7 +31,8 @@ func _ready() -> void:
 	var plane: PlaneMesh = PlaneMesh.new()
 	plane.size = Vector2(400, 400)  # its edge lost in the fog
 	ground.mesh = plane
-	GroundPaint.apply_to(GROUND_MATERIAL as ShaderMaterial)
+	var campsite: CampsiteDefinition = Campsites.hollow_wood()
+	GroundPaint.apply_to(GROUND_MATERIAL as ShaderMaterial, campsite)
 	ground.material_override = GROUND_MATERIAL
 	ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	GroundGlow.light(ground, GROUND_MATERIAL as ShaderMaterial)
@@ -40,7 +41,7 @@ func _ready() -> void:
 
 	var style: Node = load("res://scripts/world/style_director.gd").new()
 	add_child(style)
-	var dressing: Node3D = load("res://scripts/world/world_dressing.gd").new()
+	var dressing: WorldDressing = WorldDressing.of(campsite)
 	add_child(dressing)
 	dressing.close_horizon()
 

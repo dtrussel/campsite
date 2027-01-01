@@ -18,12 +18,6 @@ extends Node3D
 signal opened(page: JournalPage)
 
 const MODEL: PackedScene = preload("res://assets/custom/storage_crate.glb")
-## Where a chest can stand: just beside each lane, near the edge of the
-## play area (x, z). Lanes are kept clear of anything solid, so every
-## spot can be walked to.
-const SPOTS: Array[Vector2] = [
-	Vector2(1.8, -17.5), Vector2(17.5, 1.8), Vector2(-2.2, 17.0), Vector2(-17.5, -1.8),
-]
 const OPEN_RADIUS: float = 1.5
 const GLOW: Color = Color(0.75, 0.85, 1.0)
 
@@ -37,17 +31,19 @@ var _time: float = 0.0
 var _visual: Node3D = null
 
 
-## Places a chest holding `page` at one of SPOTS in the camp's world
-## (beside the campfire's parent). Returns null
-## (and places nothing) when there is no page left to find or no camp.
+## Places a chest holding `page` at one of the campsite's chest spots.
+## Returns null (and places nothing) when there is no page left to find, no
+## camp, or no such spot.
 static func place(tree: SceneTree, page: JournalPage) -> DayChest:
 	var fire: Node = tree.get_first_node_in_group("base_core")
-	if page == null or fire == null or fire.get_parent() == null:
+	var world: CampWorld = fire.get_parent() as CampWorld if fire != null else null
+	if page == null or world == null or world.campsite.chest_spots.is_empty():
 		return null
+	var spots: PackedVector2Array = world.campsite.chest_spots
 	var chest: DayChest = DayChest.new()
 	chest.page_id = page.id
-	var spot: Vector2 = SPOTS[randi() % SPOTS.size()]
-	fire.get_parent().add_child(chest)
+	var spot: Vector2 = spots[randi() % spots.size()]
+	world.add_child(chest)
 	chest.global_position = Vector3(spot.x, 0.0, spot.y)
 	chest.look_at(Vector3.ZERO, Vector3.UP, true)  # its front to the camp
 	PlaytestLog.write("day_chest_placed page=%s day=%d" % [page.id, TimeManager.day_number])

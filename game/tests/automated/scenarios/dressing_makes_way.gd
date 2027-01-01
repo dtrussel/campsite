@@ -163,7 +163,7 @@ func _plants(at: Array[Vector3]) -> PlantField:
 	for spot in at:
 		spots.append(Transform3D(Basis.IDENTITY, spot))
 		colours.append(Color.WHITE)
-	var field: PlantField = PlantField.new("Staged", mesh.commit(), spots, colours, 0.0, 0.0)
+	var field: PlantField = PlantField.new(Campsites.hollow_wood(), "Staged", mesh.commit(), spots, colours, 0.0, 0.0)
 	get_tree().current_scene.add_child(field)
 	return field
 

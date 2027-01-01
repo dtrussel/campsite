@@ -40,7 +40,7 @@ static func mobs_of(run: RunConfig) -> Array[MobDefinition]:
 ## The scenes to have loaded by then, besides the camp's own. Buildings
 ## are loaded with the game (BuildManager).
 static func scene_paths(run: RunConfig) -> Array[String]:
-	var out: Array[String] = []
+	var out: Array[String] = run.campsite().scene_paths()
 	for mob in mobs_of(run):
 		out.append(mob.scene_path)
 	return out

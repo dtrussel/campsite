@@ -6,7 +6,7 @@ extends RefCounted
 ## The camp's grass, on top of the painted one: clumps of broad blades in
 ## drifts over the meadows and all along the dirt's edge, leaning over it,
 ## and a few darker clumps where the drifts are thickest. It keeps off the
-## yard (but for a few tufts at the props' feet), the paths, the pond and
+## yard (but for a few tufts at the props' feet), the paths, the water and
 ## whatever stands on the map, and thins out
 ## on the pines' needles and the mob lanes. Two PlantFields: Grass and
 ## DarkGrass. With its own random numbers, so that no change here moves
@@ -23,6 +23,7 @@ const EDGE_BAND: Vector2 = Vector2(-0.02, 0.3)
 const LIGHT_GREENS: Array[Color] = [Color(0.86, 0.9, 0.8), Color(1.0, 1.0, 1.0), Color(1.1, 1.05, 0.95)]
 const DARK_GREENS: Array[Color] = [Color(0.95, 1.0, 0.95), Color(1.1, 1.1, 1.0)]
 
+var _campsite: CampsiteDefinition
 var _taken: Callable
 var _covered: Callable
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
@@ -35,7 +36,8 @@ var _colours: Array[Color] = []
 ## func(spot: Vector2, margin: float) -> bool. `covered` tells whether one
 ## of the yard's small things lies on it: nothing grows there, and what
 ## grows elsewhere does not move for it.
-func _init(taken: Callable, covered: Callable) -> void:
+func _init(campsite: CampsiteDefinition, taken: Callable, covered: Callable) -> void:
+	_campsite = campsite
 	_taken = taken
 	_covered = covered
 	_rng.seed = 4104
@@ -61,7 +63,7 @@ func build(world: Node3D, nooks: Array[Vector2] = []) -> void:
 
 
 func _plant(world: Node3D, kind: String, mesh: ArrayMesh, gold: float) -> void:
-	var field: PlantField = PlantField.new(kind, mesh, _spots, _colours, 0.05, gold)
+	var field: PlantField = PlantField.new(_campsite, kind, mesh, _spots, _colours, 0.05, gold)
 	field.add_to_group(GraphicsQuality.GRASS)
 	world.add_child(field)
 	_spots = []
@@ -73,12 +75,12 @@ func _grow_in_drift(level: float, greens: Array[Color], small: float, big: float
 	for attempt in 30:
 		var reach: float = EXTENT if _rng.randf() < 0.67 else CAMP_EXTENT
 		var p: Vector2 = Vector2(_rng.randf_range(-reach, reach), _rng.randf_range(-reach, reach))
-		if _drifts.get_noise_2dv(p) + _rng.randf_range(-0.1, 0.1) < level or WorldLayout.dirt_edge(p) < 0.12:
+		if _drifts.get_noise_2dv(p) + _rng.randf_range(-0.1, 0.1) < level or _campsite.dirt_edge(p) < 0.12:
 			continue
 		if _is_taken(p, 0.0):
 			continue
-		var is_thin: bool = WorldLayout.zone_at(p) == WorldLayout.Zone.PINE_GROVE \
-			or (WorldLayout.in_lane(p, -2.0) and p.length() > 10.0)
+		var is_thin: bool = _campsite.on_needles(p) \
+			or (_campsite.in_lane(p, -2.0) and p.length() > 10.0)
 		if is_thin and _rng.randf() < 0.7:
 			continue
 		_grow(p, greens, small, big)
@@ -89,7 +91,7 @@ func _grow_in_drift(level: float, greens: Array[Color], small: float, big: float
 func _grow_on_edge() -> void:
 	for attempt in 60:
 		var p: Vector2 = _beside_dirt()
-		var edge: float = WorldLayout.dirt_edge(p)
+		var edge: float = _campsite.dirt_edge(p)
 		if edge < EDGE_BAND.x or edge > EDGE_BAND.y or _is_taken(p, -0.3):
 			continue
 		_grow(p, LIGHT_GREENS, 0.5, 0.8)
@@ -100,14 +102,13 @@ func _grow_on_edge() -> void:
 ## the paths and the road, by their length.
 func _beside_dirt() -> Vector2:
 	if _rng.randf() < 0.25:
-		return Vector2.from_angle(_rng.randf() * TAU) * (WorldLayout.CLEARING_RADIUS + _rng.randf_range(-0.7, 1.0))
+		return Vector2.from_angle(_rng.randf() * TAU) * (CampsiteDefinition.CLEARING_RADIUS + _rng.randf_range(-0.7, 1.0))
 	var stretches: Array = []
 	var total: float = 0.0
-	for path in WorldLayout.PATHS:
-		var points: Array = path[1]
-		for i in points.size() - 1:
-			total += points[i].distance_to(points[i + 1])
-			stretches.append([total, points[i], points[i + 1], path[0]])
+	for path in _campsite.paths:
+		for i in path.points.size() - 1:
+			total += path.points[i].distance_to(path.points[i + 1])
+			stretches.append([total, path.points[i], path.points[i + 1], path.half_width])
 	var along: float = _rng.randf() * total
 	for stretch in stretches:
 		if along <= stretch[0]:
@@ -119,7 +120,7 @@ func _beside_dirt() -> Vector2:
 
 
 func _is_taken(p: Vector2, margin: float) -> bool:
-	return WorldLayout.in_pond(p, 0.5) or _taken.call(p, margin)
+	return _campsite.in_water(p, 0.5) or _taken.call(p, margin)
 
 
 func _grow(p: Vector2, greens: Array[Color], small: float, big: float) -> void:

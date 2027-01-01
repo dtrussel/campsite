@@ -6,7 +6,7 @@ extends CanvasLayer
 ## The team's key art shown while the camp loads after
 ## Play / Continue / Again, instead of a frozen frame. It sits on the
 ## root (so it survives the scene change), loads the gameplay scene and
-## the run's mobs on a background thread, swaps the camp in, and fades
+## the run's campsite and mobs on a background thread, swaps the camp in, and fades
 ## away once the WarmUp has shown everything the run needs. Keys do
 ## nothing meanwhile. A tip for kids runs along the bottom.
 ##
@@ -73,7 +73,7 @@ static var _last_screen: int = -1
 const LOADED: float = 0.7
 
 var _path: String = ""
-## What is still to load: `_path`, then the run's mobs.
+## What is still to load: `_path`, then the run's campsite and mobs.
 var _to_load: Array[String] = []
 var _load_count: int = 1
 ## Keeps what is loaded alive until the camp's own definitions hold it.

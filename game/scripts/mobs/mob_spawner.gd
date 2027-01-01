@@ -10,8 +10,8 @@ extends Node3D
 ## come: `get_wave_size()` imps with `get_heavy_count()` heavy mobs
 ## (Bramble Beasts) mixed into its second half and `get_sneak_count()`
 ## thieves (Mushroom Gremlins) in its first half. `plan_night(night)`
-## cuts that into pushes (WavePush), each from one or two sides, which
-## are this node's Marker3D children. Each push is warned of
+## cuts that into pushes (WavePush), each from one or two sides: the lanes
+## of the campsite in play. Each push is warned of
 ## (`push_warned`), then its mobs come one by one while there is room
 ## under mob_cap. The next one starts `breather_seconds` after they are
 ## all beaten, or by its own `starts_by` if they are not. Mobs that still
@@ -59,11 +59,11 @@ signal mob_spawned(mob: Node3D, definition: MobDefinition)
 @export var sneak_per_night_extra: int = 1
 ## The Moon-Eater: the last night of Chapter 2 is the boss
 ## and `boss_escort` imps; from `eyes_from_night` its eyes watch from
-## the treeline. It rises at the spawn point named `boss_spawn_point`.
+## the treeline. It comes down the lane named `boss_side`.
 @export var boss_definition: MobDefinition
 @export var boss_escort: int = 4
 @export var eyes_from_night: int = 5
-@export var boss_spawn_point: StringName = &"SpawnPointN"
+@export var boss_side: StringName = &"north"
 ## It rises this many seconds into its night, and its escort follows one
 ## at a time.
 @export var boss_delay_seconds: float = 2.0
@@ -104,7 +104,9 @@ signal mob_spawned(mob: Node3D, definition: MobDefinition)
 ## Mobs of one push come this far apart.
 @export var mob_interval_seconds: float = 0.5
 
-var _spawn_points: Array[Marker3D] = []
+## Whose lanes the mobs come down; CampWorld sets it.
+var campsite: CampsiteDefinition = null
+
 var _alive_mobs: Array[Node] = []
 var _wave_active: bool = false
 var _remaining_to_spawn: int = 0
@@ -123,11 +125,6 @@ var _eyes: Node3D = null
 
 func _ready() -> void:
 	add_to_group("mob_spawner")
-	for child in get_children():
-		if child is Marker3D:
-			_spawn_points.append(child)
-	if _spawn_points.is_empty():
-		push_warning("MobSpawner has no Marker3D children; using own position")
 	if TimeManager and not TimeManager.night_started.is_connected(_on_night_started):
 		TimeManager.night_started.connect(_on_night_started)
 	if TimeManager and not TimeManager.dawn_started.is_connected(_on_dawn_started):
@@ -245,7 +242,7 @@ func _show_eyes() -> void:
 
 
 func _boss_point() -> Vector3:
-	return _side_position(boss_spawn_point)
+	return _side_position(boss_side)
 
 
 ## Imps on a night, as its omen has it.
@@ -360,12 +357,10 @@ func _share_out_loot(pushes: Array[WavePush], count: int) -> void:
 		imps[i].carries_loot = (i + 1) * count / imps.size() > i * count / imps.size()
 
 
-## The sides mobs come from: the names of the Marker3D children.
 func _sides() -> Array[StringName]:
 	var sides: Array[StringName] = []
-	for child in get_children():
-		if child is Marker3D:
-			sides.append(child.name)
+	for lane in campsite.lanes:
+		sides.append(lane.side)
 	return sides
 
 
@@ -452,16 +447,16 @@ func _room_for_mobs() -> int:
 	return mob_cap - get_tree().get_nodes_in_group("mobs").size()
 
 
+## Where mobs rise on `side`, or on any side when there is no such lane.
 func _side_position(side: StringName) -> Vector3:
-	var point: Marker3D = get_node_or_null(NodePath(String(side))) as Marker3D if side != &"" else null
-	return point.global_position if point != null else _pick_spawn_position()
+	for lane in campsite.lanes:
+		if lane.side == side:
+			return _rise_of(lane)
+	return _rise_of(campsite.lanes[randi() % campsite.lanes.size()])
 
 
-func _pick_spawn_position() -> Vector3:
-	if _spawn_points.is_empty():
-		return global_position
-	var point: Marker3D = _spawn_points[randi() % _spawn_points.size()]
-	return point.global_position
+func _rise_of(lane: CampsiteLane) -> Vector3:
+	return Vector3(lane.spawn.x, 0.0, lane.spawn.y)
 
 
 func _on_mob_defeated(mob: Node) -> void:

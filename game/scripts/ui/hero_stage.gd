@@ -118,7 +118,7 @@ func _update_camera(delta: float) -> void:
 ## lantern posts and crates would stand in front of them).
 func _clear_foreground() -> void:
 	for child in get_children():
-		if not child.get_script() or not String(child.get_script().resource_path).ends_with("world_dressing.gd"):
+		if not child is WorldDressing:
 			continue
 		for prop in child.get_children():
 			var node: Node3D = prop as Node3D

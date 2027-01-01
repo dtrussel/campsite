@@ -97,7 +97,7 @@ Each autoload is a single small node script registered in
 | `FrameWatch`         | How smoothly the game runs here: a line per phase in the playtest log, and the F3 frame-rate display. |
 
 **Opening the camp.** `LoadingScreen` loads the gameplay scene and the
-run's mobs in the background, swaps the camp in, and then has `WarmUp`
+run's campsite and mobs in the background, swaps the camp in, and then has `WarmUp`
 show everything the run can bring for one frame under the painting. A new
 mob or building is picked up from its definition; a new effect whose
 material is made in code goes in `WarmUp._effects()`, or it freezes the
@@ -311,7 +311,8 @@ Recommended scenes (current and planned):
 
 ```
 game/scenes/main/Main.tscn                  # Entry scene
-game/scenes/world/TestWorld.tscn            # Small test map
+game/scenes/world/TestWorld.tscn            # What every campsite shares
+game/scenes/world/HollowWood.tscn           # One campsite's dressing
 game/scenes/player/PlayerBoy.tscn           # The boy
 game/scenes/companions/Companion.tscn       # Generic companion
 game/scenes/mobs/ShadowImp.tscn             # First mob
@@ -330,10 +331,32 @@ game/scenes/ui/HUD.tscn                     # Heads-up display
   scripts. They use `@export` properties for required dependencies so
   scenes stay reusable and refactor-safe.
 
+### Campsites
+
+A campsite is one `CampsiteDefinition`
+(`game/resources/campsites/*.tres`) and its dressing scene.
+
+- **The definition** is the plan: groves, mob lanes, paths, the pond, what
+  can be gathered and where, the day chest's spots, and what the forest
+  wall is made of. It also answers questions about the ground (`in_lane`,
+  `in_water`, `dirt_edge`, ...). `Campsites` lists them all.
+- **Which one is in play** is the run config's to say
+  (`RunConfig.campsite()`). `Main` hands it to the world
+  (`CampWorld.set_up`, on the root of `TestWorld.tscn`) before that enters
+  the tree. The world puts in the resources and the dressing and tells the
+  `MobSpawner` its lanes. Whatever needs the plan is given it, and never
+  looks it up by itself. The title and hero select always show Hollow Wood.
+- **Shared by all:** `TestWorld.tscn` has the campfire, heroes, camera,
+  light, navigation, spawner and, so far, the Moon Lantern.
+- **What only one has** is built by a script that extends `WorldDressing`,
+  on the root of its dressing scene (`HollowWoodDressing`).
+- **The ground** is painted by `GroundPaint` when a campsite is opened, and
+  again only when another one is.
+
 ### The world's dressing and its light
 
 `WorldDressing` builds everything that is only there to look at when the
-camp opens, the same every time, from the plan in `WorldLayout`. Two
+camp opens, the same every time, from the campsite's definition. Two
 modules serve it, and both work by themselves once a node has joined:
 
 - **Making way.** Dressing without a collider can be built on, so it is

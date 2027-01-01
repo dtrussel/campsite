@@ -3,46 +3,30 @@ extends RefCounted
 
 ## GrovePlants
 ##
-## What grows in the four groves and nowhere else: ferns in the shade,
-## thickest under the pines; beds of reeds and lily pads at the pond;
-## toadstools, most of them in the ring round the old stump. Four
-## PlantFields: Ferns, Reeds, LilyPads and Toadstools. The meadow's
-## flowers and the bushes reach into the groves too (`beds` and `bushes`),
-## which ties them to the camp. It has its own random numbers and reserves
-## no spots, so that no change here moves anything else.
+## What grows in the groves and nowhere else. Every campsite has ferns in
+## the shade of its groves; a campsite's own script (HollowWoodPlants) says
+## where its reeds, lily pads and toadstools stand. Up to four PlantFields:
+## Ferns, Reeds, LilyPads and Toadstools. The meadow's flowers and the
+## bushes reach into the groves too (`beds` and `bushes`), which ties them
+## to the camp. It has its own random numbers and reserves no spots, so that
+## no change here moves anything else.
 
-## Ferns grow in groups, a big one with small ones beside it: how many
-## groups in each grove, by its place in WorldLayout.GROVES.
-const FERN_GROUPS: Dictionary = {0: 19, 1: 4, 2: 8, 3: 3}
-## Beds on the pond's shore, in degrees from east to south, and how many
-## clumps stand in each. The shore where the path arrives stays open.
-const REED_BEDS: Array = [[-108.0, 5], [-62.0, 7], [-18.0, 5], [22.0, 6], [178.0, 3]]
-const PADS: Array[Vector2] = [Vector2(1.5, -1.2), Vector2(0.4, -1.9), Vector2(2.1, 0.1), Vector2(1.0, 1.7), Vector2(-1.7, -1.1), Vector2(-0.9, 1.0)]
-## How many toadstools the ring round the old stump would have if nothing
-## stood in the way.
-const IN_RING: int = 15
-## The brown mushrooms (scenery) that stand in the ring instead of one.
-const MUSHROOMS: Vector2 = Vector2(12.2, 9.6)
-## [where, size, whether it flowers]
-const BUSHES: Array = [
-	[Vector2(6.3, -9.6), 0.95, true], [Vector2(15.8, -10.2), 1.1, false],
-	[Vector2(-13.6, 5.2), 1.05, false], [Vector2(-12.4, 10.6), 0.9, true],
-	[Vector2(15.9, 10.4), 1.15, true], [Vector2(9.9, 15.4), 1.0, true], [Vector2(15.3, 15.2), 1.1, false],
-]
 const RED: Color = Color(0.98, 0.2, 0.12)
 const CREAM: Color = Color(1.0, 0.93, 0.8)
 
-## Spots for flowers, each with whether they are white (FlowerField.build):
-## a white ring outside the toadstools', and the pond's near shore.
+## Spots for flowers out in the groves, each with whether they are white
+## (FlowerField.build).
 var beds: Array = []
 
+var _campsite: CampsiteDefinition
 var _taken: Callable
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
 ## `taken` tells whether something stands within a margin of a spot:
 ## func(spot: Vector2, margin: float) -> bool.
-func _init(taken: Callable) -> void:
+func _init(campsite: CampsiteDefinition, taken: Callable) -> void:
+	_campsite = campsite
 	_taken = taken
 	_rng.seed = 1111
 
@@ -53,36 +37,42 @@ func build(world: Node3D, toadstools: Array[Transform3D]) -> void:
 	_plant(world, "Reeds", _reed(), _reed_spots(), [Color(0.95, 1.0, 0.92), Color(1.08, 1.04, 0.95)], 0.08, 0.25)
 	_plant(world, "LilyPads", _pads(), _pad_spots(), [Color.WHITE], 0.01, 0.0)
 	_plant(world, "Toadstools", _toadstools(), _toadstool_spots() + toadstools, [Color.WHITE], 0.0, 0.0)
-	var middle: Vector2 = WorldLayout.OLD_STUMP
-	for i in 24:
-		beds.append([middle + Vector2.from_angle(TAU * i / 24) * (WorldLayout.FAIRY_RING + 0.55 + 0.3 * (i % 2)), true])
-	for i in 9:
-		beds.append([WorldLayout.POND_CENTRE + Vector2.from_angle(deg_to_rad(148.0 + 5.0 * i)) * (WorldLayout.POND_RADIUS + 1.6 + 0.35 * (i % 3)), i % 3 > 0])
 
 
-func bushes(flowering: bool) -> Array[Transform3D]:
-	var spots: Array[Transform3D] = []
-	for bush: Array in BUSHES:
-		if bush[2] == flowering:
-			spots.append(PlantField.standing(bush[0], bush[1], bush[0].x))
-	return spots
+## The bushes out in the groves that flower, or those that do not.
+func bushes(_flowering: bool) -> Array[Transform3D]:
+	return []
+
+
+func _reed_spots() -> Array[Transform3D]:
+	return []
+
+
+func _pad_spots() -> Array[Transform3D]:
+	return []
+
+
+func _toadstool_spots() -> Array[Transform3D]:
+	return []
 
 
 func _plant(world: Node3D, kind: String, mesh: ArrayMesh, spots: Array[Transform3D], shades: Array[Color], wind: float, gold: float) -> void:
+	if spots.is_empty():
+		return
 	var colours: Array[Color] = []
 	for i in spots.size():
 		colours.append(shades[i % shades.size()])
-	var field: PlantField = PlantField.new(kind, mesh, spots, colours, wind, gold)
+	var field: PlantField = PlantField.new(_campsite, kind, mesh, spots, colours, wind, gold)
 	if kind == "Ferns":
 		field.add_to_group(GraphicsQuality.GRASS)  # Low thins them out; the rest are few
 	if kind == "Reeds" or kind == "LilyPads":
-		field.custom_aabb = AABB()  # its own: they are all at the pond, and not drawn away from it
+		field.custom_aabb = AABB()  # its own: they are all at the water, and not drawn away from it
 	world.add_child(field)
 
 
-## Off paths, the pond, the mob lanes and what can be gathered.
+## Off paths, the water, the mob lanes and what can be gathered.
 func _is_free(p: Vector2, margin: float) -> bool:
-	return not (_taken.call(p, margin) or WorldLayout.on_path(p, margin) or WorldLayout.in_pond(p, 1.0 + margin) or WorldLayout.in_lane(p))
+	return not (_taken.call(p, margin) or _campsite.on_path(p, margin) or _campsite.in_water(p, 1.0 + margin) or _campsite.in_lane(p))
 
 
 ## The big ones first, so that Low, which draws the first half, keeps some
@@ -90,13 +80,12 @@ func _is_free(p: Vector2, margin: float) -> bool:
 func _fern_spots() -> Array[Transform3D]:
 	var big: Array[Transform3D] = []
 	var small: Array[Transform3D] = []
-	for index: int in FERN_GROUPS:
-		var grove: Array = WorldLayout.GROVES[index]
+	for grove in _campsite.groves:
 		var made: int = 0
 		for attempt in 400:
-			if made == FERN_GROUPS[index]:
+			if made == grove.fern_groups:
 				break
-			var p: Vector2 = grove[1] + Vector2.from_angle(_rng.randf() * TAU) * sqrt(_rng.randf()) * (float(grove[2]) + 1.5)
+			var p: Vector2 = grove.centre + Vector2.from_angle(_rng.randf() * TAU) * sqrt(_rng.randf()) * (grove.radius + 1.5)
 			if p.length() < 9.0 or not _is_free(p, 0.45) or big.any(func(other: Transform3D) -> bool:
 					return Vector2(other.origin.x, other.origin.z).distance_to(p) < 1.5):
 				continue
@@ -108,36 +97,6 @@ func _fern_spots() -> Array[Transform3D]:
 					small.append(PlantField.standing(q, _rng.randf_range(0.7, 0.95), _rng.randf() * TAU))
 			made += 1
 	return big + small
-
-
-func _reed_spots() -> Array[Transform3D]:
-	var spots: Array[Transform3D] = []
-	for bed: Array in REED_BEDS:
-		for i in int(bed[1]):
-			var angle: float = deg_to_rad(bed[0] + (i - (bed[1] - 1) * 0.5) * 5.5)
-			var p: Vector2 = WorldLayout.POND_CENTRE + Vector2.from_angle(angle) * (WorldLayout.POND_RADIUS + (0.32 if i % 2 == 0 else -0.05))
-			if not _taken.call(p, 0.2):
-				spots.append(PlantField.standing(p, _rng.randf_range(0.8, 1.15), _rng.randf() * TAU))
-	return spots
-
-
-func _pad_spots() -> Array[Transform3D]:
-	var spots: Array[Transform3D] = []
-	for pad in PADS:
-		var spot: Transform3D = PlantField.standing(WorldLayout.POND_CENTRE + pad, _rng.randf_range(0.85, 1.15), _rng.randf() * TAU)
-		spot.origin.y = 0.04
-		spots.append(spot)
-	return spots
-
-
-func _toadstool_spots() -> Array[Transform3D]:
-	# Two families lean on the fallen trunk under the pines.
-	var spots: Array[Transform3D] = [PlantField.standing(Vector2(-11.7, -6.55), 1.15, 0.6), PlantField.standing(Vector2(-13.7, -5.75), 0.85, 3.0)]
-	for i in IN_RING:
-		var p: Vector2 = WorldLayout.OLD_STUMP + Vector2.from_angle(TAU * i / IN_RING) * WorldLayout.FAIRY_RING
-		if not _taken.call(p, -0.1) and p.distance_to(MUSHROOMS) > 0.75:
-			spots.append(PlantField.standing(p, _rng.randf_range(0.8, 1.15), _rng.randf() * TAU))
-	return spots
 
 
 ## Eight arching fronds, each a broad blade with a deeply notched edge:

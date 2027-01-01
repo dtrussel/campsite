@@ -28,18 +28,20 @@ uniform float lane_start = 10.0;
 uniform float lane_width = 1.4;
 uniform float edge_start = 17.0;
 uniform float edge_end = 30.0;
-// Set by WorldLayout.apply_to_ground(): path segments (ax, az, bx, bz)
-// with half-widths, groves (cx, cz, radius, zone) and the pond
-// (cx, cz, radius), the shore round it, and the old stump.
+// Set by CampsiteDefinition.apply_to_ground(): path segments (ax, az, bx,
+// bz) with half-widths, groves (cx, cz, radius, ground), the sides that
+// have a mob lane (north, east, south, west: 1 or 0), the pond (cx, cz,
+// radius), the shore round it, and a ring of darker grass.
 uniform float clearing_radius = 5.2;
 uniform vec4 path_segments[24];
 uniform float path_widths[24];
 uniform int path_count = 0;
 uniform vec4 groves[4];
+uniform vec4 lane_sides = vec4(0.0);
 uniform vec3 pond = vec3(0.0, 0.0, 0.0);
 uniform float shore = 0.9;
-uniform vec2 old_stump = vec2(0.0, 0.0);
-uniform float fairy_ring = 0.0;
+uniform vec2 ring_middle = vec2(0.0, 0.0);
+uniform float ring_radius = 0.0;
 
 float hash(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -79,7 +81,7 @@ float path_distance(vec2 p) {
 	return best;
 }
 
-// The same as in WorldLayout.dirt_edge().
+// The same as in CampsiteDefinition.dirt_edge().
 float wobble(vec2 p) {
 	return 0.34 * sin(p.x * 1.3 + 1.7 * sin(p.y * 0.9)) + 0.24 * sin(p.y * 1.9 + p.x * 0.7 + 2.0)
 		+ 0.12 * sin(p.x * 3.1 - p.y * 2.3);
@@ -110,7 +112,7 @@ void fragment() {
 	vec3 leaves = vec3(1.0);
 	vec3 forest = mix(vec3(1.0), edge_tint, smoothstep(edge_start, edge_end, edge_d) * 0.65);
 
-	// Grove grounds (zone ids from WorldLayout.Zone).
+	// Grove grounds (numbered as CampsiteGrove.Ground).
 	for (int i = 0; i < 4; i++) {
 		vec4 g = groves[i];
 		if (g.z <= 0.0) {
@@ -118,26 +120,27 @@ void fragment() {
 		}
 		float d = length(p - g.xy) + (fbm(p * 0.45 + float(i) * 7.0) - 0.5) * 3.0;
 		float w = 1.0 - smoothstep(g.z * 0.4, g.z, d);
-		int zone = int(g.w + 0.5);
-		if (zone == 2) {
-			// Pine grove: rusty needle litter.
+		int ground = int(g.w + 0.5);
+		if (ground == 0) {
+			// Needles: rusty litter under pines.
 			litter = max(litter, w * mix(0.7, 1.0, patchy));
 			leaves = mix(leaves, needle_tint, w);
-		} else if (zone == 3) {
-			// Stony pond: bare, cooler, gravelly patches.
+		} else if (ground == 1) {
+			// Gravel: bare, cooler, gravelly patches.
 			float bare = w * patchy;
 			ramp = max(ramp, bare * 0.85);
 			dirt = mix(dirt, stone_tint, w * smoothstep(-0.2, 0.2, edge));
-		} else if (zone == 4) {
-			// Woodlot: warm fallen leaves under the trees.
+		} else if (ground == 2) {
+			// Leaves: warm, fallen leaves under the trees.
 			litter = max(litter, w * 0.8 * patchy);
 			leaves = mix(leaves, glade_tint, w);
-		} else if (zone == 5) {
-			// Fairy Ring: lush, deep green.
+		} else if (ground == 3) {
+			// Lush: deep green.
 			grass *= mix(vec3(1.0), lush_tint, w);
-			// The ring itself: a band of darker grass under the toadstools.
-			float ring = abs(length(p - old_stump) - fairy_ring + wobble(p) * 0.25);
-			grass *= mix(vec3(1.0), ring_tint, 1.0 - smoothstep(0.25, 0.6, ring));
+			if (ring_radius > 0.0) {
+				float ring = abs(length(p - ring_middle) - ring_radius + wobble(p) * 0.25);
+				grass *= mix(vec3(1.0), ring_tint, 1.0 - smoothstep(0.25, 0.6, ring));
+			}
 		}
 	}
 
@@ -148,6 +151,7 @@ void fragment() {
 	float lane_reach = smoothstep(lane_start - 2.5, lane_start + 5.0, lane_along);
 	float lane_half = lane_width * (0.25 + 0.95 * lane_reach);
 	float lane = (1.0 - smoothstep(lane_half * 0.4, lane_half, abs(lane_across) + ragged * 0.5))
+		* (abs(p.x) > abs(p.y) ? (p.x > 0.0 ? lane_sides.y : lane_sides.w) : (p.y > 0.0 ? lane_sides.z : lane_sides.x))
 		* clamp(lane_reach * 1.3 + (fbm(p * 0.9 + vec2(9.0, 4.0)) - 0.5) * 1.6 * (1.0 - lane_reach), 0.0, 1.0);
 	litter = max(litter, lane);
 	leaves = mix(leaves, lane_tint, lane);

@@ -21,10 +21,10 @@ func _ready() -> void:
 	var post: Node = main.find_child("PostFx", true, false)
 	if post is CanvasLayer:
 		(post as CanvasLayer).visible = false
+	var campsite: CampsiteDefinition = RunSession.config.campsite()
 	for node in main.find_children("*", "ResourceNode", true, false):
 		var at: Vector2 = Vector2((node as Node3D).global_position.x, (node as Node3D).global_position.z)
-		print("layout: %s %s path=%.2f lane=%s zone=%s" % [node.name, at, WorldLayout.path_distance(at),
-			WorldLayout.in_lane(at), WorldLayout.Zone.keys()[WorldLayout.zone_at(at)]])
+		print("layout: %s %s path=%.2f lane=%s" % [node.name, at, campsite.path_distance(at), campsite.in_lane(at)])
 	var camera: Camera3D = Camera3D.new()
 	camera.far = 400.0
 	add_child(camera)

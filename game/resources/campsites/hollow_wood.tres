@@ -1,0 +1,120 @@
+[gd_resource type="Resource" script_class="CampsiteDefinition" load_steps=18 format=3 uid="uid://b0campsitehollowwood"]
+
+[ext_resource type="Script" path="res://scripts/world/campsite_definition.gd" id="1_def"]
+[ext_resource type="Script" path="res://scripts/world/campsite_grove.gd" id="2_grove"]
+[ext_resource type="Script" path="res://scripts/world/campsite_lane.gd" id="3_lane"]
+[ext_resource type="Script" path="res://scripts/world/campsite_path.gd" id="4_path"]
+
+[sub_resource type="Resource" id="grove_pine"]
+script = ExtResource("2_grove")
+centre = Vector2(-11, -10.5)
+radius = 7.5
+ground = 0
+fern_groups = 19
+wall_near = [["custom/pine_c.glb", 0.85, 1.15], ["custom/pine_d.glb", 0.85, 1.15], ["custom/pine_c.glb", 0.9, 1.2], ["custom/tree_c.glb", 0.85, 1.05]]
+wall_far = [["custom/pine_c.glb", 1.1, 1.5], ["custom/pine_d.glb", 1.1, 1.5], ["custom/pine_d.glb", 1.2, 1.6]]
+horizon = PackedStringArray("custom/pine_c.glb", "custom/pine_d.glb")
+
+[sub_resource type="Resource" id="grove_pond"]
+script = ExtResource("2_grove")
+centre = Vector2(11.5, -11)
+radius = 7.0
+ground = 1
+fern_groups = 4
+wall_near = [["custom/pine_c.glb", 0.85, 1.15], ["custom/pine_d.glb", 0.85, 1.15], ["custom/rock_a.glb", 1.3, 2.0], ["custom/rock_b.glb", 1.3, 2.0], ["custom/tree_a.glb", 0.85, 1.05]]
+wall_far = [["custom/pine_c.glb", 1.1, 1.5], ["custom/pine_d.glb", 1.1, 1.5], ["custom/rock_b.glb", 2.2, 3.2], ["custom/pine_c.glb", 1.2, 1.6]]
+horizon = PackedStringArray("custom/pine_c.glb", "custom/pine_d.glb")
+
+[sub_resource type="Resource" id="grove_woodlot"]
+script = ExtResource("2_grove")
+centre = Vector2(-11, 10.5)
+radius = 7.5
+ground = 2
+fern_groups = 8
+wall_near = [["custom/tree_a.glb", 0.85, 1.15], ["custom/tree_b.glb", 0.85, 1.15], ["custom/tree_c.glb", 0.85, 1.15], ["custom/pine_d.glb", 0.85, 1.0]]
+wall_far = [["custom/tree_a.glb", 1.1, 1.5], ["custom/tree_b.glb", 1.1, 1.5], ["custom/tree_c.glb", 1.1, 1.5], ["custom/tree_b.glb", 1.2, 1.5]]
+horizon = PackedStringArray("custom/tree_a.glb", "custom/tree_b.glb", "custom/tree_c.glb")
+
+[sub_resource type="Resource" id="grove_fairy_ring"]
+script = ExtResource("2_grove")
+centre = Vector2(11, 10.5)
+radius = 7.5
+ground = 3
+fern_groups = 3
+wall_near = [["custom/tree_a.glb", 0.85, 1.15], ["custom/tree_b.glb", 0.85, 1.15], ["custom/tree_c.glb", 0.85, 1.15], ["bush", 1.4, 2.0]]
+wall_far = [["custom/tree_a.glb", 1.1, 1.5], ["custom/tree_b.glb", 1.1, 1.5], ["custom/tree_c.glb", 1.1, 1.5], ["custom/tree_a.glb", 1.2, 1.5]]
+horizon = PackedStringArray("custom/tree_a.glb", "custom/tree_b.glb", "custom/tree_c.glb")
+
+[sub_resource type="Resource" id="lane_north"]
+script = ExtResource("3_lane")
+side = &"north"
+spawn = Vector2(0, -16)
+
+[sub_resource type="Resource" id="lane_south"]
+script = ExtResource("3_lane")
+side = &"south"
+spawn = Vector2(0, 16)
+gate_set_back = 1.5
+
+[sub_resource type="Resource" id="lane_east"]
+script = ExtResource("3_lane")
+side = &"east"
+spawn = Vector2(16, 0)
+
+[sub_resource type="Resource" id="lane_west"]
+script = ExtResource("3_lane")
+side = &"west"
+spawn = Vector2(-16, 0)
+gate_set_back = 1.5
+
+[sub_resource type="Resource" id="path_road"]
+script = ExtResource("4_path")
+half_width = 0.85
+points = PackedVector2Array(0.4, 4.6, 1.1, 8, 0.7, 11, -0.5, 14, -0.9, 17, 0.1, 20.5, 0.6, 25)
+
+[sub_resource type="Resource" id="path_pine"]
+script = ExtResource("4_path")
+half_width = 0.5
+points = PackedVector2Array(-2.6, -5, -4.6, -6.4, -6.4, -7.4, -8, -8.4)
+
+[sub_resource type="Resource" id="path_pond"]
+script = ExtResource("4_path")
+half_width = 0.5
+points = PackedVector2Array(5, -3, 6.8, -4.6, 8, -7, 9, -9)
+
+[sub_resource type="Resource" id="path_woodlot"]
+script = ExtResource("4_path")
+half_width = 0.5
+points = PackedVector2Array(-4, 4.3, -5.6, 5.4, -7, 6.4, -8.4, 7.4)
+
+[sub_resource type="Resource" id="path_fairy_ring"]
+script = ExtResource("4_path")
+half_width = 0.5
+points = PackedVector2Array(4.1, 4.3, 5.5, 5.9, 7.3, 7.1, 8.8, 8.6)
+
+[resource]
+script = ExtResource("1_def")
+id = &"hollow_wood"
+display_name = "Hollow Wood"
+dressing_path = "res://scenes/world/HollowWood.tscn"
+groves = Array[ExtResource("2_grove")]([SubResource("grove_pine"), SubResource("grove_pond"), SubResource("grove_woodlot"), SubResource("grove_fairy_ring")])
+lanes = Array[ExtResource("3_lane")]([SubResource("lane_north"), SubResource("lane_south"), SubResource("lane_east"), SubResource("lane_west")])
+paths = Array[ExtResource("4_path")]([SubResource("path_road"), SubResource("path_pine"), SubResource("path_pond"), SubResource("path_woodlot"), SubResource("path_fairy_ring")])
+resources = {
+"res://scenes/resources/TreeNode.tscn": PackedVector3Array(-5, 7.6, 0, -7.6, 4.4, 0, -8.6, 8.8, 0, -4.6, 11, 0),
+"res://scenes/resources/RockNode.tscn": PackedVector3Array(5.4, -8.2, 0, 9.2, -4.6, 0, 7.4, -10.8, 0),
+"res://scenes/resources/BerryBush.tscn": PackedVector3Array(3.8, 7.8, 0, 7.8, 5.6, 0, 8.6, 10.8, 0),
+"res://scenes/resources/PineTree.tscn": PackedVector3Array(-5, -9, 0, -8.4, -5.2, 0, -9.8, -8.4, 0),
+"res://scenes/resources/ClayPit.tscn": PackedVector3Array(8.6, -13.8, 0, 14.4, -8.4, 36.8699),
+"res://scenes/resources/MushroomPatch.tscn": PackedVector3Array(12.2, 9.6, 0, 10, 13.4, -53.1301),
+"res://scenes/resources/JunkPile.tscn": PackedVector3Array(3.6, 12.6, -36.8699, -3.6, 15.2, 0)
+}
+chest_spots = PackedVector2Array(1.8, -17.5, 17.5, 1.8, -2.2, 17, -17.5, -1.8)
+pond_centre = Vector2(12, -12)
+pond_radius = 3.1
+shore = 0.9
+bush_groups = [[Vector2(-6.5, -3.8), 1.1, true], [Vector2(-5.6, -5), 0.8, false], [Vector2(-3.6, -7.6), 1.0, false], [Vector2(5.8, -6.6), 0.95, true], [Vector2(8, -3.5), 1.1, false], [Vector2(-5.7, 3.7), 1.05, false], [Vector2(-3.7, 6.5), 1.1, true], [Vector2(5, 6.9), 0.9, true], [Vector2(9.2, 3.6), 1.15, false]]
+flower_beds = [[Vector2(2.5, 6.1), true], [Vector2(4.1, 5.6), false], [Vector2(-1.9, 6.4), true], [Vector2(6.4, -1.3), true], [Vector2(7.6, 0.6), false], [Vector2(8.6, -1), true], [Vector2(-6.4, -1.5), true], [Vector2(-7, 1.3), false], [Vector2(-1.4, -6.6), true], [Vector2(1.6, -6.4), true]]
+flower_grove = 3
+ring_middle = Vector2(12.8, 12.2)
+ring_radius = 2.65
