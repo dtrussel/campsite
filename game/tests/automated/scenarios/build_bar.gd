@@ -27,6 +27,7 @@ func run() -> void:
 	await _check_pick_by_click()
 	await _check_pick_by_key()
 	await _check_says_whether_it_can_be_placed()
+	await _check_turning()
 	await _check_eleven()
 	await _check_offer_changes_while_open()
 	await _close_main()
@@ -138,6 +139,23 @@ func _check_says_whether_it_can_be_placed() -> void:
 	_check(await _wait_until(func() -> bool: return _bar().status_text() == BuildBar.BLOCKED, 3.0), "over the campfire: it cannot go here")
 	_fill_stash(0)
 	_check(await _wait_until(func() -> bool: return _bar().status_text() == BuildBar.TOO_DEAR, 3.0), "with an empty stash: not enough for it")
+	await _press(&"toggle_build_mode")
+
+
+## The bar says which key turns the building, and the key does.
+func _check_turning() -> void:
+	_fill_stash(20)
+	var spot: Vector3 = SPOT + Vector3(0.0, 0.0, -3.0)
+	await _press(&"toggle_build_mode")
+	await _point(_screen(spot))
+	_check(_label_on_screen(_bar(), "R") and _label_on_screen(_bar(), BuildBar.TURN), "the bar shows that R turns it")
+	await _press_key(KEY_R)
+	var before: Array[Node] = _blueprints()
+	await _place(spot, &"wooden_fence")
+	var placed: Array = _blueprints().filter(func(node: Node) -> bool: return not before.has(node))
+	_check(placed.size() == 1 and absf((placed[0] as Node3D).global_basis.x.z) > 0.99, "after R the fence stands a quarter turn round")
+	await _click(_screen(spot), MOUSE_BUTTON_LEFT)  # takes it back
+	await _press_key(KEY_R)
 	await _press(&"toggle_build_mode")
 
 

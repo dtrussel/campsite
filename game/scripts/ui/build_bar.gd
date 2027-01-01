@@ -5,8 +5,8 @@ extends PanelContainer
 ##
 ## Build mode's bar along the bottom of the screen, above the hero bar: a
 ## BuildSlot for every building, in the order of the number keys, under a
-## line with the chosen one's name and whether it can go where the ghost
-## stands. One not on offer yet wears a padlock, and choosing it only says
+## line with the chosen one's name, whether it can go where the ghost
+## stands and the key that turns it. One not on offer yet wears a padlock, and choosing it only says
 ## why. A click on a slot chooses it, as its key does
 ## (BuildManager has the keys). It shows while build mode is on, except
 ## under a perk pick, which has the mouse and the keys 1-3 to itself.
@@ -17,6 +17,7 @@ extends PanelContainer
 const PLACE_Y: float = -140.0
 const CAN_PLACE: String = "Click to place it"
 const CAN_PUT_DOWN: String = "Click to put it down"
+const TURN: String = "Turn it"
 const BLOCKED: String = "It can't go here"
 const TOO_DEAR: String = Upgrade.TOO_DEAR
 ## How long the line says why a building cannot be chosen.
@@ -29,6 +30,7 @@ var _slots: Array[BuildSlot] = []
 var _row: HBoxContainer = null
 var _name: Label = null
 var _status: Label = null
+var _turn_hint: HBoxContainer = null
 ## The building last refused, and how long that is still said.
 var _refused: BuildingDefinition = null
 var _refused_left: float = 0.0
@@ -57,6 +59,14 @@ func _init() -> void:
 	heading.add_child(_name)
 	_status = UiKit.label("", 16)
 	heading.add_child(_status)
+	_turn_hint = HBoxContainer.new()
+	_turn_hint.add_theme_constant_override("separation", 6)
+	_turn_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var key: PanelContainer = UiKit.key_cap("R", 24)
+	key.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_turn_hint.add_child(key)
+	_turn_hint.add_child(UiKit.label(TURN, 16))
+	heading.add_child(_turn_hint)
 	_row = HBoxContainer.new()
 	_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	_row.add_theme_constant_override("separation", 4)
@@ -155,7 +165,9 @@ func _refresh() -> void:
 	if _refused_left > 0.0:
 		_name.text = _refused.display_name
 		_say(BuildOffer.reason_off(_refused), _BAD_COLOR)
+		_turn_hint.visible = false
 		return
+	_turn_hint.visible = true
 	_name.text = chosen.display_name
 	if BuildManager.can_place_here():
 		_say(CAN_PUT_DOWN if BuildManager.is_moving() else CAN_PLACE, _GOOD_COLOR)

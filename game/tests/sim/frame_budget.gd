@@ -4,8 +4,9 @@ extends Node
 ## camp by day, and by night with a full field of mobs, on each graphics
 ## quality, and for the four groves by day and night. Counts, not
 ## milliseconds, so any machine gives the same answer. Also checks that
-## GroundPaint has painted the ground and that grass makes way for a
-## building. Needs a renderer
+## GroundPaint has painted the ground, that grass makes way for a
+## building and that buttons keep their text whole when the window changes
+## size (headless, the letters do not change with it). Needs a renderer
 ## but no graphics card, and a 1280x720 window (mesh detail follows it):
 ##   xvfb-run -a -s "-screen 0 1280x720x24" godot --path game \
 ##     --resolution 1280x720 --fixed-fps 60 res://tests/sim/frame_budget.tscn
@@ -67,6 +68,7 @@ func _ready() -> void:
 	await _measure_lanterns()
 	await _check_firelight()
 	await _check_makes_way()
+	await _check_button_text()
 	print("frame_budget: PASSED" if _over == 0 else "frame_budget: FAILED")
 	get_tree().quit(0 if _over == 0 else 1)
 
@@ -167,6 +169,30 @@ func _check_makes_way() -> void:
 		"ok  " if works else "FAIL", sizes[0], sizes[1]])
 	if not works:
 		_over += 1
+
+
+## The title's "The Dark Moon" once lost its N when the window was enlarged.
+func _check_button_text() -> void:
+	var made: Array[Button] = []
+	for caption: String in ["The Dark Moon", "Into the Hollow"]:
+		made.append(_wide_button(caption))
+	get_window().size = Vector2i(960, 540)
+	await _frames(4)
+	for button in made:
+		var fresh: Button = _wide_button(button.text.strip_edges())
+		await _frames(2)
+		var is_whole: bool = button.size.x >= fresh.size.x
+		print("frame_budget: %s '%s' after the window changed size: %d px wide, made now %d" % [
+			"ok  " if is_whole else "FAIL", fresh.text.strip_edges(), button.size.x, fresh.size.x])
+		_over += 0 if is_whole else 1
+
+
+func _wide_button(caption: String) -> Button:
+	var button: Button = HudWidgets.icon_button("moon", caption, func() -> void: pass)
+	button.custom_minimum_size.x = 0.0  # as wide as its text
+	button.add_theme_font_size_override("font_size", 21)
+	add_child(button)
+	return button
 
 
 func _at(plan: Image, spot: Vector2) -> float:

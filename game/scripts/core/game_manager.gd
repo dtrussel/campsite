@@ -59,18 +59,25 @@ func _ready() -> void:
 
 
 ## `Campsite -- --selftest` checks an exported build can load its data
-## and gameplay scene from the PCK, prints a summary, and exits.
+## and gameplay scene from the PCK, prints a summary, and exits. The
+## ground's paintings are looked for because an export once dropped them
+## from their material without an error, and the ground came out white.
 func _run_selftest() -> void:
 	var items: int = ResourceManager.get_definitions().size()
 	var buildings: int = BuildManager.get_all_definitions().size()
 	var recipes: int = CraftingManager.get_recipes().size()
 	var scene: PackedScene = load(GAME_SCENE) as PackedScene
 	var instance: Node = scene.instantiate() if scene != null else null
+	var ground: ShaderMaterial = load("res://assets/materials/painted_ground.tres") as ShaderMaterial
+	var paintings: int = 0
+	for painting in ["grass_tex", "dirt_tex", "leaves_tex"]:
+		if ground != null and ground.get_shader_parameter(painting) is Texture2D:
+			paintings += 1
 	# Floors, not exact counts: the six gathered resources,
 	# the camp's first buildings and a recipe.
-	var ok: bool = items >= 6 and buildings >= 2 and recipes >= 1 and instance != null
-	print("selftest: items=%d buildings=%d recipes=%d main_scene=%s -> %s" % [
-		items, buildings, recipes, instance != null, "OK" if ok else "FAILED"
+	var ok: bool = items >= 6 and buildings >= 2 and recipes >= 1 and instance != null and paintings == 3
+	print("selftest: items=%d buildings=%d recipes=%d ground_paintings=%d main_scene=%s -> %s" % [
+		items, buildings, recipes, paintings, instance != null, "OK" if ok else "FAILED"
 	])
 	if instance != null:
 		instance.free()

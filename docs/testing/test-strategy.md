@@ -200,7 +200,11 @@ them in `test-plan.md` files, archived in `docs/history/features/`.)
   down each mob lane, and the forest edge) are taken when asked for. The
   options are in its header.
 - Exported builds support `-- --selftest` to prove the PCK loads its
-  data.
+  data, and that the ground's material kept its paintings. Exporting can
+  lose things that running from source never shows: text resources are
+  shipped as text (`project.godot`, `[editor]`), because their binary
+  form dropped every setting of a material whose shader reads a global
+  uniform.
 - CI (`.github/workflows/build.yml`) runs `tools/check.sh` and
   `tools/export_playtest.sh` (including the Linux self-test) on every
   push and pull request.
