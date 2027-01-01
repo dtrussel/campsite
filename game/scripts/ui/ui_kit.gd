@@ -224,7 +224,15 @@ static func button(text: String, on_pressed: Callable, focusable: bool = true) -
 	result.focus_mode = Control.FOCUS_ALL if focusable else Control.FOCUS_NONE
 	result.pressed.connect(func() -> void: AudioManager.play_sfx(&"ui_click"))
 	result.pressed.connect(on_pressed)
+	keep_text_whole(result)
 	return result
+
+
+## The letters' width changes a little with the window's size, but a button
+## as wide as its text would stay as it was and lose the last letter.
+static func keep_text_whole(of: Button) -> void:
+	var root: Window = (Engine.get_main_loop() as SceneTree).root
+	root.size_changed.connect(of.update_minimum_size, CONNECT_DEFERRED)
 
 
 ## A keyboard key cap, e.g. "Q".

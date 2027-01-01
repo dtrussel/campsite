@@ -38,3 +38,8 @@ Blocked by: none
 - [ ] Does night 10 feel like a wall? In the sim the upgraded camp mostly holds nights 7 to 9, and then loses about one run in four on night 10 (22 of 29 held).
 
 ## Comments
+- 2027-01-01, first hand play (Windows, Radeon 780M): gameplay "seemed
+  fine". Found: the ground was white in every exported build (fixed in the
+  export), the title read "The Dark Moo" once the window was enlarged
+  (fixed), and nothing said how to turn a building (the build bar now
+  shows R). The sheet's own questions are still open.

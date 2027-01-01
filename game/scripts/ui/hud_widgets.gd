@@ -513,6 +513,7 @@ static func icon_button(glyph_kind: String, caption: String, on_pressed: Callabl
 	button.add_theme_font_size_override("font_size", 22)
 	button.pressed.connect(func() -> void: AudioManager.play_sfx(&"ui_click"))
 	button.pressed.connect(on_pressed)
+	UiKit.keep_text_whole(button)
 	var holder: Control = Control.new()
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	holder.set_anchors_preset(Control.PRESET_CENTER_LEFT if caption != "" else Control.PRESET_CENTER)
