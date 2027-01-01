@@ -69,8 +69,8 @@ them in `test-plan.md` files, archived in `docs/history/features/`.)
     plays a whole won and a lost Chapter 1 run, `tool_tiers.gd`,
     `endless.gd`, `badges.gd` and so on), sorted by file name, each
     from a clean slate. `-- --scenario <name>` plays just one, and
-    `-- --shard 1/2` every other one: `tools/check.sh` plays each pass as
-    two halves side by side, so neither nears the 300 s limit.
+    `-- --shard 1/3` every third one: `tools/check.sh` plays each pass as
+    three parts side by side, so none nears the 300 s limit.
   - The same scene again with `-- --frame-stall 150`, beside the
     plain pass: it blocks 150 ms on every 4th frame, so the frame after
     is long. It adds about 25 s to `tools/check.sh`.
@@ -90,7 +90,7 @@ them in `test-plan.md` files, archived in `docs/history/features/`.)
   plays `game/tests/sim/balance_sim.tscn` over many seeds, one process
   per seed, and sums each setup up: wins, the night and reason of each
   loss, night lengths in game seconds, HP at each dawn, and mobs that
-  never arrived, uses of the signature moves and rescues a run, with a
+  never arrived, the XP and Glow Shards a night gave, uses of the signature moves and rescues a run, with a
   line for each omen a night had. With no arguments it plays Chapter 1 as Leo and as
   Nela, prepared and unprepared, 20 seeds each (about a minute a setup
   on 4 cores). Each argument is one setup:
@@ -100,6 +100,10 @@ them in `test-plan.md` files, archived in `docs/history/features/`.)
     reaction time (`sim_reflex.gd`) and helps the sibling up. `idle` is
     the weaker player: stays by the fire, only auto-fights, never presses
     Space. Tune against both; `hold` and `no_moves` lie between.
+  - `upgraded` is the camp that goes on growing after night 3, to camp rank
+    3 and upgrades; `without=wide_trap` (or another) leaves one upgrade out.
+    Up to night 3 it is the `prepared` camp, so with the same seeds the two
+    start night 4 alike. `start=4 level=5` skips to there while tuning.
   - `endless last=10` plays an endless run to night 10. `FIRST=101` starts
     at another seed: explore on some seeds, and take the final numbers on
     fresh ones.
@@ -114,7 +118,7 @@ them in `test-plan.md` files, archived in `docs/history/features/`.)
     `omen_seed` (`omen=swarm` forces one, `omen=none` switches them off). Gameplay code that draws from
     the global random stream (`randi()`, `randf()`) needs its node watched
     there; code with its own seeded generator needs nothing.
-  - Its pure parts (the prepared camp, the summary) have a unit test,
+  - Its pure parts (the two camps, the summary) have a unit test,
     `test_balance_sim.gd`.
 - **Dressing checks** (in the validator, `game/tools/dressing_checks.gd`).
   They open the world and hold what is only there to look at to its rules:
@@ -185,7 +189,8 @@ them in `test-plan.md` files, archived in `docs/history/features/`.)
   no longer matches the game (`game/tools/clip_review_data.gd`), and
   `-- --write-clip-review` writes it again.
 - `game/tests/sim/screenshots.tscn` captures the key screens under
-  Xvfb for visual review.
+  Xvfb for visual review; `-- <out folder> help` takes only the help
+  screens and every loading tip, to see that the words still fit.
 - **World views** (review, not pass/fail): `tools/world_views.sh <out folder>
   [low|medium|high] [view ...]` takes the camp by day, at sunset, at night
   and in a staged night fight, always from the same spots, in about 25 s.
@@ -222,6 +227,10 @@ them in `test-plan.md` files, archived in `docs/history/features/`.)
 - **Who guards the fire** is in `camp_defence.gd`: the companion on Guard
   and a hero on auto-fight each get to a mob at the far side of it, and
   the companion does not run out to a bunch meanwhile.
+- **Camp building** has a script per feature (`build_bar.gd`, `camp_rank.gd`,
+  `fence_lines.gd`, `building_card.gd`, `move_building.gd`, `gate.gd`,
+  `upgrades.gd` and so on). Those about finished buildings extend
+  `building_scenario.gd`, which has the card and the mouse.
 - **No script depends on another.** Every script starts from a clean
   slate: no camp, nothing left on the test root, no save, a fresh
   profile and story, Leo with Nela on a 3-night story run. The scripts

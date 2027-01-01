@@ -50,7 +50,8 @@ CONTROLS (like League of Legends)
 --------
   Right click .......... move / attack a monster / gather /
                          use the campfire / repair a damaged building
-  Left click ........... attack or use what you click
+  Left click ........... attack or use what you click. On a finished
+                         building: open its card (see YOUR CAMP GROWS)
   Mouse wheel .......... zoom
   Space ................ your hero's big move, then it needs 8 seconds.
                          Leo's Big Whirl hits and knocks back every
@@ -65,16 +66,43 @@ CONTROLS (like League of Legends)
                          or gets her up if she has fallen down (this
                          does not use up her help for the night)
   C .................... crafting (at the campfire or a Crafting Table)
-  B .................... build mode, then pick with 1-7:
-                         1 fence, 2 reinforced wall, 3 watch post,
-                         4 snap trap, 5 glow lantern, 6 storage crate,
-                         7 crafting table
-                         R rotate, left click place, right click / Esc cancel
+  B .................... build: a bar with pictures opens. Click one, or
+                         press the number on it. Left click places it,
+                         R turns it, right click / Esc stops
   Y / F / G / T / V .... Nela: idle / follow / guard camp / gather / repair
   N .................... call the night early (daytime only)
   W A S D .............. walk directly (optional)
   H / Esc .............. help / pause
   F3 ................... show / hide the frame rate
+
+YOUR CAMP GROWS
+---------------
+- CAMP RANKS. The camp starts at rank 1. Click the campfire by day and
+  give it stones:
+    Stone Ring ....... rank 2, for 10 wood and 5 stone
+    Stone Hearth ..... rank 3, for 5 clay, 8 stone and 2 scrap
+  Each rank heals the fire, makes it tougher and opens new buildings and
+  upgrades. Every new game starts at rank 1 again.
+- THE BUILD BAR (B) shows a picture and the cost of each building. A
+  padlock means: your camp needs a higher rank first.
+- ROWS. Hold the left button and pull to place a whole row of fences or
+  walls. They join up by themselves. Red ones do not fit, or you cannot
+  pay for them yet.
+- THE GATE lets you and Nela through your fence. Monsters must chew it
+  down, and it is weaker than a fence.
+- THE CARD. Left click a finished building to open its card:
+    Upgrade .......... make it better where it stands, e.g. a fence
+                       becomes a Reinforced Wall. You or Nela (V) hammer
+                       it up. A Watch Post can become one of two things
+    Move ............. put it somewhere else, for free. By day only
+    Dismantle ........ take it down and get half of it back. By day only
+- NEW BUILDINGS TO WIN. They need camp rank 2, and stay open in every
+  new game:
+    Scarecrow ........ win Chapter 1. Imps go for it, not for the fire
+    Berry Planter .... earn the Gatherer badge. It grows berries, and
+                       gremlins love them
+    Camp Bell ........ win Chapter 2. Ring it once a night (E): monsters
+                       near it stand still for 3 seconds
 
 THE SCREEN (made for kids: mostly pictures, few words)
 ----------
@@ -99,6 +127,9 @@ Please tell us what you think about:
   do in the breaks?
 - Tonight's surprise: did it change what you did that day?
 - Being helped up: was it clear what was happening?
+- Your camp: did you see what a new rank opened? Did you upgrade
+  something, and which? Did you find Move and Dismantle?
+- Did you close a ring of fences, and use a gate?
 - Did building and crafting help? Night 3 is meant to be hard without
   fences, a trap, torches and a better stick or slingshot.
 - The Bramble Beast (from night 2): does it look like a tree

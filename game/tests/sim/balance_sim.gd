@@ -10,6 +10,9 @@ extends Node
 ##
 ##   hero=leo|nela  who is played (default leo; the other is the sibling)
 ##   prepared       a modestly prepared camp (below); else nothing is built
+##   upgraded       a camp that goes on growing after night 3 (below)
+##   without=ID     the upgraded camp without this upgrade (bramble_wall,
+##                  wide_trap ...): what it is made from stays
 ##   seed=N         fixes everything random: the pushes' sides, the omens,
 ##                  loot, perks (1)
 ##   chapter=1|2    the chapter's rules and length (1)
@@ -35,9 +38,21 @@ extends Node
 ## Prepared, at each nightfall (sim_prep.gd):
 ##   night 1   2 Wooden Fences (N, S), 1 torch
 ##   night 2   4 fences (one per lane), 2 torches
-##   night 3+  4 fences, 1 Snap Trap (N), 2 torches, tool tier 1
-## Each day whatever broke is built again, fences are mended and the trap
-## refilled. The hero gets the XP for what is new, as in the game.
+##   night 3+  camp rank 2 (raised that day, which heals the campfire),
+##             4 fences, 1 Snap Trap (N), 2 torches, tool tier 1
+## Upgraded, the same up to night 3, then:
+##   night 4   camp rank 3 (heals the campfire again), 2 of the fences are
+##             Reinforced Walls (N, S), the trap is a Wide Trap, 1 Watch Post
+##   night 5   4 Reinforced Walls, the post is a Long Sling Post, 1 Glow
+##             Lantern
+##   night 6   2 of the walls are Bramble Walls, a second post, a Boulder
+##             Sling Post, and the lantern is a Big Lantern
+##   night 7+  4 Bramble Walls
+## Torches and tools stay as they are, so only the camp makes the
+## difference. It has no Gate: nobody has to walk out of this open camp.
+## Each day whatever broke is built (and upgraded) again, buildings are
+## mended and the trap refilled. The hero gets the XP for what is new, as
+## in the game.
 ##
 ## The player: by default the hero chases the nearest mob, helps the
 ## sibling up when no mob is near, and uses the signature move as a person
@@ -50,7 +65,7 @@ extends Node
 ##
 ## What it leaves out: days are skipped (both heroes heal to full, as 200
 ## s of regen would do, but nothing is gathered, eaten or repaired by
-## hand and the campfire is never mended), the prepared camp has no
+## hand and the campfire is mended only by a new camp rank), the prepared camp has no
 ## Crafting Table, the Moon Lantern gets no shards, and the hero never
 ## dodges, retreats or picks targets cleverly.
 
@@ -73,15 +88,14 @@ const RESCUE_CLEARANCE: float = 5.0
 ## Game seconds after which a night is given up as stuck (the Moon-Eater
 ## holds its night until it is calmed).
 const NIGHT_LIMIT: float = 600.0
-const OPTIONS: PackedStringArray = ["hero", "prepared", "seed", "chapter", "endless", "nights", "last", "start", "level", "task", "idle", "hold", "no_moves", "no_beasts", "omen"]
+const OPTIONS: PackedStringArray = ["hero", "prepared", "upgraded", "without", "seed", "chapter", "endless", "nights", "last", "start", "level", "task", "idle", "hold", "no_moves", "no_beasts", "omen"]
 const TASKS: PackedStringArray = ["idle", "follow", "guard", "gather", "repair"]
 
 var _options: Dictionary = {}
 var _player: Hero = null
 var _companion: Companion = null
 var _fire: BaseCore = null
-var _fences: Dictionary = {}  # spot -> Building
-var _traps: Dictionary = {}  # spot -> Building
+var _built: Dictionary = {}  # spot -> Building
 var _reflex: Reflex = null
 ## The hero's own view of what the signature move would hit.
 var _move_view: HeroSignatureMove = null
@@ -107,6 +121,10 @@ func _ready() -> void:
 			return
 	if _options.has("omen") and _options["omen"] != String(RunConfig.NO_OMEN) and Omens.get_omen(StringName(_options["omen"])) == null:
 		printerr("balance_sim: no omen '%s'" % _options["omen"])
+		get_tree().quit(1)
+		return
+	if _options.has("without") and not Prep.UPGRADED_FROM.has(StringName(_options["without"])):
+		printerr("balance_sim: no upgrade '%s'" % _options["without"])
 		get_tree().quit(1)
 		return
 	await _frames(2)
@@ -136,6 +154,11 @@ func _play() -> Dictionary:
 	_reflex = Reflex.new(seed_number)
 	_move_view = HeroSignatureMove.new(_player)
 	Rescue.find(get_tree()).rescued.connect(func(hero: Hero) -> void: _count("hero_rescues" if hero == _player else "sibling_rescues"))
+	BuildManager.building_upgraded.connect(_on_upgraded)
+	ProgressionManager.xp_gained.connect(func(_hero: Node, amount: int, source: StringName) -> void:
+		if source == &"kill":
+			_count("kill_xp", amount))
+	get_tree().node_added.connect(_on_node_added)
 	_companion.set_task(_option("task", Companion.Task.GUARD_BASE))
 	_start_at(_option("start", 1), _option("level", 1))
 	var spawner: MobSpawner = get_tree().get_first_node_in_group("mob_spawner") as MobSpawner
@@ -155,7 +178,7 @@ func _play() -> Dictionary:
 
 	var nights: Array[Dictionary] = []
 	while GameManager.is_playing():
-		if _options.has("prepared"):
+		if _options.has("prepared") or _options.has("upgraded"):
 			_prepare(TimeManager.day_number)
 		await _frames(60)  # the paths take in the new fences
 		var night: Dictionary = await _play_night()
@@ -189,12 +212,12 @@ func _run_config(seed_number: int) -> RunConfig:
 func _run_record(seed_number: int, nights: Array[Dictionary], won: bool, reason: String) -> Dictionary:
 	var parts: PackedStringArray = [
 		String(RunSession.config.hero_id),
-		"prepared" if _options.has("prepared") else "unprepared",
+		"upgraded" if _options.has("upgraded") else "prepared" if _options.has("prepared") else "unprepared",
 		"endless" if RunSession.config.endless else "chapter %d" % RunSession.config.chapter,
 		"sibling on %s" % TASKS[_companion.get_task()],
 	]
 	# Whatever else was changed belongs in the setup's name too.
-	for option in ["nights", "last", "start", "level", "omen"]:
+	for option in ["nights", "last", "start", "level", "omen", "without"]:
 		if _options.has(option):
 			parts.append("%s=%s" % [option, _options[option]])
 	for option in ["idle", "hold", "no_moves", "no_beasts"]:
@@ -223,7 +246,7 @@ func _play_night() -> Dictionary:
 	var omen: OmenDefinition = RunSession.omen_tonight()
 	var seconds: float = 0.0
 	var frame: int = 0
-	_counts = {"hero_moves": 0, "sibling_moves": 0, "hero_rescues": 0, "sibling_rescues": 0}
+	_counts = {"hero_moves": 0, "sibling_moves": 0, "hero_rescues": 0, "sibling_rescues": 0, "kill_xp": 0, "shards": 0}
 	var cooldowns: Dictionary = {}
 	while TimeManager.is_night() and GameManager.is_playing() and seconds < NIGHT_LIMIT:
 		if frame % THINK_FRAMES == 0:
@@ -247,8 +270,14 @@ func _play_night() -> Dictionary:
 	return record
 
 
-func _count(what: String) -> void:
-	_counts[what] = int(_counts.get(what, 0)) + 1
+func _count(what: String, amount: int = 1) -> void:
+	_counts[what] = int(_counts.get(what, 0)) + amount
+
+
+## A mob's loot falls (its item is set before it enters the tree).
+func _on_node_added(node: Node) -> void:
+	if node is ItemPickup and (node as ItemPickup).item_id == &"glow_shards":
+		_count("shards", (node as ItemPickup).amount)
 
 
 ## Space, on a bunch of mobs.
@@ -306,15 +335,24 @@ func _walk_back(distance: float) -> void:
 	_player.call("command_move", _fire.global_position + away.normalized() * distance)
 
 
-## Brings the camp up to what a prepared player has on `night`.
+## Brings the camp up to what its player has on `night`.
 func _prepare(night: int) -> void:
-	var camp: Dictionary = Prep.camp_for(night)
-	_build(&"wooden_fence", Prep.FENCE_SPOTS.slice(0, camp["fences"]), _fences)
-	_build(&"snap_trap", Prep.TRAP_SPOTS.slice(0, camp["traps"]), _traps)
-	for fence in _fences.values():
-		(fence as Building).repair((fence as Building).get_max_hp())
-	for trap in _traps.values():
-		(trap as SnapTrap).recharge()
+	var camp: Dictionary = Prep.upgraded_camp_for(night) if _options.has("upgraded") else Prep.camp_for(night)
+	for recipe in CraftingManager.get_recipes():
+		if recipe.camp_rank > _fire.rank and recipe.camp_rank <= int(camp["camp_rank"]):
+			_fire.raise_rank()
+			_earn_recipe_xp(recipe.id)
+	for group in Prep.SPOTS.keys():
+		var wanted: Dictionary = Prep.buildings(camp, group)
+		for spot in wanted.keys():
+			_bring_up(spot, Prep.path_to(wanted[spot], StringName(_options.get("without", ""))))
+	for building in _built.values():
+		if not is_instance_valid(building):
+			continue
+		if building is SnapTrap:
+			(building as SnapTrap).recharge()
+		else:
+			(building as Building).repair((building as Building).get_max_hp())
 	for spot in Prep.TORCH_SPOTS.slice(0, camp["torches"]):
 		var torch: Torch = Torch.SCENE.instantiate() as Torch
 		get_tree().current_scene.add_child(torch)
@@ -326,16 +364,27 @@ func _prepare(night: int) -> void:
 		_earn_recipe_xp(_player.hero.signature_tiers[0].recipe)
 
 
-## Builds `id` on each of `spots` where `built` has none standing.
-func _build(id: StringName, spots: Array[Vector3], built: Dictionary) -> void:
-	for spot in spots:
-		if is_instance_valid(built.get(spot)):
-			continue
+## Builds the first of `path` on `spot` if nothing stands there, and
+## upgrades what does along the path to its end.
+func _bring_up(spot: Vector3, path: Array[StringName]) -> void:
+	if not is_instance_valid(_built.get(spot)):
 		var across: float = PI / 2.0 if absf(spot.x) > absf(spot.z) else 0.0
 		var where: Transform3D = Transform3D(Basis(Vector3.UP, across), spot)
-		var building: Building = BuildManager.place_blueprint(BuildManager.get_definition(id), where, {})
-		building.complete_construction(_player)
-		built[spot] = building
+		_built[spot] = BuildManager.place_blueprint(BuildManager.get_definition(path[0]), where, {})
+		(_built[spot] as Building).complete_construction(_player)
+	while (_built[spot] as Building).definition.id != path[-1]:
+		var building: Building = _built[spot]
+		var next: StringName = path[path.find(building.definition.id) + 1]
+		for option in building.definition.upgrades:
+			if option.becomes == next:
+				Upgrade.new(building, option, {}).work(INF, _player)
+
+
+## The better building takes the old one's place.
+func _on_upgraded(building: Node) -> void:
+	for spot in _built.keys():
+		if (building as Node3D).global_position.distance_to(spot) < 0.1:
+			_built[spot] = building
 
 
 func _earn_recipe_xp(id: StringName) -> void:

@@ -3,7 +3,7 @@ extends Node
 ## Captures screenshots of the key screens for visual review. Needs a
 ## real renderer (not --headless), e.g. under xvfb-run. Give it the output
 ## folder, and then `omens` for the omen pictures alone, or `help` for the
-## help screen as each hero and the loading tips.
+## help screens and the loading tips.
 
 const OUT_DIR: String = "user://screenshots/"
 var _out: String = ""
@@ -24,7 +24,7 @@ func _ready() -> void:
 	# A sample autosave so the title shows Continue.
 	SaveManager.set_save_path("user://screenshot_save.json")
 	var sample: FileAccess = FileAccess.open("user://screenshot_save.json", FileAccess.WRITE)
-	sample.store_string(SaveManager.serialize({"nights_to_win": 7, "day": 3, "inventory": {}, "campfire": {"hp": 150, "hearth": false},
+	sample.store_string(SaveManager.serialize({"nights_to_win": 7, "day": 3, "inventory": {}, "campfire": {"hp": 150, "rank": 1},
 		"buildings": [], "player": {"xp": 0, "stick": false}, "sibling": {"xp": 0, "slingshot": false, "task": 0}, "stats": {}}))
 	sample.close()
 	var title: Node = load("res://scenes/ui/TitleScreen.tscn").instantiate()
@@ -246,7 +246,8 @@ func _ready() -> void:
 
 	# The Stone Hearth, a snap trap and a glow lantern by the fire,
 	# and a glow shard pickup lying in the grass.
-	CraftingManager.craft(_recipe(&"stone_hearth"), player)
+	while (fire as BaseCore).rank < BaseCore.MAX_RANK:
+		(fire as BaseCore).raise_rank()
 	for spec in [["res://scenes/buildings/SnapTrap.tscn", Vector3(3.2, 0, 3.5)],
 			["res://scenes/buildings/ReinforcedWall.tscn", Vector3(4.5, 0, -1.0)],
 			["res://scenes/buildings/StorageCrate.tscn", Vector3(-4.6, 0, 1.8)],
@@ -591,8 +592,15 @@ func _story_card(hud: Node) -> StoryCard:
 	return StoryCard.find_open(hud)
 
 
-## The help screen as Leo and as Nela, and every loading tip.
+## The help screen as Leo and as Nela, the title's list of the controls, and
+## every loading tip.
 func _help_shots() -> void:
+	var title: Node = load("res://scenes/ui/TitleScreen.tscn").instantiate()
+	add_child(title)
+	title.call("_on_toggle_controls")
+	await _settle(0.5)
+	_shot("help_title")
+	title.queue_free()
 	for hero in [&"leo", &"nela"]:
 		var config: RunConfig = RunConfig.for_chapter(1)
 		config.set_party(hero)

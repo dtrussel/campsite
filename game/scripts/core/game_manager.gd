@@ -62,7 +62,7 @@ func _ready() -> void:
 ## and gameplay scene from the PCK, prints a summary, and exits.
 func _run_selftest() -> void:
 	var items: int = ResourceManager.get_definitions().size()
-	var buildings: int = BuildManager.get_known_definitions().size()
+	var buildings: int = BuildManager.get_all_definitions().size()
 	var recipes: int = CraftingManager.get_recipes().size()
 	var scene: PackedScene = load(GAME_SCENE) as PackedScene
 	var instance: Node = scene.instantiate() if scene != null else null
@@ -329,8 +329,9 @@ func _on_dawn_started(day_number: int) -> void:
 
 func _on_resource_changed(_id: StringName, _new_value: int, delta: int) -> void:
 	# Only count gathering; crafting outputs are counted separately, and
-	# the inventory a save loads back was counted when it was gathered.
-	if delta > 0 and run_state == RunState.PLAYING and not CraftingManager.is_crafting and not RunSession.is_restoring():
+	# what a refund or a save gives back was counted when it was gathered.
+	if delta > 0 and run_state == RunState.PLAYING and not CraftingManager.is_crafting \
+			and not ResourceManager.is_refunding and not RunSession.is_restoring():
 		record(&"gathered", delta)
 
 

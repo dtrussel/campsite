@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="BuildingDefinition" load_steps=3 format=3 uid="uid://b0campsitebuilddefcampbell"]
+
+[ext_resource type="Script" path="res://scripts/buildings/building_definition.gd" id="1_def"]
+[ext_resource type="Texture2D" path="res://assets/icons/camp_bell.png" id="9_icon"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"camp_bell"
+display_name = "Camp Bell"
+description = "Ring it once a night (E, or right-click): monsters within 8 m stand still for 3 seconds. Not the Moon-Eater. You can have one."
+scene_path = "res://scenes/buildings/CampBell.tscn"
+cost = {
+&"wood": 5,
+&"scrap": 2
+}
+max_hp = 80
+build_seconds = 4.0
+footprint_size = Vector3(1.6, 1.9, 0.7)
+ui_color = Color(0.9, 0.68, 0.28, 1)
+sort_order = 90
+needs_camp_rank = 2
+one_at_a_time = true
+icon = ExtResource("9_icon")

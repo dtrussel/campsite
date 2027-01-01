@@ -39,24 +39,28 @@ Run 1 is **free play**: no instructions beyond the README.
 Run 2 is **guided**. Try each of these at least once and tick what
 worked:
 
-- [ ] Right-click the ground to walk; right-click a tree (Wood + Leaves),
-      an orange pine (Resin + Wood), a berry bush (Berries + Fiber) and a
-      rock (Stone) to walk over and gather.
+- [ ] Right-click the ground to walk; right-click a tree (Wood), a berry
+      bush (Berries) and a rock (Stone) to walk over and gather.
 - [ ] Mouse-wheel zoom in and out.
 - [ ] Press **B**, place a Wooden Fence with left click, and rotate
       one with **R** before placing.
-- [ ] Press **2** in build mode and place a Watch Post (4 Wood,
-      2 Stone, 1 Fiber).
+- [ ] Lay the Stone Ring at the campfire by day (camp rank 2), then pick
+      the Watch Post on the build bar by its picture and place it (5 Wood,
+      2 Stone).
+- [ ] Hold the left button and pull to place a row of fences, with a Gate
+      to walk through.
+- [ ] Left-click a finished fence and upgrade it to a Reinforced Wall; by
+      day, move one building and dismantle another.
 - [ ] Right-click the campfire (or press **C** next to it) and craft a Torch
-      (1 Wood, 1 Resin, 1 Leaves).
+      (2 Wood).
 - [ ] Plant the torch with **Q** somewhere imps will pass.
-- [ ] Gather clay, mushrooms and scrap from the far corners of the map.
+- [ ] Gather clay and scrap from the far corners of the map.
 - [ ] Right-click a damaged fence to fix it; give Nela the Repair task
       with **V**.
 - [ ] At the campfire: Feed the Fire, cook a Berry Snack (eat it with
-      **R**), and lay the Stone Hearth.
-- [ ] Pick up a Glow Shard an imp dropped; build a Snap Trap (**B**, **3**)
-      and a Glow Lantern (**B**, **4**).
+      **R**), and lay the Stone Hearth (camp rank 3).
+- [ ] Pick up a Glow Shard an imp dropped; build a Snap Trap (camp rank 2)
+      and a Glow Lantern (camp rank 3) from the build bar.
 - [ ] Send the sibling to guard the camp with **G**.
 - [ ] Press **N** to call the night early.
 - [ ] Right-click an imp to attack it (the boy keeps swinging until it dies); also try **Space**.

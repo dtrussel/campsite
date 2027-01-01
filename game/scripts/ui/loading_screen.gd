@@ -26,6 +26,9 @@ const SCREENS: Array = [
 		["Keep the campfire burning all night long!", "res://assets/icons/campfire.png"],
 		["Did you fall down? {companion} comes to help you up!", "{companion_portrait}"],
 		["Is {companion} down? Stand close to help!", "{companion_portrait}"],
+		["Put big stones around the campfire: your camp grows, and you can build more!", "res://assets/icons/stone_ring.png"],
+		["Press B to build. Pick what you want by its picture.", "res://assets/icons/table.png"],
+		["Win chapters and earn badges to open new buildings!", "res://assets/icons/scarecrow.png"],
 	]],
 	# The two storybook paintings that give nothing away.
 	["res://assets/ui/story/story_c1_1.webp", [
@@ -43,16 +46,21 @@ const SCREENS: Array = [
 		["What comes tonight? Look at the picture by the clock.", "res://assets/icons/omen_swarm.png"],
 		["Glow Lanterns zap imps that come too close.", "res://assets/icons/lantern.png"],
 		["Imps love the campfire: build fences around it!", "res://assets/icons/fence.png"],
+		["Hold the mouse button and pull: that makes a whole row of fences!", "res://assets/icons/fence.png"],
+		["A Gate opens for you, but not for monsters.", "res://assets/icons/gate.png"],
 		["Shadow Imps aren't mean. They're lost and cold, so they crowd the light.", "res://assets/icons/portrait_imp.png"],
 	]],
 	["res://assets/ui/loading_beast.webp", [
 		["Watch the Bramble Beast's fists: step away before the SLAM!", ""],
 		["Bramble Beasts smash fences first. Reinforced Walls last longer.", "res://assets/icons/stone.png"],
+		["Click a fence to turn it into a strong wall. Other buildings can get better too!", "res://assets/icons/wall.png"],
 		["No fence? Then the Bramble Beast goes for your fire!", "res://assets/icons/fence.png"],
 		["Bramble Beasts are old fallen trees that the dark woke up.", "res://assets/icons/tree.png"],
 	]],
 	["res://assets/ui/loading_gremlin.webp", [
 		["Build a Storage Crate so Mushroom Gremlins can't grab everything.", "res://assets/icons/crate.png"],
+		["Wrong place? Click a building by day to move it.", "res://assets/icons/tower.png"],
+		["Don't need it? Take a building down by day and get half back.", "res://assets/icons/wood.png"],
 		["Catch a gremlin to get your things back!", "res://assets/icons/mushrooms.png"],
 		["Gremlins run home to the Hollow with what they grab. Be quick!", "res://assets/icons/mushrooms.png"],
 	]],

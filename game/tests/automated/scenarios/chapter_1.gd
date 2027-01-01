@@ -36,7 +36,7 @@ func _run_win_scenario() -> void:
 	_check(GameManager.is_playing(), "run is PLAYING after scene load")
 	_check(TimeManager.is_running, "clock is running")
 	_check(ResourceManager.get_definitions().size() == 9, "items loaded: 6 raw + 3 crafted (%d)" % ResourceManager.get_definitions().size())
-	_check(BuildManager.get_known_definitions().size() == 7, "7 buildings loaded")
+	_check(BuildManager.get_known_definitions().size() == 8, "8 buildings loaded")
 	_check(CraftingManager.get_recipes().size() >= 1, "recipes loaded")
 
 	var player: Node3D = get_tree().get_first_node_in_group("player")
@@ -297,8 +297,8 @@ func _run_continue_scenario() -> void:
 	var buildings: int = get_tree().get_nodes_in_group(Building.BUILDINGS_GROUP).size()
 	_check(buildings == (data["buildings"] as Array).size(), "buildings restored (%d)" % buildings)
 	var fire: BaseCore = _campfire()
-	_check(fire.has_hearth == bool(data["campfire"]["hearth"]) and fire.current_hp == int(data["campfire"]["hp"]),
-		"campfire restored (%d HP, hearth %s)" % [fire.current_hp, fire.has_hearth])
+	_check(fire.rank == int(data["campfire"]["rank"]) and fire.current_hp == int(data["campfire"]["hp"]),
+		"campfire restored (%d HP, camp rank %d)" % [fire.current_hp, fire.rank])
 	var player: Node = get_tree().get_first_node_in_group("player")
 	_check(ProgressionManager.get_xp(player) == int(data["player"]["xp"]) and int(player.get("tool_tier")) == int(data["player"]["tier"]),
 		"Leo's progress restored (level %d)" % ProgressionManager.get_level(player))
@@ -364,17 +364,13 @@ func _check_repair_and_traps(player: Node3D, companion: Node3D, fence: Building)
 	var fire_hp: int = fire.current_hp
 	_check(CraftingManager.craft(feed, player) and fire.current_hp == fire_hp + fire.repair_per_tap, "fed the fire (+%d)" % fire.repair_per_tap)
 
-	# Stone Hearth: once per run, more max HP.
-	ResourceManager.add(&"clay", 5)
-	ResourceManager.add(&"stone", 4)
-	var hearth: CraftingRecipe = _recipe(&"stone_hearth")
-	var max_before: int = fire.max_hp
-	_check(CraftingManager.craft(hearth, player), "built the stone hearth")
-	_check(fire.has_hearth and fire.max_hp == max_before + fire.hearth_bonus_hp and fire.current_hp == fire.max_hp,
-		"hearth raised campfire max HP to %d and healed it" % fire.max_hp)
-	ResourceManager.add(&"clay", 5)
-	ResourceManager.add(&"stone", 4)
-	_check(not CraftingManager.can_craft(hearth), "hearth only once per run")
+	# The camp ranks, one after the other, before what they open is used.
+	for id in [&"stone_ring", &"stone_hearth"]:
+		var raise: CraftingRecipe = _recipe(id)
+		for item in raise.inputs:
+			ResourceManager.add(item, int(raise.inputs[item]))
+		_check(CraftingManager.craft(raise, player) and fire.current_hp == fire.max_hp, "crafted the %s" % raise.display_name)
+	_check(fire.rank == 3 and fire.max_hp == 225, "the camp is at rank 3 with a campfire of 225 HP")
 
 	# Berry Snack: crafted, then eaten first with R.
 	ResourceManager.add(&"berries", 3)
@@ -619,10 +615,9 @@ func _check_construction(player: Node3D, companion: Node3D) -> void:
 	_check(crate.is_blueprint() and not crate.is_in_group(ResourceManager.STORAGE_GROUP) and ResourceManager.get_cap(&"wood") == cap_before,
 		"a fresh blueprint does nothing yet")
 	var ghost: Node3D = crate.get_node_or_null("Ghost") as Node3D
-	var ghost_material: ShaderMaterial = crate.get("_ghost_material") as ShaderMaterial
-	_check(ghost != null and ghost_material != null and crate.get_node_or_null("Site") != null and crate.current_hp < crate_def.max_hp,
+	_check(ghost != null and crate.get_node_or_null("Site") != null and crate.current_hp < crate_def.max_hp,
 		"it shows as a blue ghost on a staked-out site, with less HP")
-	var clip_start: float = float(ghost_material.get_shader_parameter("clip_y")) if ghost_material != null else 0.0
+	var clip_start: float = _build_line(crate)
 	var visual: CharacterVisual = player.get_node("Visual") as CharacterVisual
 	var hits_before: int = int(player.call("build_hits"))
 	var t: float = 0.0
@@ -634,8 +629,8 @@ func _check_construction(player: Node3D, companion: Node3D) -> void:
 		t += 0.1
 		hammered = hammered or bool(player.call("is_building"))
 		hammer_out = hammer_out or visual.tool_shown() == &"hammer"
-		if ghost_material != null and crate.is_blueprint():
-			clip_rose = clip_rose or float(ghost_material.get_shader_parameter("clip_y")) > clip_start + 0.2
+		if crate.is_blueprint():
+			clip_rose = clip_rose or _build_line(crate) > clip_start + 0.2
 	_check(hammered and crate.is_built(), "the idle hero walks over and builds it (%.1fs for %.0fs of work)" % [t, crate_def.build_seconds])
 	_check(hammer_out and int(player.call("build_hits")) > hits_before and clip_rose,
 		"with a hammer in hand (%d blows landed), the solid part rising inside the ghost" % (int(player.call("build_hits")) - hits_before))
@@ -786,6 +781,9 @@ func _check_bramble_beast(player: Node3D) -> void:
 	while fence.current_hp == before and windup < beast_def.attack_hit_delay + 0.25:
 		await get_tree().process_frame
 		windup += get_process_delta_time()
+	# A frame's timers run after its process_frame: when a hitch ends the
+	# loop, the blow lands later in that same frame.
+	await get_tree().process_frame
 	_check(windup >= beast_def.attack_hit_delay - 0.01, "the slam has not landed during the windup")
 	_check(fence.current_hp < before, "the slam lands at impact (%.2fs)" % beast_def.attack_hit_delay)
 	# A kid who steps away during the windup is not hit.

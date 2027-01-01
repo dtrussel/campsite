@@ -22,6 +22,8 @@ const BUDGET: Dictionary = {
 	"night low": [420, 540000],
 }
 const MOBS: int = 14
+## Lit round the campfire for one more look at the camp by night.
+const BIG_LANTERNS: int = 4
 ## The groves, seen from where world_views.gd takes their pictures. One
 ## may draw as much as the camp at that time.
 const GROVES: Array[String] = ["pine-grove", "pond", "woodlot", "fairy-ring"]
@@ -62,6 +64,7 @@ func _ready() -> void:
 		_over += 1
 	await _measure("night")
 	await _measure_groves("night")
+	await _measure_lanterns()
 	await _check_firelight()
 	await _check_makes_way()
 	print("frame_budget: PASSED" if _over == 0 else "frame_budget: FAILED")
@@ -83,6 +86,21 @@ func _measure_groves(time: String) -> void:
 		await _measure(time, grove)
 	leo.global_position = camp
 	await _frames(150)
+
+
+## The camp by night among Big Lanterns, each lighting most of it.
+func _measure_lanterns() -> void:
+	var lit: Array[Building] = []
+	for i in BIG_LANTERNS:
+		var lantern: Building = BuildManager.get_definition(&"big_lantern").get_scene().instantiate() as Building
+		add_child(lantern)
+		lantern.global_position = Vector3(5.0, 0.0, 0.0).rotated(Vector3.UP, TAU * (i + 0.5) / BIG_LANTERNS)
+		lit.append(lantern)
+	await _frames(10)
+	await _measure("night", "%d Big Lanterns" % BIG_LANTERNS)
+	for lantern in lit:
+		lantern.queue_free()
+	await _frames(3)
 
 
 func _measure(time: String, where: String = "camp") -> void:

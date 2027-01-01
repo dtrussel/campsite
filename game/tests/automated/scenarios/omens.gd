@@ -37,7 +37,7 @@ func _check_mobs() -> void:
 	_check(_counts() == [20, 7, 1] and _imp_hp() == [plain_hp], "Stomping Night: 2 more beasts, fewer imps %s" % [_counts()])
 
 
-## Torches and Glow Lanterns reach less far through the night, those
+## Torches, Glow Lanterns and Big Lanterns reach less far through the night, those
 ## placed by day and those placed during it, and as far as ever at dawn.
 func _check_dark_night() -> void:
 	await _open_camp(RunConfig.NO_OMEN, 2)
@@ -47,13 +47,15 @@ func _check_dark_night() -> void:
 	lantern.restore(lantern.shards_for_max())
 	var moon: Array = _moon_light(lantern)
 	lantern.restore(0)  # its own ring would sting the staged imps
-	var by_day: Dictionary = {"torch": _place_torch(Vector3(9, 0, 9)), "Glow Lantern": _place_lantern(Vector3(-9, 0, 9))}
+	var by_day: Dictionary = {"torch": _place_torch(Vector3(9, 0, 9)), "Glow Lantern": _place_lantern(Vector3(-9, 0, 9)),
+		"Big Lantern": _place_lantern(Vector3(24, 0, 9), &"big_lantern")}
 	var full: Dictionary = {}
 	for name_ in by_day.keys():
 		full[name_] = _measure(by_day[name_])
 	var dark_night: float = await _night_light()
 	_check(dark_night < plain_night * 0.8 and dark_night > plain_night * 0.4, "Dark Night: the world is darker, not black (%.2f of %.2f)" % [dark_night, plain_night])
-	var at_night: Dictionary = {"torch": _place_torch(Vector3(9, 0, -9)), "Glow Lantern": _place_lantern(Vector3(-9, 0, -9))}
+	var at_night: Dictionary = {"torch": _place_torch(Vector3(9, 0, -9)), "Glow Lantern": _place_lantern(Vector3(-9, 0, -9)),
+		"Big Lantern": _place_lantern(Vector3(24, 0, -9), &"big_lantern")}
 	for name_ in by_day.keys():
 		for lit in [[by_day, "placed by day"], [at_night, "placed at night"]]:
 			var now: Array = _measure(lit[0][name_])
@@ -108,9 +110,9 @@ func _place_torch(at: Vector3) -> Torch:
 	return torch
 
 
-## A Glow Lantern's aura (a Torch).
-func _place_lantern(at: Vector3) -> Torch:
-	var building: Building = _spawn_building(&"glow_lantern", at)
+## A lantern building's aura (a Torch).
+func _place_lantern(at: Vector3, id: StringName = &"glow_lantern") -> Torch:
+	var building: Building = _spawn_building(id, at)
 	_torch_places.append(building)
 	return building.get_node("Aura") as Torch
 
@@ -183,7 +185,7 @@ func _open_camp(omen: StringName, day: int = 3) -> void:
 func _play_wave(omen: StringName) -> void:
 	await _open_camp(omen)
 	_spawner.first_push_seconds = 0.1
-	_spawner.push_gap_seconds = 0.1
+	_spawner.push_gap_seconds = PackedFloat32Array([0.1])
 	_spawner.mob_interval_seconds = 0.0
 	_spawner.mob_cap = 99
 	_skip_to_night()

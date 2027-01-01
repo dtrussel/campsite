@@ -8,20 +8,36 @@ extends Node
 ##   Right/left click imp  -> attack it (walk into range, auto-attack)
 ##   Right/left click node -> walk over and gather
 ##   Right/left click fire -> walk over and open crafting
-##   Right/left click a damaged building -> walk over and repair it
+##   Right/left click a blueprint -> walk over and build it
+##   Right click a building being upgraded -> walk over and work on it
+##   Right click a Berry Planter with berries -> walk over and pick them
+##   (then, or with the stash full, a damaged one is repaired)
+##   Right click a damaged building -> walk over and repair it
+##   Left click a finished building -> open its card (BuildingCard)
 ##   Right/left click a downed companion -> walk over and help them up
-##   Right/left click a Crafting Table -> walk over and open crafting
+##   Right click a Crafting Table -> walk over and open crafting
+##   Right click a Camp Bell -> walk over and ring it
 ## Also drives the hover feedback: a pulsing rim on the unit under the
-## cursor, a context cursor (move / attack / gather / use), and the
+## cursor, a context cursor (move / attack / gather / use / repair / look at), and the
 ## attack-range ring while an attack is targeted.
 ## Build mode owns the mouse while active (LMB place, RMB cancel).
 
 const RIM_SHADER: Shader = preload("res://shaders/hover_rim.gdshader")
-const PICK_MASK: int = 1 | 2 | 4 | 8
+const PICK_MASK: int = 1 | 2 | 4 | 8 | 32
 const MOB_PICK_RADIUS: float = 1.0
 const RESCUE_PICK_RADIUS: float = 1.0
+## How far beside a building that no ray hits a click still means it.
+const FLAT_PICK_SLACK: float = 0.2
 
-enum Hover { NONE, GROUND, MOB, RESOURCE, CAMPFIRE, REPAIR, RESCUE }
+enum Hover { NONE, GROUND, MOB, RESOURCE, CAMPFIRE, REPAIR, RESCUE, BUILDING }
+
+## How a building shows what a click on it would do.
+const _ERRAND_HOVERS: Dictionary = {
+	Building.Errand.NONE: Hover.BUILDING,
+	Building.Errand.GATHER: Hover.RESOURCE,
+	Building.Errand.USE: Hover.CAMPFIRE,
+	Building.Errand.REPAIR: Hover.REPAIR,
+}
 
 var _player: Node3D = null
 var _hover_kind: int = Hover.NONE
@@ -34,7 +50,7 @@ var _cursors: Dictionary = {}  # Hover -> Texture2D
 
 
 func _ready() -> void:
-	for kind in [Hover.MOB, Hover.RESOURCE, Hover.CAMPFIRE, Hover.REPAIR, Hover.RESCUE]:
+	for kind in [Hover.MOB, Hover.RESOURCE, Hover.CAMPFIRE, Hover.REPAIR, Hover.RESCUE, Hover.BUILDING]:
 		var material: ShaderMaterial = ShaderMaterial.new()
 		material.shader = RIM_SHADER
 		material.set_shader_parameter("rim_color", _hover_color(kind))
@@ -71,6 +87,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		return  # BuildManager handles place / cancel
 	_pick_at(button.position)
 	var is_right: bool = button.button_index == MOUSE_BUTTON_RIGHT
+	var building: Building = _hover_target as Building
+	if building != null:
+		_click_building(building, is_right)
+		get_viewport().set_input_as_handled()
+		return
 	match _hover_kind:
 		Hover.MOB:
 			_player.command_attack(_hover_target)
@@ -78,12 +99,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		Hover.RESOURCE:
 			_player.command_gather(_hover_target)
 			_spawn_marker(_hover_target.global_position, Color(1.0, 0.85, 0.35))
-		Hover.REPAIR:
-			if _hover_target is Building and (_hover_target as Building).is_blueprint():
-				_player.command_build(_hover_target)
-			else:
-				_player.command_repair(_hover_target)
-			_spawn_marker(_hover_target.global_position, Color(0.45, 1.0, 0.5))
 		Hover.RESCUE:
 			_player.command_rescue(_hover_target)
 			_spawn_marker(_hover_target.global_position, _hover_color(Hover.RESCUE))
@@ -93,11 +108,26 @@ func _unhandled_input(event: InputEvent) -> void:
 		Hover.GROUND:
 			if not is_right:
 				return  # left click on plain ground does nothing (LoL)
-			_player.command_move(_hover_point)
-			_spawn_marker(_hover_point, Color(0.45, 1.0, 0.5))
+			_walk_to_pointer()
 		_:
 			return
 	get_viewport().set_input_as_handled()
+
+
+## The left button opens a finished building's card. The right one, and on
+## a blueprint either, does what there is to do there.
+func _click_building(building: Building, is_right: bool) -> void:
+	if not is_right and building.is_built():
+		BuildingCard.open_for(building)
+	elif not building.take_right_click(_player):
+		_walk_to_pointer()
+	elif _hover_kind != Hover.BUILDING:
+		_spawn_marker(building.global_position, _hover_color(_hover_kind))
+
+
+func _walk_to_pointer() -> void:
+	_player.command_move(_hover_point)
+	_spawn_marker(_hover_point, Color(0.45, 1.0, 0.5))
 
 
 # --- Picking -----------------------------------------------------------------
@@ -137,12 +167,8 @@ func _pick_at(mouse: Vector2) -> void:
 		if collider.is_in_group("base_core"):
 			_set_hover(Hover.CAMPFIRE, collider as Node3D)
 			return
-		if collider is Building and ((collider as Building).is_blueprint() or Repair.needs_repair(collider)):
-			_set_hover(Hover.REPAIR, collider as Node3D)
-			return
-		if collider is CraftingTable:
-			# A second crafting station: same "walk over and craft" as the fire.
-			_set_hover(Hover.CAMPFIRE, collider as Node3D)
+		if collider is Building and (collider as Building).errand() != Building.Errand.NONE:
+			_set_hover(_ERRAND_HOVERS[(collider as Building).errand()], collider as Node3D)
 			return
 	# Forgiving picks: small units near the cursor's ground point.
 	var mob: Node3D = _nearest_in_group("mobs", ground, MOB_PICK_RADIUS)
@@ -153,7 +179,22 @@ func _pick_at(mouse: Vector2) -> void:
 	if base != null and Ground.distance(base.global_position, ground) < 1.1:
 		_set_hover(Hover.CAMPFIRE, base)
 		return
+	var building: Building = collider as Building if collider is Building else _flat_building_at(ground)
+	if building != null:
+		_set_hover(_ERRAND_HOVERS[building.errand()], building)
+		return
 	_set_hover(Hover.GROUND, null)
+
+
+## A building that blocks nothing, so that no ray hits it (a Snap Trap),
+## at `ground`, or null.
+func _flat_building_at(ground: Vector3) -> Building:
+	for node in get_tree().get_nodes_in_group(Building.BUILDINGS_GROUP):
+		var building: Building = node as Building
+		if building != null and building.collision_layer == 0 and building.is_standing() \
+				and building.distance_to_footprint(ground) <= FLAT_PICK_SLACK:
+			return building
+	return null
 
 
 ## The spot on the ground (y = 0) under the mouse.
@@ -243,6 +284,8 @@ func _hover_color(kind: int) -> Color:
 			return Color(0.45, 1.0, 0.5)
 		Hover.RESCUE:
 			return Color(1.0, 0.65, 0.8)
+		Hover.BUILDING:
+			return Color(0.55, 0.8, 1.0)
 	return Color.WHITE
 
 
@@ -338,6 +381,7 @@ func _build_cursors() -> void:
 		Hover.CAMPFIRE: Color(0.3, 0.95, 0.9),
 		Hover.REPAIR: Color(0.5, 1.0, 0.55),
 		Hover.RESCUE: Color(1.0, 0.7, 0.85),
+		Hover.BUILDING: Color(0.8, 0.88, 1.0),
 	}
 	var arrow: PackedVector2Array = PackedVector2Array([
 		Vector2(2, 2), Vector2(2, 24), Vector2(8, 18), Vector2(12, 28),

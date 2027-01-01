@@ -6,7 +6,7 @@
 script = ExtResource("1_def")
 id = &"trap_refill"
 display_name = "Trap Refill"
-description = "New springs: every Snap Trap gets all 5 snaps back."
+description = "New springs: every trap gets all 5 snaps back."
 inputs = {
 &"wood": 1,
 &"scrap": 1

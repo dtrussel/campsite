@@ -18,6 +18,9 @@ signal phase_changed(new_phase: int)
 
 enum Phase { DAY, SUNSET, NIGHT, DAWN }
 
+## What the player is told about something that is off at night and dawn.
+const BY_DAY_ONLY: String = "By day only"
+
 @export var day_seconds: float = 200.0
 @export var sunset_seconds: float = 12.0
 @export var night_seconds: float = 120.0
@@ -104,6 +107,11 @@ func get_phase_name() -> String:
 
 func is_night() -> bool:
 	return current_phase == Phase.NIGHT
+
+
+## The day and sunset phases, when the camp can be rearranged.
+func is_daytime() -> bool:
+	return current_phase == Phase.DAY or current_phase == Phase.SUNSET
 
 
 func _advance_phase() -> void:

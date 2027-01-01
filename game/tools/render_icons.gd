@@ -17,6 +17,28 @@ const SIZE: int = 128
 const KAY: String = "res://assets/kaykit/"
 const CUSTOM: String = "res://assets/custom/"
 
+
+## An icon: what builds its model, and the camera in front of it.
+class Job:
+	var icon: String
+	var build: Callable
+	var distance: float
+	var height: float
+	var look_height: float
+	var yaw: float
+	## How near the camera is; at 1 the model's bounding sphere just fits.
+	var near: float
+
+	func _init(of_icon: String, builder: Callable, away: float, camera_height: float, look_at_height: float, turn: float, nearness: float = 1.0) -> void:
+		icon = of_icon
+		build = builder
+		distance = away
+		height = camera_height
+		look_height = look_at_height
+		yaw = turn
+		near = nearness
+
+
 var _viewport: SubViewport = null
 var _camera: Camera3D = null
 var _stage: Node3D = null
@@ -25,45 +47,55 @@ var _stage: Node3D = null
 func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT_DIR))
 	_setup_stage()
-	# name -> [builder Callable, camera distance, camera height, look height, yaw]
-	var jobs: Array = [
-		["stone", func() -> Node3D: return _custom("rock_a.glb", 1.0), 2.6, 1.6, 0.4, 0.5],
-		["berries", _berries, 1.6, 1.0, 0.25, 0.0],
-		["fiber", _fiber, 1.8, 1.0, 0.35, 0.0],
-		["leaves", _leaves, 1.6, 1.1, 0.2, 0.0],
-		["resin", _resin, 1.4, 0.8, 0.25, 0.0],
-		["torch", func() -> Node3D: return _custom("torch.glb", 1.0), 2.4, 1.4, 0.65, 0.4],
-		["fence", func() -> Node3D: return _custom("fence.glb", 1.0), 3.0, 1.6, 0.55, 0.35],
-		["tower", func() -> Node3D: return _custom("watch_post.glb", 1.0), 5.2, 3.2, 1.35, 0.6],
-		["axe", func() -> Node3D: return _prop("adventurers/axe_1handed.gltf", 1.6, Vector3(0, 0, 0.6)), 2.2, 0.4, 0.4, 0.0],
-		["campfire", _campfire_custom, 2.9, 2.2, 0.25, 0.3],
-		["tent", func() -> Node3D: return _custom("tent.glb", 1.0), 4.6, 2.8, 0.9, 2.3],
-		["wood", func() -> Node3D: return _custom("woodpile.glb", 1.0), 2.6, 1.6, 0.25, 0.6],
-		["bush", func() -> Node3D: return _custom("berry_bush.glb", 1.0), 2.6, 1.8, 0.4, 0.3],
-		["tree", func() -> Node3D: return _custom("tree_a.glb", 1.0), 2.6, 1.2, 0.4, 0.3],
-		["pumpkin", func() -> Node3D: return _custom("jack_o_lantern.glb", 1.0), 2.4, 1.2, 0.6, 0.0],
+	var jobs: Array[Job] = [
+		Job.new("stone", func() -> Node3D: return _custom("rock_a.glb", 1.0), 2.6, 1.6, 0.4, 0.5),
+		Job.new("berries", _berries, 1.6, 1.0, 0.25, 0.0),
+		Job.new("fiber", _fiber, 1.8, 1.0, 0.35, 0.0),
+		Job.new("leaves", _leaves, 1.6, 1.1, 0.2, 0.0),
+		Job.new("resin", _resin, 1.4, 0.8, 0.25, 0.0),
+		Job.new("torch", func() -> Node3D: return _custom("torch.glb", 1.0), 2.4, 1.4, 0.65, 0.4),
+		Job.new("fence", func() -> Node3D: return _custom("fence.glb", 1.0), 3.0, 1.6, 0.55, 0.35),
+		Job.new("gate", _gate.bind(""), 3.0, 1.6, 0.55, 0.35),
+		Job.new("reinforced_gate", _gate.bind("reinforced_"), 3.0, 1.6, 0.55, 0.35),
+		Job.new("tower", func() -> Node3D: return _custom("watch_post.glb", 1.0), 5.2, 3.2, 1.35, 0.6),
+		Job.new("tower_long", func() -> Node3D: return _custom("long_sling_post.glb", 1.0), 5.2, 1.6, 1.35, 0.6, 0.64),
+		Job.new("tower_boulder", func() -> Node3D: return _custom("boulder_sling_post.glb", 1.0), 5.2, 1.6, 1.35, 0.6, 0.64),
+		Job.new("axe", func() -> Node3D: return _prop("adventurers/axe_1handed.gltf", 1.6, Vector3(0, 0, 0.6)), 2.2, 0.4, 0.4, 0.0),
+		Job.new("campfire", _campfire_custom, 2.9, 2.2, 0.25, 0.3),
+		Job.new("tent", func() -> Node3D: return _custom("tent.glb", 1.0), 4.6, 2.8, 0.9, 2.3),
+		Job.new("wood", func() -> Node3D: return _custom("woodpile.glb", 1.0), 2.6, 1.6, 0.25, 0.6),
+		Job.new("bush", func() -> Node3D: return _custom("berry_bush.glb", 1.0), 2.6, 1.8, 0.4, 0.3),
+		Job.new("tree", func() -> Node3D: return _custom("tree_a.glb", 1.0), 2.6, 1.2, 0.4, 0.3),
+		Job.new("pumpkin", func() -> Node3D: return _custom("jack_o_lantern.glb", 1.0), 2.4, 1.2, 0.6, 0.0),
 		# New items, buildings and upgrades.
-		["clay", func() -> Node3D: return _custom("clay_pit.glb", 1.0), 2.6, 1.8, 0.3, 0.4],
-		["mushrooms", func() -> Node3D: return _custom("mushrooms.glb", 1.0), 2.4, 1.6, 0.3, 0.3],
-		["scrap", func() -> Node3D: return _custom("junk_pile.glb", 1.0), 2.6, 1.8, 0.3, 0.5],
-		["glow_shards", _glow_shard, 1.6, 1.0, 0.25, 0.3],
-		["snack", _snack, 1.8, 1.4, 0.2, 0.0],
-		["trap", _trap, 2.2, 2.0, 0.15, 0.5],
-		["lantern", func() -> Node3D: return _custom("glow_lantern.glb", 1.0), 4.0, 2.4, 0.9, 0.5],
-		["hearth", _hearth, 3.2, 2.4, 0.25, 0.3],
+		Job.new("clay", func() -> Node3D: return _custom("clay_pit.glb", 1.0), 2.6, 1.8, 0.3, 0.4),
+		Job.new("mushrooms", func() -> Node3D: return _custom("mushrooms.glb", 1.0), 2.4, 1.6, 0.3, 0.3),
+		Job.new("scrap", func() -> Node3D: return _custom("junk_pile.glb", 1.0), 2.6, 1.8, 0.3, 0.5),
+		Job.new("glow_shards", _glow_shard, 1.6, 1.0, 0.25, 0.3),
+		Job.new("snack", _snack, 1.8, 1.4, 0.2, 0.0),
+		Job.new("trap", _trap.bind("snap"), 2.2, 2.0, 0.15, 0.5),
+		Job.new("wide_trap", _trap.bind("wide"), 3.0, 2.6, 0.15, 0.9),
+		Job.new("lantern", func() -> Node3D: return _custom("glow_lantern.glb", 1.0), 4.0, 2.4, 0.9, 0.5),
+		Job.new("stone_ring", _camp_rank.bind(2), 3.2, 2.4, 0.25, 0.3),
+		Job.new("hearth", _camp_rank.bind(3), 3.2, 2.4, 0.25, 0.3),
 		# Buildings and Crafting Table recipes.
-		["wall", func() -> Node3D: return _custom("reinforced_wall.glb", 1.0), 3.0, 1.6, 0.55, 0.35],
-		["crate", func() -> Node3D: return _custom("storage_crate.glb", 1.0), 2.6, 1.8, 0.35, 0.5],
-		["table", func() -> Node3D: return _custom("crafting_table.glb", 1.0), 2.8, 2.0, 0.45, 0.4],
-		["stick", _stick, 2.0, 0.6, 0.3, 0.0],
-		["slingshot", _slingshot, 1.8, 0.5, 0.3, 0.0],
-		["bandage", _bandage, 1.4, 1.0, 0.15, 0.4],
-		["refill", _refill, 2.2, 2.0, 0.15, 0.5],
+		Job.new("scarecrow", func() -> Node3D: return _custom("scarecrow.glb", 1.0), 3.4, 1.8, 0.95, 0.35),
+		Job.new("planter", _planter, 2.6, 1.8, 0.4, 0.35),
+		Job.new("camp_bell", func() -> Node3D: return _custom("camp_bell.glb", 1.0), 1.6, 0.8, 0.9, 0.45),
+		Job.new("wall", func() -> Node3D: return _custom("reinforced_wall.glb", 1.0), 3.0, 1.6, 0.55, 0.35),
+		Job.new("bramble_wall", func() -> Node3D: return _custom("bramble_wall.glb", 1.0), 3.0, 1.6, 0.55, 0.35),
+		Job.new("big_lantern", func() -> Node3D: return _custom("big_lantern.glb", 1.0), 4.0, 2.4, 0.9, 0.5),
+		Job.new("crate", func() -> Node3D: return _custom("storage_crate.glb", 1.0), 2.6, 1.8, 0.35, 0.5),
+		Job.new("table", func() -> Node3D: return _custom("crafting_table.glb", 1.0), 2.8, 2.0, 0.45, 0.4),
+		Job.new("stick", _stick, 2.0, 0.6, 0.3, 0.0),
+		Job.new("slingshot", _slingshot, 1.8, 0.5, 0.3, 0.0),
+		Job.new("bandage", _bandage, 1.4, 1.0, 0.15, 0.4),
+		Job.new("refill", _refill, 2.2, 2.0, 0.15, 0.5),
 	]
 	var only: PackedStringArray = OS.get_cmdline_user_args()
 	for job in jobs:
-		if only.is_empty() or only.has(job[0]):
-			await _render(job[0], (job[1] as Callable).call(), job[2], job[3], job[4], job[5])
+		if only.is_empty() or only.has(job.icon):
+			await _render(job.icon, job.build.call(), job.distance, job.height, job.look_height, job.yaw, job.near)
 	# The tool tiers: the head of each hero's tool, as it looks in the game.
 	for hero: HeroDefinition in HeroRoster.all():
 		for n in range(1, hero.tier_count() + 1):
@@ -130,7 +162,7 @@ func _setup_stage() -> void:
 	_viewport.add_child(_stage)
 
 
-func _render(name: String, subject: Node3D, _distance: float, height: float, _look_y: float, yaw: float) -> void:
+func _render(name: String, subject: Node3D, _distance: float, height: float, _look_y: float, yaw: float, near: float = 1.0) -> void:
 	for child in _stage.get_children():
 		child.queue_free()
 	subject.rotation.y = yaw
@@ -142,7 +174,7 @@ func _render(name: String, subject: Node3D, _distance: float, height: float, _lo
 	var center: Vector3 = bounds.get_center()
 	var radius: float = bounds.size.length() * 0.5
 	var direction: Vector3 = Vector3(0.0, clampf(height / 2.5, 0.2, 0.9), 1.0).normalized()
-	var fit: float = radius / tan(deg_to_rad(_camera.fov * 0.5)) * 1.02
+	var fit: float = radius / tan(deg_to_rad(_camera.fov * 0.5)) * 1.02 * near
 	_camera.position = center + direction * fit
 	_camera.look_at(center)
 	for i in range(4):
@@ -514,14 +546,29 @@ func _snack() -> Node3D:
 	return root
 
 
+func _planter() -> Node3D:
+	var planter: Node3D = (load("res://scenes/buildings/BerryPlanter.tscn") as PackedScene).instantiate() as Node3D
+	planter.set_script(null)
+	Stylize.apply(planter, "prop")
+	return planter
+
+
+func _gate(kind: String) -> Node3D:
+	var root: Node3D = _custom(kind + "gate_posts.glb", 1.0)
+	var leaf: Node3D = _custom(kind + "gate_leaf.glb", 1.0)
+	leaf.position.x = -0.63
+	root.add_child(leaf)
+	return root
+
+
 ## Snap trap with its jaws open, as it sits in the world.
-func _trap() -> Node3D:
-	var root: Node3D = _custom("snap_trap_base.glb", 1.0)
+func _trap(kind: String) -> Node3D:
+	var root: Node3D = _custom(kind + "_trap_base.glb", 1.0)
 	for side in [-1.0, 1.0]:
 		var hinge: Node3D = Node3D.new()
 		hinge.position = Vector3(side * 0.05, 0.1, 0)
 		hinge.rotation = Vector3(0, 0.0 if side > 0 else PI, deg_to_rad(35))
-		hinge.add_child(_custom("snap_trap_jaw.glb", 1.0))
+		hinge.add_child(_custom(kind + "_trap_jaw.glb", 1.0))
 		root.add_child(hinge)
 	return root
 
@@ -581,7 +628,7 @@ func _bandage() -> Node3D:
 
 ## Trap Refill: a snap trap with a fresh coil of spring next to it.
 func _refill() -> Node3D:
-	var root: Node3D = _trap()
+	var root: Node3D = _trap("snap")
 	for k in range(4):
 		var coil: MeshInstance3D = MeshInstance3D.new()
 		var torus: TorusMesh = TorusMesh.new()
@@ -595,8 +642,8 @@ func _refill() -> Node3D:
 	return root
 
 
-func _hearth() -> Node3D:
+func _camp_rank(rank: int) -> Node3D:
 	var root: Node3D = _campfire_custom()
-	root.add_child(_custom("hearth_ring.glb", 1.0))
+	root.add_child(BaseCore.look_of(rank))
 	return root
 

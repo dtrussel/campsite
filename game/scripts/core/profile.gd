@@ -51,6 +51,8 @@ signal page_found(id: StringName)
 ## Camp Badge `badge` was earned just now (not one earned before),
 ## during play or at a run's end.
 signal badge_earned(badge: BadgeDefinition)
+## Chapter `chapter` was won, for the first time or again.
+signal chapter_won(chapter: int)
 
 const _PROFILE_PATH: String = "user://profile.json"
 const _OLD_STORY_PATH: String = "user://story.cfg"
@@ -163,7 +165,17 @@ func is_chapter_unlocked(chapter: int) -> bool:
 ## won, or, for a profile that never recorded that win (one imported
 ## from story.cfg), once the true ending was seen.
 func is_endless_unlocked() -> bool:
-	return is_chapter_won(2) or has_seen(StoryLibrary.TRUE_ENDING)
+	return has_beaten_chapter(2)
+
+
+## Whether `chapter` was won, or, for a profile imported from story.cfg,
+## which never recorded a win, the story seen stands in for one.
+func has_beaten_chapter(chapter: int) -> bool:
+	if is_chapter_won(chapter):
+		return true
+	if chapter == 1:
+		return bool(_get_value(_CHAPTER_2_UNLOCKED, false))
+	return chapter == 2 and has_seen(StoryLibrary.TRUE_ENDING)
 
 
 ## Records a chapter won; winning Chapter 1 unlocks Chapter 2. Winning
@@ -173,6 +185,7 @@ func record_chapter_won(chapter: int) -> void:
 	if chapter == 1 and not _get_value(_CHAPTER_2_UNLOCKED, false):
 		_set_value(_CHAPTER_2_UNLOCKED, true)
 		PlaytestLog.write("chapter_unlocked chapter=2")
+	chapter_won.emit(chapter)
 
 
 ## Keeps journal page `id` as found. True when it was not found before.

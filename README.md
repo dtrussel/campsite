@@ -34,7 +34,7 @@ Roadmap phases 0–7 are implemented, plus the audio & feel pass
 (feature 016) and repair with the full resource set (feature 017):
 - clay pits, mushroom patches and junk piles;
 - Glow Shards from imps;
-- Feed the Fire, the Berry Snack and the Stone Hearth at the campfire;
+- Feed the Fire, the Berry Snack and two camp ranks (Stone Ring, Stone Hearth) at the campfire;
 - Snap Traps and Glow Lanterns in the build menu;
 - hammer repairs by Leo and by Nela.
 
@@ -56,6 +56,12 @@ Feature 031 brings the look closer to the team's concept art.
 - A flowery meadow with a dirt path.
 - Cozy camp decor.
 - Warm lantern light at night.
+
+Camp building adds **camp ranks**, raised at the campfire, that open
+buildings and **upgrades** in place; a **Gate**; rows of fences; moving and
+dismantling; and a **build bar** with pictures. Winning chapters and the
+Gatherer badge unlock the **Scarecrow**, the **Camp Bell** and the
+**Berry Planter**. From night 4 on the nights get harder.
 
 Feature 020 adds **3- or 7-night runs**. The game **autosaves every
 morning**, and **Continue** on the title screen resumes the run. See [`docs/roadmap/roadmap.md`](docs/roadmap/roadmap.md)
@@ -97,8 +103,8 @@ Controls (LoL-style; also shown in-game with **H**):
 
 | Input | Action |
 |-------|--------|
-| Right click | Move / attack an imp / gather a resource / use the campfire / repair a damaged building / help a downed Nela up (standing close is enough) |
-| Left click | Attack or use what you click (never moves) |
+| Right click | Move / attack an imp / gather a resource / use the campfire or a Crafting Table / work on a blueprint or an upgrade / repair a damaged building / help a downed Nela up (standing close is enough) |
+| Left click | Attack or use what you click (never moves); on a finished building, open its card: HP, its upgrades, and by day Move (free) or Dismantle (half of what it cost comes back) |
 | Mouse wheel | Zoom |
 | Space | Your hero's signature move. Leo: the Big Whirl, which hits and knocks back everything around him. Nela: the Star Shot, a big pebble that bursts where the mouse points, hurting and slowing the mobs there. 8 s cooldown; your sibling uses their own by themselves |
 | E | Gather the nearest resource |
@@ -106,7 +112,7 @@ Controls (LoL-style; also shown in-game with **H**):
 | R | Eat: a Berry Snack (+35 HP) if you have one, else 2 berries (+15 HP) |
 | X | Put a bandage on Nela (next to her): +25 HP, or wakes her up |
 | C | Crafting panel (near the campfire or a Crafting Table) |
-| B, then 1–7 | Build: Fence / Reinforced Wall / Watch Post / Snap Trap / Glow Lantern / Storage Crate / Crafting Table (R rotate, LMB place, RMB/Esc cancel) |
+| B, then a click on the build bar or the number on its picture (1–9, 0) | Build: Fence / Gate / Reinforced Wall / Watch Post / Snap Trap / Glow Lantern / Storage Crate / Crafting Table, and those you unlock. A padlock means the camp needs a higher rank (R rotate, LMB place, drag for a row of fences or walls, RMB/Esc cancel) |
 | F / G / T / Y / V | Nela: follow / guard camp / gather / idle / repair |
 | N | Call the night early (daytime) |
 | W A S D | Walk directly (optional) |

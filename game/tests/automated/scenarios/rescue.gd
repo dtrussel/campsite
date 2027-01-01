@@ -479,15 +479,6 @@ func _frames(count: int) -> void:
 		await get_tree().process_frame
 
 
-## Presses and lets go of `action`, as its key would.
-func _press(action: StringName) -> void:
-	for pressed in [true, false]:
-		var event: InputEventAction = InputEventAction.new()
-		event.action = action
-		event.pressed = pressed
-		Input.parse_input_event(event)
-		await _frames(2)
-
 
 ## Clicks on the ground point `at`, through the camera.
 func _click(at: Vector3, button: MouseButton) -> void:

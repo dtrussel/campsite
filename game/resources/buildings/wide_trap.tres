@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="BuildingDefinition" load_steps=3 format=3 uid="uid://b0campsitebuilddefwidetrap"]
+
+[ext_resource type="Script" path="res://scripts/buildings/building_definition.gd" id="1_def"]
+[ext_resource type="Texture2D" path="res://assets/icons/wide_trap.png" id="9_icon"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"wide_trap"
+display_name = "Wide Trap"
+description = "Longer jaws: each snap catches up to 3 Shadow Imps, 15 damage each, and they are stuck. 5 snaps, then it breaks."
+scene_path = "res://scenes/buildings/WideTrap.tscn"
+cost = {
+&"wood": 5,
+&"scrap": 3
+}
+max_hp = 5
+build_seconds = 3.0
+footprint_size = Vector3(1.0, 0.3, 1.2)
+ui_color = Color(0.6, 0.5, 0.35, 1)
+sort_order = 31
+needs_camp_rank = 2
+in_build_bar = false
+icon = ExtResource("9_icon")

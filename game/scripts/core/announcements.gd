@@ -16,11 +16,11 @@ func _ready() -> void:
 		_banner("Day %d" % day_number, COLOR_DAY)
 		var omen: OmenDefinition = RunSession.omen_tonight()
 		if omen != null:
-			_morning.append(Banner.new("Tonight: %s!" % omen.display_name, COLOR_NIGHT, omen.tip, &"", omen.icon_texture())))
+			_news.append(Banner.new("Tonight: %s!" % omen.display_name, COLOR_NIGHT, omen.tip, &"", omen.icon_texture())))
 	TimeManager.sunset_warning.connect(func(_seconds: float) -> void:
 		_banner("Back to the fire!", COLOR_SUNSET))
 	TimeManager.night_started.connect(func(day_number: int) -> void:
-		_morning.clear()
+		_news = _news.filter(func(banner: Banner) -> bool: return banner.lasts)
 		_banner("Night %d!" % day_number, COLOR_NIGHT))
 	TimeManager.dawn_started.connect(func(_day_number: int) -> void:
 		_banner("Good morning!", COLOR_DAWN))
@@ -28,7 +28,7 @@ func _ready() -> void:
 	TimeManager.dawn_started.connect(func(_day_number: int) -> void:
 		_to_display(&"hide_push_warning", []))
 	GameManager.run_ended.connect(func(_won: bool, _reason: String) -> void:
-		_morning.clear()
+		_news.clear()
 		_to_display(&"hide_push_warning", []))
 	_hook_progress()
 	_connect_story_cards()
@@ -54,7 +54,7 @@ func unregister_display(display: Object) -> void:
 
 func _process(delta: float) -> void:
 	_since_banner += delta
-	_play_morning()
+	_play_news()
 
 
 ## How long a banner stays up between its fades, in game seconds; one with
@@ -73,6 +73,8 @@ class Banner:
 	var subtitle: String
 	var meets: StringName
 	var icon: Texture2D
+	## Whether it is still news after nightfall.
+	var lasts: bool = false
 
 	func _init(text_: String, color_: Color, subtitle_: String = "", meets_: StringName = &"", icon_: Texture2D = null) -> void:
 		text = text_
@@ -110,7 +112,7 @@ func _hand_banner(banner: Banner) -> void:
 		_met_mobs[banner.meets] = true
 	_since_banner = 0.0
 	_banner_gone_after = banner.read_seconds() + BANNER_FADE_OUT
-	_morning_up = false
+	_news_up = false
 	_display.call(&"show_banner", banner.text, banner.color, banner.subtitle, banner.icon)
 
 
@@ -122,33 +124,34 @@ func _release_held_banner() -> void:
 		_hand_banner(banner)
 
 
-# --- The morning's news: the day chest, then tonight's omen ---
-# They come with the day itself, so each waits its turn: after the dawn's
-# story card, any perk pick and the banner before it. One cut off before
-# it could be read comes again. Nightfall drops what is left.
+# --- The day's news: the day chest, tonight's omen, a new camp rank ---
+# They come with something else (the day itself, a level-up), so each
+# waits its turn: after the dawn's story card, any perk pick and the
+# banner before it. One cut off before it could be read comes again.
+# Nightfall drops what is over by then.
 
-var _morning: Array[Banner] = []
-## Whether the first of _morning is on the display now.
-var _morning_up: bool = false
+var _news: Array[Banner] = []
+## Whether the first of _news is on the display now.
+var _news_up: bool = false
 ## Game seconds since the last banner was handed, and how long it stays.
 var _since_banner: float = 0.0
 var _banner_gone_after: float = 0.0
 
 
-func _play_morning() -> void:
-	if _morning.is_empty():
+func _play_news() -> void:
+	if _news.is_empty():
 		return
-	if _morning_up:
-		if _since_banner >= _morning[0].read_seconds():
-			_morning.pop_front()
-			_morning_up = false
+	if _news_up:
+		if _since_banner >= _news[0].read_seconds():
+			_news.pop_front()
+			_news_up = false
 		return
 	if not GameManager.is_playing() or not _has_display() or _since_banner < _banner_gone_after:
 		return
 	if _perk_pick_open or _story_shown or not _story_queue.is_empty():
 		return
-	_hand_banner(_morning[0])
-	_morning_up = true
+	_hand_banner(_news[0])
+	_news_up = true
 
 
 func _has_display() -> bool:
@@ -160,13 +163,18 @@ func _has_display() -> bool:
 const COLOR_LEVEL_UP: Color = Color(1.0, 0.86, 0.45)
 const COLOR_TORCH: Color = Color(1, 0.75, 0.35)
 const COLOR_OUCH: Color = Color(1, 0.6, 0.45)
+## More would run under the toasts beside the banner.
+const NAMES_A_LINE: int = 4
 
 
 func _hook_progress() -> void:
 	ProgressionManager.level_up.connect(_on_level_up)
 	CraftingManager.crafted.connect(_on_crafted)
 	Profile.badge_earned.connect(func(badge: BadgeDefinition) -> void:
-		toast("Badge earned: %s!" % badge.display_name, badge.icon))
+		toast("Badge earned: %s!" % badge.display_name, badge.icon)
+		if GameManager.is_playing():  # the end screen names what a win opens
+			for building in BuildingUnlocks.told_by(badge):
+				toast("New building: %s!" % building.display_name, building.icon.resource_path.get_file().get_basename()))
 	GameManager.day_chest_placed.connect(_on_day_chest_placed)
 
 
@@ -192,8 +200,29 @@ func _on_crafted(recipe: CraftingRecipe, _crafter: Node) -> void:
 		_banner("Torch!  Q", COLOR_TORCH)
 
 
+## Says what the camp's new rank opened.
+func _on_rank_raised(rank: int) -> void:
+	var told: PackedStringArray = []
+	for part in [["You can build: ", BuildOffer.opened_by(rank)], ["Upgrades: ", BuildOffer.upgrades_opened_by(rank)]]:
+		if not (part[1] as Array).is_empty():
+			told.append(part[0] + _names_of(part[1]))
+	var banner: Banner = Banner.new("Camp rank %d!" % rank, COLOR_LEVEL_UP, "\n".join(told))
+	banner.lasts = true
+	_news.append(banner)
+
+
+## The buildings' names, on as many lines as a banner has room for.
+func _names_of(buildings: Array[BuildingDefinition]) -> String:
+	var text: String = ""
+	for i in buildings.size():
+		if i > 0:
+			text += ",\n" if i % NAMES_A_LINE == 0 else ", "
+		text += buildings[i].display_name
+	return text
+
+
 func _on_day_chest_placed(chest: Node3D) -> void:
-	_morning.append(Banner.new("A chest by the trees!", _moon_color(), "Find it before night"))
+	_news.append(Banner.new("A chest by the trees!", _moon_color(), "Find it before night"))
 	(chest as DayChest).opened.connect(func(page: JournalPage) -> void:
 		toast("Mum's journal: %s!" % page.title, "crate", UiKit.COLOR_MOON.lightened(0.5)))
 
@@ -231,7 +260,7 @@ func pick_perk(cards: Array[PerkDefinition], auto_pick_seconds: float, on_picked
 	if not _has_display():
 		return false
 	_perk_pick_open = true
-	_morning_up = false  # the pick covers it
+	_news_up = false  # the pick covers it
 	_perk_pick_number += 1
 	_perk_picked = on_picked
 	_display.call(&"pick_perk", cards, auto_pick_seconds, _answer_perk_pick.bind(_perk_pick_number, on_picked))
@@ -400,13 +429,14 @@ func reset() -> void:
 	_story_queue.clear()
 	_close_story()
 	_held_banner = null
-	_morning.clear()
-	_morning_up = false
+	_news.clear()
+	_news_up = false
 	_banner_gone_after = 0.0
 
 
 ## Hooks the camp's announcing nodes as they enter: each mob spawner's
-## arrivals, the lantern's stages and each hero going down.
+## arrivals, the lantern's stages, the campfire's ranks and each hero
+## going down.
 func _on_node_added(node: Node) -> void:
 	# A node that leaves and re-enters the tree is hooked once.
 	if node is MobSpawner:
@@ -418,6 +448,10 @@ func _on_node_added(node: Node) -> void:
 		var stage: Signal = (node as MoonLantern).stage_changed
 		if not stage.is_connected(_on_lantern_stage):
 			stage.connect(_on_lantern_stage)
+	elif node is BaseCore:
+		var raised: Signal = (node as BaseCore).rank_raised
+		if not raised.is_connected(_on_rank_raised):
+			raised.connect(_on_rank_raised)
 	elif node is Hero:
 		var down: Signal = (node as Hero).down_changed
 		var on_down: Callable = _on_hero_down_changed.bind(node)

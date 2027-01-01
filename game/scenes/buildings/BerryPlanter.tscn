@@ -1,0 +1,46 @@
+[gd_scene load_steps=7 format=3 uid="uid://b0campsitebuildberryplanter"]
+
+[ext_resource type="PackedScene" path="res://assets/custom/berry_planter.glb" id="m_planter"]
+[ext_resource type="PackedScene" path="res://assets/custom/planter_berry.glb" id="m_berry"]
+[ext_resource type="Script" path="res://scripts/buildings/berry_planter.gd" id="1_build"]
+[ext_resource type="Resource" uid="uid://b0campsitebuilddefberryplanter" path="res://resources/buildings/berry_planter.tres" id="2_def"]
+[ext_resource type="PackedScene" uid="uid://b0campsiteberrypatch01" path="res://scenes/resources/BerryPatch.tscn" id="3_patch"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_planter"]
+size = Vector3(1.4, 0.9, 0.75)
+
+[node name="BerryPlanter" type="StaticBody3D"]
+collision_layer = 4
+collision_mask = 1
+script = ExtResource("1_build")
+patch_scene = ExtResource("3_patch")
+definition = ExtResource("2_def")
+hp_label_height = 1.4
+
+[node name="Visual" type="Node3D" parent="."]
+
+[node name="Model" parent="Visual" instance=ExtResource("m_planter")]
+
+[node name="Berries" type="Node3D" parent="Visual"]
+
+[node name="Berry1" parent="Visual/Berries" instance=ExtResource("m_berry")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.4, 0.8, 0.1)
+
+[node name="Berry2" parent="Visual/Berries" instance=ExtResource("m_berry")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.41, 0.79, 0.09)
+
+[node name="Berry3" parent="Visual/Berries" instance=ExtResource("m_berry")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0, 0.9, 0.1)
+
+[node name="Berry4" parent="Visual/Berries" instance=ExtResource("m_berry")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.68, 0.28)
+
+[node name="Berry5" parent="Visual/Berries" instance=ExtResource("m_berry")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.21, 0.67, 0.28)
+
+[node name="Berry6" parent="Visual/Berries" instance=ExtResource("m_berry")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0, 0.62, 0.33)
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
+shape = SubResource("BoxShape3D_planter")

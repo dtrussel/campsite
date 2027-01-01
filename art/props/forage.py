@@ -5,8 +5,10 @@
 - junk_pile / junk_pile_picked: an old camper's junk (crate, cans, wheel)
 - snap_trap_base / snap_trap_jaw: a wooden snap trap (jaws animate in Godot)
 - glow_lantern:                a stone-footed post with a caged glow crystal
+- big_lantern:                 the same grown tall, with a beacon on top
 - glow_shard:                  a small glowing crystal (imp drop pickup)
-- hearth_ring:                 clay bricks around the campfire (Stone Hearth)
+- stone_ring:                  fieldstones around the campfire (camp rank 2)
+- hearth_ring:                 clay bricks around the campfire (camp rank 3)
 
 Run: python art/props/forage.py [prop ...]"""
 
@@ -23,8 +25,8 @@ from mathutils import Matrix, Vector, noise  # noqa: E402
 
 from lib import common, detail, paint_bake, preview  # noqa: E402
 from nature.rocks import boulder  # noqa: E402
-from props.camp import (BARK as BARK_COL, END_GRAIN as END_GRAIN_COL, IRON, WOOD, WOOD_DARK, WOOD_LIGHT, block, colour_wood, log, rope_ring,  # noqa: E402
-                        stake)
+from props.camp import (BARK as BARK_COL, END_GRAIN as END_GRAIN_COL, IRON, WOOD, WOOD_DARK, WOOD_LIGHT, block, colour_wood, gate_leaf_parts, gate_stake, log, nail,  # noqa: E402
+                        rope_ring, stake, stone)
 
 CLAY = (0.78, 0.42, 0.24)
 CLAY_LIGHT = (0.9, 0.58, 0.36)
@@ -37,6 +39,9 @@ STEM = (0.96, 0.92, 0.8)
 TIN = (0.62, 0.66, 0.7)
 RUST = (0.62, 0.34, 0.2)
 LABEL = (0.82, 0.24, 0.2)
+FIELDSTONE = (0.4, 0.37, 0.34)
+FIELDSTONE_LIGHT = (0.56, 0.52, 0.46)
+FIELDSTONE_DARK = (0.22, 0.2, 0.19)
 GLOW = (0.45, 0.95, 1.0)
 GLOW_DEEP = (0.55, 0.45, 1.0)
 
@@ -358,7 +363,7 @@ def dense_mound(name, radius, height, seed, colour_fn, fine=0.0, fine_scale=12.0
         v.co.x *= radius * (1 + n * 0.18)
         v.co.y *= radius * (1 + n * 0.18)
         v.co.z *= height * (1 + n * 0.3)
-    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.0005)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.004)
     for v in bm.verts:
         if v.co.z > 0.0005:
             k = min(1.0, v.co.z / (height * 0.25))
@@ -714,29 +719,29 @@ def junk_pile_picked():
     detail.bake_prop(parts, "junk_pile_picked", budget=700, size=512, ray=0.02, edge_strength=0.35)
 
 
-def snap_trap_base():
-    """Three nailed boards, an iron hinge bar with pin and rivets, a brass
-    trigger plate and a tether stake. Jaws pivot at (+-0.05, z 0.1)."""
-    common.reset(27)
+def _trap_base_parts(rows=3, pads=(0.0,), pad_z=0.085):
+    """`rows` boards (an odd number) and a trigger plate at each y of `pads`."""
     parts = []
-    for k, y in enumerate((-0.234, 0.0, 0.234)):
+    boards = [(k, (k - rows // 2) * 0.234) for k in range(rows)]
+    width = rows * 0.234
+    for k, y in boards:
         parts.append(board((0.9, 0.228, 0.07 - k % 2 * 0.004), location=(0, y, 0.035 - k % 2 * 0.002),
                            seed=k * 3 + 1, bevel=0.012, nails=[(sx * 0.4, dy) for sx in (-1, 1) for dy in (-0.05, 0.05)]))
-    nails = [(sx * 0.4, y + dy, 0.068 - (k % 2) * 0.006) for sx in (-1, 1) for k, y in enumerate((-0.234, 0.0, 0.234))
-             for dy in (-0.05, 0.05)]
+    nails = [(sx * 0.4, y + dy, 0.068 - (k % 2) * 0.006) for sx in (-1, 1) for k, y in boards for dy in (-0.05, 0.05)]
     parts.append(rivets(nails, 0.011))
     for sx in (-1, 1):  # hinge blocks
-        parts.append(dense_block((0.12, 0.62, 0.08), location=(sx * 0.05, 0, 0.1), bevel=0.015, density=0.015,
+        parts.append(dense_block((0.12, width - 0.082, 0.08), location=(sx * 0.05, 0, 0.1), bevel=0.015, density=0.015,
                                  colour=iron_colour(sx + 3), dent=0.002, seed=sx))
-        parts.append(rivets([(sx * 0.05, y, 0.14) for y in (-0.26, -0.13, 0.13, 0.26)], 0.012))
+        parts.append(rivets([(sx * 0.05, y, 0.14) for y in
+                             [side * 0.13 * (j + 1) for j in range(rows - 1) for side in (-1, 1)]], 0.012))
     # Hinge pins along each jaw axis, poking out at the ends.
     for sx in (-1, 1):
-        parts.append(dense_cylinder(0.018, 0.68, location=(sx * 0.05, 0, 0.1), rotation=(math.pi / 2, 0, 0),
+        parts.append(dense_cylinder(0.018, width - 0.022, location=(sx * 0.05, 0, 0.1), rotation=(math.pi / 2, 0, 0),
                                     segments=12, rings=12, colour=iron_colour(sx + 9, rust=0.15)))
-    pad = dense_block((0.22, 0.22, 0.03), location=(0, 0, 0.085), bevel=0.01, density=0.012,
-                      colour=lambda p, n: common.lerp((0.9, 0.72, 0.3), (0.66, 0.46, 0.18),
-                                                      max(0.0, noise.noise(p * 25.0)) * 1.4))
-    parts.append(pad)
+    for y in pads:
+        parts.append(dense_block((0.22, 0.22, 0.03), location=(0, y, pad_z), bevel=0.01, density=0.012,
+                                 colour=lambda p, n: common.lerp((0.9, 0.72, 0.3), (0.66, 0.46, 0.18),
+                                                                 max(0.0, noise.noise(p * 25.0)) * 1.4)))
     peg = stake(0.25, 0.04, location=(0.5, 0.3, -0.05), seed=2)
     densify(peg, 0.012)
     common.color_by(peg, lambda p, n: (common.lerp((0.36, 0.22, 0.13), WOOD_LIGHT, min(1.0, (p.z - 0.17) * 12))
@@ -745,25 +750,31 @@ def snap_trap_base():
                                            Vector((p.x * 40, p.y * 40, p.z * 4))))))))
     parts.append(peg)
     parts.append(twisted_rope(0.03, 0.009, location=(0.5, 0.3, 0.09), segments=40))
-    detail.bake_prop(parts, "snap_trap_base", budget=1000, size=512, ray=0.02, edge_strength=0.35)
+    return parts
 
 
-def snap_trap_jaw():
-    """One jaw, hinged on its local origin, lying open along +X."""
-    common.reset(28)
-    bar = board((0.4, 0.6, 0.05), location=(0.2, 0, 0.025), seed=5, base=WOOD_DARK, light=WOOD,
+def snap_trap_base():
+    """Three nailed boards, an iron hinge bar with pin and rivets, a brass
+    trigger plate and a tether stake. Jaws pivot at (+-0.05, z 0.1)."""
+    common.reset(27)
+    detail.bake_prop(_trap_base_parts(), "snap_trap_base", budget=1000, size=512, ray=0.02, edge_strength=0.35)
+
+
+def _trap_jaw_parts(teeth=5):
+    width = teeth * 0.12
+    bar = board((0.4, width, 0.05), location=(0.2, 0, 0.025), seed=5, base=WOOD_DARK, light=WOOD,
                 dark=(0.22, 0.13, 0.08), bevel=0.012, seams=1)
     parts = [bar]
     # An iron strap along the hinge edge, riveted through.
-    parts.append(dense_block((0.1, 0.6, 0.012), location=(0.06, 0, 0.054), bevel=0.004, density=0.015,
+    parts.append(dense_block((0.1, width, 0.012), location=(0.06, 0, 0.054), bevel=0.004, density=0.015,
                              colour=iron_colour(4), dent=0.0015, seed=4))
-    parts.append(rivets([(0.06, y, 0.06) for y in (-0.24, -0.08, 0.08, 0.24)], 0.01))
-    for k in range(5):
+    parts.append(rivets([(0.06, -width / 2 + 0.06 + 0.16 * j, 0.06) for j in range(int((width - 0.1) / 0.16) + 1)], 0.01))
+    for k in range(teeth):
         bm = bmesh.new()
         bmesh.ops.create_cone(bm, cap_ends=True, segments=4, radius1=0.045, radius2=0.0, depth=0.14)
         tooth = common.mesh_object("tooth", bm)
         densify(tooth, 0.008)
-        _place(tooth, (0.4, -0.24 + k * 0.12, 0.08), (0, 0, math.pi / 4))
+        _place(tooth, (0.4, (k - (teeth - 1) / 2) * 0.12, 0.08), (0, 0, math.pi / 4))
 
         def colour(p, n, k=k):
             t = max(0.0, min(1.0, (p.z - 0.02) / 0.13))
@@ -771,7 +782,34 @@ def snap_trap_jaw():
             return common.lerp(c, RUST, max(0.0, noise.noise(p * 30.0 + Vector((k, 0, 0)))) * (1.0 - t) * 0.7)
         common.color_by(tooth, colour)
         parts.append(tooth)
-    detail.bake_prop(parts, "snap_trap_jaw", budget=400, size=512, ray=0.015, edge_strength=0.3)
+    return parts
+
+
+def snap_trap_jaw():
+    """One jaw, hinged on its local origin, lying open along +X."""
+    common.reset(28)
+    detail.bake_prop(_trap_jaw_parts(), "snap_trap_jaw", budget=400, size=512, ray=0.015, edge_strength=0.3)
+
+
+def wide_trap_base():
+    """The Snap Trap's base grown to five boards and three trigger plates,
+    one for each imp it catches, bound in iron at both ends."""
+    common.reset(50)
+    parts = _trap_base_parts(rows=5, pads=(-0.36, 0.0, 0.36), pad_z=0.15)
+    for side in (-1, 1):
+        parts.append(dense_block((0.94, 0.05, 0.1), location=(0, side * 0.6, 0.05), bevel=0.01, density=0.015,
+                                 colour=iron_colour(side + 12), dent=0.002, seed=side + 20))
+        parts.append(rivets([(x, side * 0.6, 0.1) for x in (-0.38, -0.2, 0.2, 0.38)], 0.014))
+    detail.bake_prop(parts, "wide_trap_base", budget=800, size=512, ray=0.02, edge_strength=0.35)
+
+
+def wide_trap_jaw():
+    """The Snap Trap's jaw with nine teeth and an iron lip under them."""
+    common.reset(51)
+    parts = _trap_jaw_parts(teeth=9)
+    parts.append(dense_block((0.09, 1.08, 0.014), location=(0.355, 0, 0.055), bevel=0.004, density=0.015,
+                             colour=iron_colour(15), dent=0.0015, seed=15))
+    detail.bake_prop(parts, "wide_trap_jaw", budget=350, size=512, ray=0.015, edge_strength=0.3)
 
 
 def glow_crystal(seed, height, radius, location, tilt):
@@ -828,6 +866,32 @@ def _stone_foot(i, scale):
     return s
 
 
+def _lantern_cage(cx, cz, s=1.0):
+    """The iron cage round the crystals, `s` times as big, with its cap."""
+    parts = []
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            parts.append(dense_block((0.025 * s, 0.025 * s, 0.36 * s), location=(cx + sx * 0.1 * s, sy * 0.1 * s, cz),
+                                     bevel=0.006, density=0.01, colour=iron_colour(sx + 2 * sy + 3), dent=0.002,
+                                     seed=sx + sy * 3))
+    for k, z in enumerate((cz - 0.18 * s, cz + 0.18 * s)):
+        parts.append(dense_block((0.26 * s, 0.26 * s, 0.035 * s), location=(cx, 0, z), bevel=0.01, density=0.01,
+                                 colour=iron_colour(k + 7), dent=0.003, seed=k + 7))
+        parts.append(rivets([(cx + sx * 0.1 * s, sy * 0.1 * s, z + 0.0175 * s) for sx in (-1, 1) for sy in (-1, 1)], 0.01))
+    # A little peaked cap on the top plate.
+    cap = dense_cylinder(0.11 * s, 0.06 * s, location=(cx, 0, cz + 0.225 * s), segments=4, radius2=0.03 * s, rings=6,
+                         colour=iron_colour(12))
+    cap.rotation_euler = (0, 0, math.pi / 4)
+    parts.append(cap)
+    return parts
+
+
+def _cage_crystals(cx, cz, s=1.0):
+    return [(0.22 * s, 0.05 * s, (cx, 0, cz - 0.14 * s), (0.05, 0.0)),
+            (0.16 * s, 0.04 * s, (cx + 0.04 * s, 0.03 * s, cz - 0.14 * s), (0.4, 0.2)),
+            (0.14 * s, 0.035 * s, (cx - 0.05 * s, -0.02 * s, cz - 0.14 * s), (-0.35, 0.1))]
+
+
 def glow_lantern():
     common.reset(30)
     parts = []
@@ -841,25 +905,61 @@ def glow_lantern():
                        nails=[(-0.02, 0.0)]))
     # Iron cage hanging from the arm.
     cx, cz = 0.38, 1.18
-    for sx in (-1, 1):
-        for sy in (-1, 1):
-            parts.append(dense_block((0.025, 0.025, 0.36), location=(cx + sx * 0.1, sy * 0.1, cz), bevel=0.006,
-                                     density=0.01, colour=iron_colour(sx + 2 * sy + 3), dent=0.002, seed=sx + sy * 3))
-    for k, z in enumerate((cz - 0.18, cz + 0.18)):
-        parts.append(dense_block((0.26, 0.26, 0.035), location=(cx, 0, z), bevel=0.01, density=0.01,
-                                 colour=iron_colour(k + 7), dent=0.003, seed=k + 7))
-        parts.append(rivets([(cx + sx * 0.1, sy * 0.1, z + 0.0175) for sx in (-1, 1) for sy in (-1, 1)], 0.01))
-    # A little peaked cap on the top plate.
-    cap = dense_cylinder(0.11, 0.06, location=(cx, 0, cz + 0.225), segments=4, radius2=0.03, rings=6,
-                         colour=iron_colour(12))
-    cap.rotation_euler = (0, 0, math.pi / 4)
-    parts.append(cap)
+    parts += _lantern_cage(cx, cz)
     parts.append(torus(0.05, 0.012, location=(cx, 0, 1.43), rotation=(math.pi / 2, 0, 0), segments=32, tube=8,
                        colour=iron_colour(13)))
-    glow = _glow_group([(0.22, 0.05, (cx, 0, cz - 0.14), (0.05, 0.0)), (0.16, 0.04, (cx + 0.04, 0.03, cz - 0.14), (0.4, 0.2)),
-                        (0.14, 0.035, (cx - 0.05, -0.02, cz - 0.14), (-0.35, 0.1))], "glow_lantern_crystal")
+    glow = _glow_group(_cage_crystals(cx, cz), "glow_lantern_crystal")
     detail.bake_prop(parts, "glow_lantern", budget=1300, size=512, ray=0.03, extra=[glow], preview_elevation=25,
                      edge_strength=0.4)
+
+
+def big_lantern():
+    """The Glow Lantern grown up: its foot, arm and little lantern stay
+    where they were, on a stouter post that carries a great cage of
+    crystals on top, which the camera sees from far off."""
+    common.reset(30)
+    parts = []
+    for i in range(6):
+        a = i / 6 * math.tau + 0.4
+        size = 0.62 if i % 2 == 0 else 0.5
+        parts.append(_place(_stone_foot(i, size), (math.cos(a) * 0.23, math.sin(a) * 0.23, 0), (0, 0, a), (size,) * 3))
+    parts.append(detail.bark_log(1.8, 0.1, location=(0, 0, 0.9), rotation=(0, math.radians(-90), 0), taper=0.85,
+                                 seed=4, segments=48))
+    parts.append(board((0.56, 0.07, 0.07), location=(0.2, 0, 1.5), seed=3, bevel=0.012, knots=False))
+    parts.append(twisted_rope(0.105, 0.022, (0, 0, 1.5), segments=48))
+    parts += _lantern_cage(0.38, 1.18)
+    # The table the beacon stands on, and the beacon.
+    parts.append(board((0.5, 0.5, 0.07), location=(0, 0, 1.82), seed=6, bevel=0.015, seams=1))
+    top = 2.16
+    parts += _lantern_cage(0.0, top, 1.65)
+    foot = top - 0.25
+    beacon = [(0.4, 0.085, (0, 0, foot), (0.05, 0.0)), (0.24, 0.065, (0.08, 0.07, foot), (-0.3, 0.3)),
+              (0.24, 0.065, (-0.09, 0.05, foot), (-0.25, -0.35)), (0.2, 0.06, (0.02, -0.09, foot), (0.4, 0.05))]
+    glow = _glow_group(_cage_crystals(0.38, 1.18) + beacon, "big_lantern_crystal")
+    detail.bake_prop(parts, "big_lantern", budget=1330, size=512, ray=0.03, extra=[glow], preview_elevation=25,
+                     edge_strength=0.4)
+
+
+def stone_ring():
+    """Big fieldstones laid shoulder to shoulder outside the campfire's own
+    cobbles: broad, brown and mossy, with a few smaller ones on top."""
+    common.reset(35)
+    rng = random.Random(35)
+    parts = []
+    count = 11
+    radius = 1.2
+
+    def lay(size, seed, angle, z, moss):
+        parts.append(stone(size, location=(math.cos(angle) * radius, math.sin(angle) * radius, z),
+                           rotation=(0, 0, angle + math.pi / 2 + rng.uniform(-0.12, 0.12)), seed=seed,
+                           base=FIELDSTONE, light=FIELDSTONE_LIGHT, dark=FIELDSTONE_DARK, moss=moss))
+    for i in range(count):
+        a = i / count * math.tau + rng.uniform(-0.04, 0.04)
+        lay((rng.uniform(0.7, 0.82), rng.uniform(0.38, 0.46), rng.uniform(0.32, 0.42)), 400 + i, a, -0.02,
+            0.6 if i % 2 == 0 else 0.0)
+        if i % 3 == 1:
+            lay((rng.uniform(0.36, 0.44), 0.3, rng.uniform(0.2, 0.25)), 430 + i, a + math.pi / count, 0.24, 0.0)
+    detail.bake_prop(parts, "stone_ring", budget=1400, size=512, ray=0.04, edge_strength=0.4)
 
 
 def hearth_ring():
@@ -934,6 +1034,11 @@ def reinforced_wall():
     """Three courses of fitted stones on a clay footing, capped with a
     lashed log: the fence's sturdy big brother (same 1.7 m span)."""
     common.reset(32)
+    detail.bake_prop(_wall_parts(), "reinforced_wall", budget=1400, size=512, ray=0.04, preview_elevation=25,
+                     edge_strength=0.4)
+
+
+def _wall_parts():
     parts = []
     parts.append(dense_block((1.8, 0.42, 0.14), location=(0, 0, 0.07), bevel=0.03, warp=0.02, seed=1, density=0.015,
                              colour=_clay_dense_colour(1, wet_below=0.03), dent=0.01))
@@ -951,7 +1056,182 @@ def reinforced_wall():
     parts.append(detail.bark_log(1.85, 0.1, location=(0, 0, 1.1), seed=5, segments=64))
     for x in (-0.6, 0.0, 0.6):
         parts.append(twisted_rope(0.12, 0.022, (x, 0, 1.1), rotation=(0, math.radians(90), 0)))
-    detail.bake_prop(parts, "reinforced_wall", budget=1400, size=512, ray=0.04, preview_elevation=25,
+    return parts
+
+
+CANE = (0.44, 0.5, 0.2)
+CANE_DARK = (0.36, 0.2, 0.17)
+THORN = (0.93, 0.84, 0.62)
+BRAMBLE_LEAF = (0.34, 0.5, 0.17)
+BRAMBLE_LEAF_LIGHT = (0.6, 0.7, 0.26)
+
+
+def _cane(points, radius, sides=5):
+    """A bramble cane along `points`, thin at both ends."""
+    pts = [Vector(p) for p in points]
+    bm = bmesh.new()
+    rings = []
+    for i, p in enumerate(pts):
+        along = (pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]).normalized()
+        across = along.cross(Vector((0.3, 0.2, 1.0))).normalized()
+        up = across.cross(along)
+        t = i / (len(pts) - 1)
+        r = radius * min(1.0, 0.35 + 3.0 * min(t, 1.0 - t))
+        rings.append([bm.verts.new(p + (across * math.cos(q) + up * math.sin(q)) * r)
+                      for q in (math.tau * k / sides for k in range(sides))])
+    for a, b in zip(rings, rings[1:]):
+        for k in range(sides):
+            bm.faces.new((a[k], a[(k + 1) % sides], b[(k + 1) % sides], b[k]))
+    bm.faces.new(list(reversed(rings[0])))
+    bm.faces.new(rings[-1])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    cane = common.mesh_object("cane", bm)
+    common.shade_smooth(cane)
+    common.color_by(cane, lambda p, n: common.lerp(CANE_DARK, CANE, max(0.0, min(1.0, 0.55 + n.z * 0.5
+                                                                                 + noise.noise(p * 5.0) * 0.5))))
+    return cane
+
+
+def _thorn(at, out, length):
+    bm = bmesh.new()
+    bmesh.ops.create_cone(bm, cap_ends=False, segments=3, radius1=length * 0.3, radius2=0.0, depth=length)
+    bmesh.ops.translate(bm, verts=bm.verts, vec=(0, 0, length * 0.5))
+    thorn = common.mesh_object("thorn", bm)
+    common.color_by(thorn, lambda p, n: common.lerp(CANE_DARK, THORN, max(0.0, min(1.0, p.z / length * 1.6))))
+    thorn.rotation_mode = "QUATERNION"
+    thorn.rotation_quaternion = Vector((0, 0, 1)).rotation_difference(out)
+    thorn.location = at
+    return thorn
+
+
+def _bramble_leaf(at, out, length, seed):
+    """A broad pointed leaf, folded a little along the middle, seen from
+    both sides."""
+    side = out.cross(Vector((0, 0, 1))).normalized()
+    if side.length < 0.1:
+        side = Vector((1, 0, 0))
+    up = side.cross(out).normalized()
+    bm = bmesh.new()
+    for back in (False, True):
+        shift = up * (-0.004 if back else 0.004)
+        root, tip = (bm.verts.new(at + shift + out * k * length) for k in (0.0, 1.0))
+        left, right = (bm.verts.new(at + shift + out * length * 0.42 + side * k * length * 0.4 + up * length * 0.12)
+                       for k in (-1, 1))
+        for face in ((root, right, tip), (root, tip, left)):
+            bm.faces.new(tuple(reversed(face)) if back else face)
+    leaf = common.mesh_object("leaf", bm)
+    common.color_by(leaf, lambda p, n: common.lerp(BRAMBLE_LEAF, BRAMBLE_LEAF_LIGHT,
+                                                   max(0.0, min(1.0, (p - at).dot(out) / length))))
+    return leaf
+
+
+def _brambles():
+    """Canes wound round the wall and arching over it, their thorns out."""
+    rng = random.Random(5)
+    middle = Vector((0, 0, 0.62))
+    winds = []
+    for start, turns, way in ((0.35, 1.25, 1), (3.3, 1.25, -1)):
+        path = []
+        for i in range(15):
+            t = i / 14
+            a = start + way * t * turns * math.tau
+            path.append(Vector((-0.84 + 1.68 * t, math.cos(a) * 0.36, max(0.03, 0.64 + math.sin(a) * 0.66))))
+        winds.append((path, 0.06))
+    for y, lift, x0, x1 in ((-0.1, 0.3, -0.82, 0.3), (0.1, 0.26, 0.84, -0.25)):
+        path = [Vector((x0 + (x1 - x0) * t, y + math.sin(t * 7.0) * 0.12, 1.12 + math.sin(t * math.pi) * lift))
+                for t in (i / 7 for i in range(8))]
+        winds.append((path, 0.05))
+    pieces = []
+    for path, radius in winds:
+        pieces.append(_cane(path, radius))
+        for i in range(1, len(path) - 1):
+            along = (path[i + 1] - path[i - 1]).normalized()
+            out = path[i] - Vector((path[i].x, 0, middle.z))
+            out = (out - along * out.dot(along)).normalized()
+            out = (out + along * rng.uniform(-0.5, 0.5)).normalized()
+            if path[i].z < 0.12:
+                continue
+            pieces.append(_thorn(path[i] + out * radius * 0.7, out, rng.uniform(0.13, 0.17)))
+            between = (path[i] + path[i + 1]) * 0.5
+            across = along.cross(out) * (1 if i % 2 else -1)
+            pieces.append(_thorn(between + across * radius * 0.7, (across + out * 0.6).normalized(), 0.12))
+            if i % 3 == 1:
+                away = (out * 0.5 - across + Vector((0, 0, 0.3))).normalized()
+                pieces.append(_bramble_leaf(path[i], away, rng.uniform(0.2, 0.26), i))
+    return pieces
+
+
+def bramble_wall():
+    """The Reinforced Wall with brambles grown over it."""
+    common.reset(32)
+    canes = _brambles()
+    copies = []
+    for piece in canes:
+        copy = piece.copy()
+        copy.data = piece.data.copy()
+        piece.users_collection[0].objects.link(copy)
+        copies.append(copy)
+    detail.bake_prop_lows(_wall_parts(), "bramble_wall", budget=1480, lows=[common.join(canes, "brambles")],
+                          dense_only=copies, size=512, ray=0.04, preview_elevation=25, edge_strength=0.4)
+
+
+def _low_copy(part, triangles, weld=0.0005):
+    """`part` decimated on its own. Vertices within `weld` are merged first:
+    loose faces do not collapse."""
+    low = part.copy()
+    low.data = part.data.copy()
+    part.users_collection[0].objects.link(low)
+    bm = bmesh.new()
+    bm.from_mesh(low.data)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=weld)
+    bm.to_mesh(low.data)
+    bm.free()
+    detail.decimate_tris(low, triangles)
+    return low
+
+
+def reinforced_gate_posts():
+    """The Gate's posts, each set in clay and two courses of the Reinforced
+    Wall's stones and bound in iron instead of rope. Each part has its own
+    share of the budget: decimated together, the stones ate the posts."""
+    common.reset(52)
+    dense, lows = [], []
+    stones = iter((40, 41, 43, 44, 46, 47, 49, 50))  # every third seed is mossy
+
+    def add(part, triangles, **weld):
+        dense.append(part)
+        lows.append(_low_copy(part, triangles, **weld))
+
+    for sx in (-1, 1):
+        x = sx * 0.71
+        add(gate_stake(sx), 90)
+        add(dense_block((0.2, 0.42, 0.12), location=(x, 0, 0.06), bevel=0.03, warp=0.015, seed=sx + 30, density=0.015,
+                        colour=_clay_dense_colour(sx + 30, wet_below=0.03), dent=0.01), 30, weld=0.004)
+        for z in (0.1, 0.36):
+            for sy in (-1, 1):
+                add(_stone_block(next(stones), (0.34, 0.36, 0.62), (x, sy * 0.13, z)), 40)
+        for z in (0.72, 0.98):
+            add(dense_cylinder(0.125, 0.08, location=(x + 0.025 * sx * z, -0.02 * sx * z, z), segments=20,
+                               colour=iron_colour(sx + 33)), 36)
+    detail.bake_prop_lows([], "reinforced_gate_posts", budget=700, lows=lows, dense_only=dense, size=512,
+                          preview_elevation=25, ray=0.03, edge_strength=0.4)
+
+
+def reinforced_gate_leaf():
+    """The Gate's door behind three iron bands and an iron edge, both sides
+    alike. Hinged on its local origin, closed along +X."""
+    common.reset(53)
+    parts = gate_leaf_parts()
+    for side in (-1, 1):
+        for k, z in enumerate((0.28, 0.54, 0.8)):
+            y = side * 0.068
+            parts.append(dense_block((1.2, 0.016, 0.085), location=(0.63, y, z), bevel=0.005, density=0.02,
+                                     colour=iron_colour(k + side + 40), dent=0.002, seed=k + side + 40))
+            for i in range(6):
+                parts.append(nail((0.12 + 0.2 * i, side * 0.078, z), (0, side, 0), radius=0.022, colour=IRON))
+    parts.append(dense_block((0.05, 0.15, 0.8), location=(1.21, 0, 0.54), bevel=0.008, density=0.02,
+                             colour=iron_colour(45), dent=0.002, seed=45))
+    detail.bake_prop(parts, "reinforced_gate_leaf", budget=800, size=512, preview_elevation=25, ray=0.03,
                      edge_strength=0.4)
 
 
@@ -1063,7 +1343,11 @@ def crafting_table():
 PROPS = {
     "clay_pit": clay_pit, "clay_pit_dug": clay_pit_dug, "mushrooms": mushrooms, "mushrooms_picked": mushrooms_picked,
     "junk_pile": junk_pile, "junk_pile_picked": junk_pile_picked, "snap_trap_base": snap_trap_base,
-    "snap_trap_jaw": snap_trap_jaw, "glow_shard": glow_shard, "glow_lantern": glow_lantern, "hearth_ring": hearth_ring,
+    "snap_trap_jaw": snap_trap_jaw, "wide_trap_base": wide_trap_base, "wide_trap_jaw": wide_trap_jaw,
+    "reinforced_gate_posts": reinforced_gate_posts, "reinforced_gate_leaf": reinforced_gate_leaf,
+    "glow_shard": glow_shard, "glow_lantern": glow_lantern, "stone_ring": stone_ring,
+    "hearth_ring": hearth_ring,
+    "bramble_wall": bramble_wall, "big_lantern": big_lantern,
     "reinforced_wall": reinforced_wall, "storage_crate": storage_crate, "crafting_table": crafting_table,
 }
 

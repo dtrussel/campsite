@@ -132,7 +132,7 @@ func reach_seconds(stage: int) -> float:
 	return reach_base_seconds + reach_seconds_per_stage * stage
 
 
-## Too big for a snap trap.
+## Too big for a snap trap, and the Camp Bell leaves it cold.
 func stun(_seconds: float) -> void:
 	pass
 

@@ -86,7 +86,7 @@ Each autoload is a single small node script registered in
 | `GameManager`        | High-level game state; coordinates day/night transitions.   |
 | `TimeManager`        | Drives the day/night cycle and emits time-of-day signals.   |
 | `ResourceManager`    | Tracks resource inventory; validates costs; adds/removes.   |
-| `BuildManager`       | Handles build mode, placement validation, blueprint spawn and completion. |
+| `BuildManager`       | Handles build mode, placement validation, blueprint spawn and completion. Leans on `BuildGhost` (the see-through building and what is in its way; traps block nothing, so it finds those by their footprints), `FenceSnap` (where a piece lines up with a standing one) `FenceLine` (a dragged row and what of it is paid), `FenceRow` (that row's ghosts) and `PartyDiscount` (Builder's Knack), all in `game/scripts/buildings/`. |
 | `ProgressionManager` | Handles XP totals and level-up rules.                       |
 | `PerkManager`        | Perk cards: deals cards on level-up, asks `Announcements` for the pick, answers perk hooks. |
 | `SaveManager`        | The save file only: path, version, JSON read and write, parse checks, delete. |
@@ -147,13 +147,14 @@ and answers a perk pick at once with the first card (or, with
 lives in `Announcements`, and the display applies none of them:
 
 - **Time of day:** the day, sunset, night and dawn banners.
-- **The morning's news:** the day chest, then tonight's omen (its name,
-  tip and icon). Both are raised with the day itself, so they queue
-  behind the "Day N" banner: each is handed once no story card or perk
-  pick is open and the banner before it has gone. One cut off before it
-  could be read (by a level-up, say) is handed again; nightfall and the
-  end of the run drop the rest. `banner_seconds()` says how long a banner
-  stays, and the HUD's fade uses it.
+- **The day's news:** the day chest, then tonight's omen (its name, tip
+  and icon), and what a new camp rank opened. Each is raised together
+  with something else (the day itself, a level-up), so they queue: each
+  is handed once no story card or perk pick is open and the banner before
+  it has gone. One cut off before it could be read is handed again. The
+  end of the run drops the rest, and nightfall what is over by then
+  (`Banner.lasts` keeps a camp rank). `banner_seconds()` says how long a
+  banner stays, and the HUD's fade uses it.
 - **Mob arrivals:** it connects to each `MobSpawner` as it enters the
   tree. A building-breaker, a thief and the boss each get their own
   banner and colour; a thief's theft and escape say what it took. The
@@ -241,10 +242,52 @@ with `Companion.get_task()`, lights the signature move, torch, eat and
 bandage slots from the player's hero's `can_use_signature_move()`,
 `can_place_torch()`, `can_eat()` and `can_bandage()`, and draws the
 resource tray, the day dial, the lantern dial, tonight's omen (from the
-morning until dawn), build mode's hints and the `RescuePlate`, which push
-badges rise above. It keeps the sunset vignette pulse, the
+morning until dawn), the `BuildBar` (one `BuildSlot` for each building
+`BuildManager` offers; a click or a number key goes to
+`BuildManager.choose()`, and a slot wears a padlock while `BuildOffer`
+has a reason against it; the bar is drawn up again when something it
+shows changes, so a new condition needs its signal in `BuildBar._ready`) and
+the `RescuePlate`, which goes above the open bar. Push badges rise above
+both. It keeps the sunset vignette pulse, the
 boss's summoning pulse and the lantern chime, which are feedback, not
 announcements.
+
+**What is on offer** has one home,
+`game/scripts/buildings/build_offer.gd`. `BuildOffer.reason_off(definition)`
+is "" or why a building cannot be built yet (not unlocked, its
+`needs_camp_rank`, or `one_at_a_time` and one stands); the bar, `BuildManager.choose()` and
+`enter_build_mode()` and the HUD's build slot all ask it.
+`rank_reason(rank)` answers for anything else with a rank, and
+`opened_by(rank)` lists what a rank opens. The rank itself is
+`BaseCore.rank`, raised by the `&"camp_rank"` recipes, with
+`rank_raised` for whoever wants to know. New conditions go in there.
+What is paid for is a separate question (`BuildManager.cost_of`).
+
+The **building card** (`game/scripts/ui/building_card.gd`, added by
+`main.gd`, on a layer under the HUD) shows one finished building and the
+list from `BuildingAction.of(building)`
+(`game/scripts/buildings/building_action.gd`). An action is a caption, a
+picture, the items it costs or gives, a note, the reason it is off and a
+callable; the card only draws it, in two columns when there are more than three. The rules live in the action's own
+module (`Dismantle`, `BuildingMove`), which checks them again when it runs. To add an
+action, add it to that list. A move is build mode with
+`BuildManager.is_moving()`: the building node itself is moved when it is
+put down, so nothing about it is copied, and `building_moved` has the
+paths baked again.
+
+An **upgrade** is data: an `UpgradeOption` in the building's definition
+(`upgrades`: what it becomes, its cost, camp rank and a line for the
+card; with no cost of its own it costs the difference). A building that
+only an upgrade makes has `in_build_bar` off: it is in
+`BuildManager.get_all_definitions()` but not in `get_known_definitions()`.
+`Upgrade` (`game/scripts/buildings/upgrade.gd`) has the rules and is the
+one under way, held by `Building.upgrade` and saved in the building's line.
+When it is finished it puts the new building's own scene in the old one's
+place, so state other than HP and what was paid does not carry over by
+itself. Whoever looks for something to hammer up asks
+`Building.is_build_site()` and `BuildManager.next_build_site()`, which
+cover blueprints and upgrades. `SiteLook` draws both. Prices go through
+`BuildManager.less_perks()`.
 
 Tests do not reach into the HUD: rules are checked at `Announcements`
 through the recorder, and one smoke check (`announcements.gd`) hands
@@ -342,6 +385,7 @@ game/scripts/companions/companion_controller.gd  # the companion role (Companion
 
 game/scripts/mobs/mob_controller.gd
 game/scripts/mobs/mob_spawner.gd               # plans a night's pushes (counts, `least_push_sides`), then plays them
+game/scripts/mobs/mob_strength.gd              # MobStrength: what a night makes of a mob's HP, speed and damage (`MobSpawner.strength_on`)
 game/scripts/mobs/wave_push.gd                 # WavePush: one push's mobs, sides and latest start
 game/scripts/mobs/push_mark.gd                 # a push's side, marked in the world
 game/scripts/game_loop/omen_definition.gd      # data class: one omen and its numbers
@@ -353,7 +397,13 @@ game/scripts/mobs/telegraph.gd                 # ground warnings for big blows
 game/scripts/base/base_core.gd
 
 game/scripts/buildings/building.gd
-game/scripts/buildings/wooden_fence.gd         # later
+game/scripts/buildings/build_offer.gd          # BuildOffer: what can be built now, and why not
+game/scripts/buildings/build_ghost.gd          # BuildGhost: the see-through building and what is in its way
+game/scripts/buildings/fence_snap.gd           # FenceSnap, fence_line.gd, fence_row.gd: lining up, and a dragged row
+game/scripts/buildings/building_action.gd      # BuildingAction: what the card offers
+game/scripts/buildings/building_move.gd        # BuildingMove, dismantle.gd, upgrade.gd: the rules of each
+game/scripts/buildings/scarecrow.gd            # berry_planter.gd, camp_bell.gd: the three unlocked buildings
+game/scripts/buildings/gate.gd                 # heroes pass, mobs do not: physics layer 6 ("gates"), a NavigationLink3D
 
 game/scripts/resources/resource_node.gd
 game/scripts/resources/resource_definitions.gd # data class
@@ -625,6 +675,12 @@ extends Resource
 @export var scene: PackedScene
 @export var cost: Dictionary  # { "wood": 4, "stone": 2 } keyed by ResourceDefinition.id
 @export var max_hp: int = 50
+@export var needs_camp_rank: int = 1        # BuildOffer
+@export var one_at_a_time: bool = false
+@export var in_build_bar: bool = true       # off for one that only an upgrade makes
+@export var upgrades: Array[UpgradeOption]  # becomes, cost, needs_camp_rank, effect
+@export var snap_family: StringName         # lines up end to end with its family (FenceSnap)
+@export var draws_lines: bool = false       # a drag places a row (FenceLine)
 ```
 
 ```gdscript
@@ -712,6 +768,10 @@ Initial signal vocabulary (declared on the relevant autoload or scene):
 | `base_damaged`           | `BaseCore`           | `(new_hp: int)`                   |
 | `building_placed`        | `BuildManager`       | `(building_node: Node3D)` (a blueprint since 044) |
 | `building_completed`     | `BuildManager`       | `(building_node: Node3D)`         |
+| `building_upgraded`      | `BuildManager`       | `(building: Node)`, the new building, which stands in the old one's place |
+| `building_moved`, `building_removed` | `BuildManager` | `(building: Node)`; the paths are baked again on both |
+| `choice_refused`         | `BuildManager`       | `(definition: BuildingDefinition, reason: String)` |
+| `rank_raised`            | `BaseCore`           | `(rank: int)`                     |
 | `wave_started`           | `MobSpawner`         | `(night_number: int, mob_count: int)` |
 | `push_warned`            | `MobSpawner`         | `(points: Array[Vector3], seconds: float)` |
 | `mob_spawned`            | `MobSpawner`         | `(mob: Node3D, definition: MobDefinition)` |
@@ -801,7 +861,7 @@ The saving systems, and what each saves:
 | `PerkManager` | each hero's `"perks"`; the reset zeroes the perk clock and reshuffles the deal |
 | `CraftingManager` | nothing; the reset clears the craft in progress |
 | `Announcements` | `"met_mobs"`: the mob kinds met this run (their ids), so a Continue does not introduce them again; an old save without it loads as none met |
-| `BaseCore` (the campfire) | `"campfire"`: HP and hearth |
+| `BaseCore` (the campfire) | `"campfire"`: HP and the camp rank (an old save without a rank loads as rank 3) |
 | `BuildingSaves` | `"buildings"`: each building or blueprint's type, place, HP, construction progress and paid cost (`Building.save_entry` / `Building.rebuild`) |
 | `TorchSaves` | `"torches"`: the Ember Heart torches still burning, with their dawns left and radius (`Torch.save_entry` / `Torch.rebuild`) |
 | `MoonLantern` | `"lantern"`: its shards |
@@ -960,7 +1020,7 @@ which a run ending never deletes.
   `last_hero_pick`, `record_starting_perk_pick` / `starting_perk_pick`,
   `record_outfit_pick(hero, id)` / `outfit_pick(hero)`,
   `record_tent_pick` / `tent_pick`. Chapters: `record_chapter_won`,
-  `is_chapter_won`, `is_chapter_unlocked`. Endless: `record_endless`,
+  `is_chapter_won`, `has_beaten_chapter`, `is_chapter_unlocked`. Endless: `record_endless`,
   `endless_best_night`, `endless_best_hero`, `is_endless_unlocked`.
   Badges: `is_badge_earned`, `stat_total`, `has_won_with`, and the
   test-only `grant_badge_for_tests(id)`. Plus `delete` and `reload`.
@@ -1085,6 +1145,21 @@ state, so Delete profile resets it and a run never saves it.
   hands it to `PerkManager.take_starting` when a new run's scene is
   ready (never on Continue), and the run save keeps it with the hero's
   perks.
+- **Buildings:** `BuildingUnlocks`
+  (`game/scripts/meta/building_unlocks.gd`) lists the buildings a chapter
+  or a badge opens and asks the profile (`has_beaten_chapter`,
+  `is_badge_earned`) each time; nothing is stored.
+  `BuildManager.get_known_definitions()`, the build bar's list, leaves
+  out those not open, and `get_all_definitions()` has every one (the
+  warm-up shows them all). `told_by(badge)` is what the scrapbook card
+  and the toast say. A new unlocked building is one line in the list;
+  `one_at_a_time` in its data makes `BuildOffer` refuse a second.
+- **Berry Planter:** a building that, once built, has a `BerryPatch`
+  (`game/scripts/resources/berry_patch.gd`), a `ResourceNode` that fills
+  up, so both heroes gather from it as from any other. A building saves
+  more than the shared line by overriding `save_entry()` and
+  `_load_entry()`. What is given back goes through
+  `ResourceManager.refund()`, which does not count as gathered.
 
 ## I. Testing strategy
 

@@ -3,7 +3,8 @@ extends RefCounted
 ## Sums up balance sim runs, one block per setup. A run is what
 ## balance_sim.gd prints as JSON after RUN_PREFIX: {setup, seed, won,
 ## reason, nights}, each night {night, seconds, dawned, fire, hero,
-## sibling, level, planned, arrived}, its omen's id ("" for none), and how
+## sibling, level, planned, arrived}, its omen's id ("" for none), the XP
+## its kills gave both heroes and the Glow Shards dropped, and how
 ## often each hero used their signature move and was rescued.
 
 const RUN_PREFIX: String = "sim-run: "
@@ -91,9 +92,19 @@ static func _night_line(title: String, nights: Array) -> String:
 	for night in dawned:
 		planned += float(night["planned"]) / dawned.size()
 		missed += maxf(0.0, float(night["planned"]) - float(night["arrived"])) / dawned.size()
-	return line + ", %s s%s | at dawn: fire %s, hero %s, sibling %s, level %s | never arrived %.1f of %d" % [
+	line += ", %s s%s | at dawn: fire %s, hero %s, sibling %s, level %s | never arrived %.1f of %d" % [
 		_mean(dawned, "seconds"), _range(dawned, "seconds"), _spread(dawned, "fire"), _spread(dawned, "hero"),
 		_spread(dawned, "sibling"), _spread(dawned, "level"), missed, roundi(planned)]
+	if dawned[0].has("kill_xp"):
+		line += " | gave %s XP, %.1f shards" % [_mean(dawned, "kill_xp"), _per_night(dawned, "shards")]
+	return line
+
+
+static func _per_night(nights: Array, key: String) -> float:
+	var total: float = 0.0
+	for night in nights:
+		total += float(night[key])
+	return total / nights.size()
 
 
 static func _spread(nights: Array, key: String) -> String:

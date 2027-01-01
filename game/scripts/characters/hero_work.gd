@@ -8,7 +8,7 @@ extends RefCounted
 ## `work_site`). The role chooses the site and walks the hero into reach
 ## with its own walker; once `in_reach`, Hero calls `work` each frame and
 ## the role acts on the report.
-## Building a blueprint: the hammer beat in time with the build progress,
+## Building a blueprint or an upgrade: the hammer beat in time with the build progress,
 ## facing the site, and the cheer when it is finished.
 ## Repairing a damaged building (Repair): the first tap at once, then a
 ## tap each tap interval while the repair goes on, the player's hero's
@@ -38,20 +38,20 @@ func _init(hero: Hero) -> void:
 	_hero = hero
 
 
-## True while `site` is still something to work: a blueprint not yet
-## built, or a building that needs repair. Untyped, so a site freed
+## True while `site` is still something to work: a blueprint or an
+## upgrade to finish, or a building that needs repair. Untyped, so a site freed
 ## since the role chose it (a role's stored target) is just false.
 static func can_work(site: Variant) -> bool:
-	return _blueprint_of(site) != null or _damaged_of(site) != null
+	return _build_site_of(site) != null or _damaged_of(site) != null
 
 
-## True when the hero stands close enough to work `site`: for a
-## blueprint, within `build_reach` of its footprint; for a damaged
+## True when the hero stands close enough to work `site`: to build,
+## within `build_reach` of its footprint; for a damaged
 ## building, within `repair_reach` plus its radius.
 func in_reach(site: Node3D) -> bool:
-	var blueprint: Building = _blueprint_of(site)
-	if blueprint != null:
-		return blueprint.distance_to_footprint(_hero.global_position) <= _hero.build_reach
+	var building: Building = _build_site_of(site)
+	if building != null:
+		return building.distance_to_footprint(_hero.global_position) <= _hero.build_reach
 	var damaged: Node3D = _damaged_of(site)
 	return damaged != null \
 		and _hero._flat_distance(damaged.global_position) <= _hero.repair_reach + Hero._node_radius(damaged)
@@ -59,13 +59,13 @@ func in_reach(site: Node3D) -> bool:
 
 ## Works `site` for one frame (see `Hero.work_site`). The hero is up.
 func work(site: Node3D, delta: float, visual: CharacterVisual) -> Hero.WorkReport:
-	var blueprint: Building = _blueprint_of(site)
-	if blueprint == null:
+	var building: Building = _build_site_of(site)
+	if building == null:
 		return _repair(_damaged_of(site), delta, visual)
-	_worked_site = blueprint
-	if beat.tick(delta, visual, blueprint):
-		visual.face_instantly(blueprint.global_position - _hero.global_position)
-	if not blueprint.add_build_progress(delta, _hero):
+	_worked_site = building
+	if beat.tick(delta, visual, building):
+		visual.face_instantly(building.global_position - _hero.global_position)
+	if not building.add_build_progress(delta, _hero):
 		return Hero.WorkReport.WORKING
 	beat.stop(visual)
 	var definition: HeroDefinition = _hero.hero
@@ -119,11 +119,11 @@ static func _damaged_of(site: Variant) -> Node3D:
 	return site as Node3D
 
 
-## `site` as a live blueprint, or null (freed, or not a blueprint).
-static func _blueprint_of(site: Variant) -> Building:
+## `site` as a building to hammer up, or null (freed, or nothing to build).
+static func _build_site_of(site: Variant) -> Building:
 	if not is_instance_valid(site):
 		return null
 	var building: Building = site as Building
-	if building == null or building.is_queued_for_deletion() or not building.is_blueprint():
+	if building == null or building.is_queued_for_deletion() or not building.is_build_site():
 		return null
 	return building

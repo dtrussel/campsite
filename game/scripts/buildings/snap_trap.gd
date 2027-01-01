@@ -7,18 +7,25 @@ extends Building
 ## nothing): the first imp to step on the pad gets snapped, hurt and
 ## held in place for a moment, then the jaws re-arm. Each snap uses one
 ## charge (the trap's HP bar); after the last one it breaks. Traps are
-## rebuilt, not repaired.
+## rebuilt, not repaired. The Wide Trap is another scene with this script,
+## whose snap catches others near the imp on the pad too.
 
 const GROUP: StringName = &"snap_traps"
 const OPEN_DEGREES: float = 8.0
 const CLOSED_DEGREES: float = 84.0
 
 @export var trigger_radius: float = 0.8
+## The most mobs one snap catches.
+@export var catches: int = 1
+## How far off the others are caught (m), once one steps on the pad.
+@export var catch_radius: float = 0.8
 @export var snap_damage: int = 15
 @export var hold_seconds: float = 2.5
 @export var rearm_seconds: float = 1.6
 
 var _armed: bool = true
+## The mobs a snap could catch now, used again every tick.
+var _near: Array[Node3D] = []
 
 @onready var _jaws: Array[Node3D] = [$Visual/JawA as Node3D, $Visual/JawB as Node3D]
 
@@ -37,24 +44,40 @@ func _on_built() -> void:
 func _physics_process(_delta: float) -> void:
 	if not _armed:
 		return
+	_find_mobs_in_reach()
+	if not _near.is_empty() and _distance_to(_near[0]) <= trigger_radius:
+		_snap(_near.slice(0, catches))
+
+
+## Fills _near, the nearest first.
+func _find_mobs_in_reach() -> void:
+	_near.clear()
 	for node in get_tree().get_nodes_in_group("mobs"):
 		var mob: Node3D = node as Node3D
 		if mob == null or (mob.has_method("is_stunned") and mob.is_stunned()):
 			continue
-		var offset: Vector3 = mob.global_position - global_position
-		offset.y = 0.0
-		if offset.length() <= trigger_radius:
-			_snap(mob)
-			return
+		if _distance_to(mob) <= maxf(trigger_radius, catch_radius):
+			_near.append(mob)
+	if _near.size() > 1:
+		_near.sort_custom(_is_nearer)
 
 
-func _snap(mob: Node3D) -> void:
+func _is_nearer(a: Node3D, b: Node3D) -> bool:
+	return _distance_to(a) < _distance_to(b)
+
+
+func _distance_to(mob: Node3D) -> float:
+	return Ground.distance(mob.global_position, global_position)
+
+
+func _snap(mobs: Array[Node3D]) -> void:
 	_armed = false
 	# Kills by a trap count as Leo's (he built it).
 	var credit: Node = get_tree().get_first_node_in_group("player")
-	if mob.has_method("stun"):
-		mob.stun(hold_seconds)
-	mob.take_damage(snap_damage, credit if credit != null else self)
+	for mob in mobs:
+		if mob.has_method("stun"):
+			mob.stun(hold_seconds)
+		mob.take_damage(snap_damage, credit if credit != null else self)
 	AudioManager.play_sfx(&"trap_snap", global_position)
 	Fx.shake(0.06)
 	GameManager.record(&"trap_snaps")

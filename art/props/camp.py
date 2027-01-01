@@ -1,6 +1,6 @@
 """Camp props in the chunky, painted style: campfire (stones + teepee
 logs), the cream A-frame tent with crossed poles (feature 031, after
-the October concept art), stake fence, watch post, torch, woodpile,
+the October concept art), stake fence, gate, watch post, torch, woodpile,
 crate and barrel. Each prop is built from bevelled blocks,
 logs and ropes, coloured per part, then painted-baked.
 
@@ -18,6 +18,7 @@ import bmesh  # noqa: E402
 from mathutils import Euler, Matrix, Vector, noise  # noqa: E402
 
 from lib import common, detail, paint_bake, preview  # noqa: E402
+from nature import bush  # noqa: E402
 from nature.rocks import boulder  # noqa: E402
 
 WOOD = (0.62, 0.4, 0.24)
@@ -36,6 +37,21 @@ STRIPE = (0.86, 0.26, 0.2)
 CANVAS_SHADE = (0.8, 0.68, 0.5)
 ROOF = (0.72, 0.22, 0.16)
 ROOF_LIGHT = (0.92, 0.42, 0.24)
+BAND = (0.86, 0.2, 0.16)
+STRAW = (0.86, 0.66, 0.28)
+STRAW_LIGHT = (0.97, 0.83, 0.45)
+STRAW_DARK = (0.56, 0.38, 0.15)
+SHIRT = (0.8, 0.27, 0.2)
+SHIRT_DARK = (0.46, 0.13, 0.13)
+PATCH = (0.35, 0.5, 0.6)
+SACK = (0.88, 0.74, 0.5)
+HAT = (0.36, 0.25, 0.17)
+HAT_LIGHT = (0.52, 0.37, 0.24)
+INK = (0.13, 0.09, 0.08)
+BRASS = (0.8, 0.55, 0.2)
+BRASS_LIGHT = (0.98, 0.8, 0.4)
+BRASS_DARK = (0.38, 0.23, 0.1)
+BRASS_GREEN = (0.42, 0.56, 0.42)
 
 
 # --- Primitive builders -----------------------------------------------------
@@ -944,8 +960,62 @@ def fence():
     detail.bake_prop(parts, "fence", budget=1500, size=512, preview_elevation=25, ray=0.03)
 
 
-def watch_post():
-    common.reset(6)
+def gate_stake(sx):
+    """The Gate's left (-1) or right (1) post."""
+    return bark_stake(1.22, 0.1, location=(sx * 0.71, 0, 0), tilt=(0.02 * sx, 0.025 * sx), seed=sx + 51)
+
+
+def gate_posts():
+    """The Gate's frame: two stout posts, roped like the fence. The leaf
+    hangs between them, hinged at x -0.62."""
+    common.reset(48)
+    parts = []
+    for sx in (-1, 1):
+        parts.append(gate_stake(sx))
+        for z in (0.3, 0.86):
+            for dz in (-0.028, 0.0, 0.028):
+                parts.append(rope_loop(0.118, 0.018, (sx * 0.71 + z * 0.02 * sx, 0, z + dz), squash=1.0))
+    detail.bake_prop(parts, "gate_posts", budget=600, size=512, preview_elevation=25, ray=0.03)
+
+
+def gate_leaf_parts():
+    rng = random.Random(49)
+    parts = []
+    count, width = 5, 1.2
+    plank = width / count
+    for i in range(count):
+        height = 0.92 + (0.05 if i % 2 else 0.0) + rng.uniform(-0.02, 0.02)
+        parts.append(board((plank - 0.014, 0.05, height), location=(0.03 + plank * (i + 0.5), 0, 0.09 + height / 2),
+                           rotation=(0, rng.uniform(-0.012, 0.012), 0), seed=i + 70, warp=0.006, carve=0.006))
+    low, high = 0.28, 0.8
+    slope = math.atan2(high - low, width - 0.2)
+    for side in (-1, 1):
+        y = side * 0.042
+        for z in (low, high):
+            parts.append(board((width - 0.02, 0.035, 0.11), location=(0.03 + width / 2, y, z), seed=int(z * 10) + side,
+                               base=WOOD_LIGHT, light=END_GRAIN, dark=WOOD, warp=0.005))
+            strap = dense_box((0.34, 0.012, 0.05), location=(0.17, side * 0.064, z), bevel=0.004)
+            common.set_color(strap, IRON_DARK)
+            parts.append(strap)
+            for x in (0.08, 0.28):
+                parts.append(nail((x, side * 0.071, z), (0, side, 0), radius=0.018, colour=IRON))
+            for i in range(2, count):
+                parts.append(nail((0.03 + plank * (i + 0.5), side * 0.06, z), (0, side, 0), radius=0.014))
+        parts.append(board((math.hypot(width - 0.2, high - low) - 0.1, 0.03, 0.1),
+                           location=(0.03 + width / 2, y, (low + high) / 2), rotation=(0, -slope, 0), seed=side + 80,
+                           base=WOOD_LIGHT, light=END_GRAIN, dark=WOOD, warp=0.005))
+    return parts
+
+
+def gate_leaf():
+    """The Gate's door: planks on a Z of boards, both sides alike, with iron
+    straps. Hinged on its local origin, closed along +X."""
+    common.reset(49)
+    detail.bake_prop(gate_leaf_parts(), "gate_leaf", budget=850, size=512, preview_elevation=25, ray=0.03)
+
+
+def _post_deck():
+    """What every Watch Post stands on: legs, deck and railing."""
     parts = []
     w = 0.7
     for sx in (-1, 1):
@@ -973,7 +1043,12 @@ def watch_post():
             parts.append(detail.bark_log(1.3, 0.05, rotation=(0, math.radians(-90), 0), location=(sx * 0.8, sy * 0.8, 2.25),
                                          seed=7 + sx + sy * 3, segments=28))
             parts.append(rope_loop(0.065, 0.014, (sx * 0.8, sy * 0.8, 2.1)))
-    # Pyramid roof, covered in staggered courses of shingles.
+    return parts
+
+
+def _post_roof():
+    """A pyramid roof, covered in staggered courses of shingles."""
+    parts = []
     bm = bmesh.new()
     r = 1.3
     base_z = 2.85
@@ -1006,6 +1081,11 @@ def watch_post():
         b2 = b + (b - top).normalized() * 0.06
         parts.append(shingles((a2, b2, top, top), rows=8, cols=11, normal=nrm, lift=0.035, gap=0.014, seed=i + 60,
                               round_tabs=0.0, res=4))
+    return parts
+
+
+def _post_ladder():
+    parts = []
     for k, (sy, sx) in enumerate(((-0.22, None), (0.22, None))):
         parts.append(detail.bark_log(1.8, 0.04, rotation=(0, math.radians(-72), 0), location=(-1.05, sy, 0.85),
                                      seed=9 + k, segments=24))
@@ -1013,7 +1093,78 @@ def watch_post():
         z = 0.25 + k * 0.3
         parts.append(detail.bark_log(0.5, 0.03, rotation=(0, 0, math.pi / 2), location=(-1.2 + z * 0.3, 0, z),
                                      seed=k + 70, segments=20))
-    detail.bake_prop(parts, "watch_post", budget=1500, size=1024, preview_elevation=25, ray=0.05)
+    return parts
+
+
+def watch_post():
+    common.reset(6)
+    detail.bake_prop(_post_deck() + _post_roof() + _post_ladder(), "watch_post", budget=1500, size=1024,
+                     preview_elevation=25, ray=0.05)
+
+
+def _between(a, b, radius, seed, taper=0.9, segments=28):
+    """A bark log from point `a` to point `b`."""
+    a, b = Vector(a), Vector(b)
+    log_ = detail.bark_log((b - a).length, radius, seed=seed, segments=segments, taper=taper)
+    log_.rotation_euler = Vector((1, 0, 0)).rotation_difference((b - a).normalized()).to_euler()
+    log_.location = (a + b) / 2
+    return log_
+
+
+def _great_sling(foot, fork, top, spread, pouch, radius, seed):
+    """A slingshot of tree trunks, facing -Y: the stem from height `foot`
+    to `fork`, the arms up to `top`, `spread` to each side, and the red
+    bands drawn back to `pouch`. All of it stands at `pouch`'s x."""
+    x = pouch[0]
+    parts = [_between((x, 0, foot), (x, 0, fork + radius * 0.6), radius, seed)]
+    for sx in (-1, 1):
+        tip = Vector((x + sx * spread, 0, top))
+        knee = Vector((x + sx * spread * 0.8, 0, fork + (top - fork) * 0.45))
+        parts.append(_between((x, 0, fork), knee, radius * 0.88, seed + 3 + sx))
+        parts.append(_between(knee - Vector((sx * 0.02, 0, 0.06)), tip, radius * 0.8, seed + 7 + sx))
+        for dz in (-0.05, 0.0, 0.05):
+            parts.append(rope_loop(radius * 1.0, 0.022, tuple(tip + Vector((-sx * 0.01, 0, dz - 0.12))), base=BAND, strands=0))
+        parts.append(rope_tube([tip - Vector((0, 0, 0.12)), Vector(pouch) + Vector((sx * 0.1, 0, 0))], 0.04, strands=0,
+                               base=BAND, name="band"))
+    for dz in (-0.05, 0.0, 0.05):
+        parts.append(rope_loop(radius * 1.12, 0.024, (x, 0, fork - 0.12 + dz)))
+    return parts
+
+
+def long_sling_post():
+    """The Watch Post with a slingshot as tall as a hero on its roof."""
+    common.reset(61)
+    parts = _post_deck() + _post_roof() + _post_ladder()
+    pouch = (0, 0.5, 4.3)
+    parts += _great_sling(3.4, 4.1, 5.0, 0.74, pouch, 0.155, 80)
+    parts.append(stone((0.4, 0.4, 0.36), location=(0, 0.52, 4.14), seed=81, flat_bottom=False))
+    # A collar of timber where the stem goes through the roof.
+    for k in range(4):
+        a = k * math.pi / 2
+        parts.append(board((0.42, 0.09, 0.12), location=(math.sin(a) * 0.17, -math.cos(a) * 0.17, 3.72),
+                           rotation=(0, 0, a), seed=k + 82))
+    detail.bake_prop(parts, "long_sling_post", budget=1500, size=1024, preview_elevation=25, ray=0.05)
+
+
+def boulder_sling_post():
+    """The Watch Post with its roof off: a stout slingshot on the open
+    deck, a boulder in its pouch, more beside it, and stones round its legs."""
+    common.reset(62)
+    rng = random.Random(62)
+    parts = _post_deck() + _post_ladder()
+    grey = dict(base=COBBLE, light=COBBLE_LIGHT, dark=COBBLE_DARK)
+    parts += _great_sling(1.6, 2.45, 3.45, 0.78, (0, 0.45, 2.75), 0.17, 90)
+    parts.append(stone((0.86, 0.82, 0.78), location=(0, 0.42, 2.4), seed=91, subdiv=4, flat_bottom=False, **grey))
+    for k, (x, y, z, size) in enumerate(((0.5, 0.5, 1.61, 0.46), (-0.52, 0.48, 1.61, 0.42), (0.52, -0.5, 1.61, 0.4))):
+        parts.append(stone((size, size * 0.95, size * 0.85), location=(x, y, z), rotation=(0, 0, k), seed=92 + k, **grey))
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            for k in range(3):
+                a = k * math.tau / 3 + sx + sy * 0.6
+                size = rng.uniform(0.34, 0.44)
+                parts.append(stone((size, size * 0.85, size * 0.8), rotation=(0, 0, a), seed=100 + len(parts), moss=0.2,
+                                   location=(sx * 0.72 + math.cos(a) * 0.17, sy * 0.72 + math.sin(a) * 0.17, -0.02), **grey))
+    detail.bake_prop(parts, "boulder_sling_post", budget=1500, size=1024, preview_elevation=25, ray=0.05)
 
 
 def torch():
@@ -1368,10 +1519,275 @@ def moon_lantern():
     detail.bake_prop(parts, "moon_lantern", budget=2400, size=1024, preview_elevation=15, ray=0.04)
 
 
+def _straw(root, direction, count, length, spread, seed=0, width=0.022):
+    """A tuft of flat, pointed straws from `root` along `direction`."""
+    rng = random.Random(seed)
+    axis = Vector(direction).normalized()
+    side = axis.orthogonal().normalized()
+    up = axis.cross(side)
+    bm = bmesh.new()
+    colours = []
+    for k in range(count):
+        a = math.tau * (k + rng.uniform(-0.2, 0.2)) / count
+        out = side * math.cos(a) + up * math.sin(a)
+        tip = Vector(root) + axis * length * rng.uniform(0.75, 1.1) + out * spread * rng.uniform(0.7, 1.1)
+        foot = Vector(root) + out * spread * 0.35
+        across = axis.cross(out).normalized() * width
+        ring = [bm.verts.new(foot + across), bm.verts.new(foot + out * width * 0.7), bm.verts.new(foot - across)]
+        point = bm.verts.new(tip)
+        for i in range(3):
+            bm.faces.new((ring[i], ring[(i + 1) % 3], point))
+        bm.faces.new(list(reversed(ring)))
+        tone = common.lerp(STRAW, STRAW_LIGHT, rng.random())
+        colours += [common.lerp(tone, STRAW_DARK, 0.6)] * 3 + [tone]
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    obj = common.mesh_object("straw", bm)
+    _vertex_colours(obj, colours)
+    return obj
+
+
+def _shirt_colour(p, _n):
+    """Red camp flannel: broad darker checks and a cream line."""
+    c = SHIRT
+    if math.sin(p.x * 24.0) > 0.15:
+        c = common.lerp(c, SHIRT_DARK, 0.55)
+    if math.sin(p.z * 24.0) > 0.15:
+        c = common.lerp(c, SHIRT_DARK, 0.55)
+    return common.lerp(c, CANVAS, _clamp(noise.noise(p * 9.0)) * 0.18)
+
+
+def scarecrow():
+    """A post and a crosspiece in an old flannel camp shirt stuffed with
+    straw, a stitched sack head under a felt hat, and a small lantern on
+    one arm: what an imp takes for a kid with a light."""
+    common.reset(12)
+    parts = [detail.bark_log(1.4, 0.055, rotation=(0, math.radians(-90), 0), location=(0, 0, 0.7), seed=3, segments=36),
+             detail.bark_log(1.3, 0.04, rotation=(0, math.radians(4), 0), location=(0, 0, 1.2), seed=5, segments=30)]
+
+    def slim(a, z, r):
+        return r * (1.0 - 0.32 * abs(math.sin(a)) + 0.03 * math.cos(a * 5 + z * 9))
+    shirt = revolve([(0.0, 0.6), (0.24, 0.58), (0.27, 0.62), (0.27, 0.72), (0.23, 0.8), (0.23, 0.88), (0.25, 0.97),
+                     (0.27, 1.06), (0.27, 1.14), (0.25, 1.22), (0.19, 1.3), (0.1, 1.35), (0.0, 1.36)], 64,
+                    shape=slim, name="shirt")
+    bm = bmesh.new()
+    bm.from_mesh(shirt.data)
+    bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=3, use_grid_fill=True)
+    bm.to_mesh(shirt.data)
+    bm.free()
+    common.color_by(shirt, _shirt_colour, smooth=True)
+    parts.append(shirt)
+    parts.append(rope_loop(0.235, 0.022, (0, 0, 0.84), squash=0.72))
+    parts.append(_straw((0, 0, 0.64), (0, 0, -1), 11, 0.2, 0.25, seed=2, width=0.055))
+    for sx in (-1, 1):
+        sleeve = _roll(0.36, 0.1, _shirt_colour, segments=32)
+        parts.append(place(sleeve, (sx * 0.37, 0, 1.2 - sx * 0.025), (0, math.radians(4), 0)))
+        parts.append(_straw((sx * 0.52, 0, 1.2 - sx * 0.036), (sx, 0, -0.15), 7, 0.2, 0.11, seed=4 + sx, width=0.045))
+    parts.append(board((0.13, 0.02, 0.13), location=(0.1, -0.19, 1.02), rotation=(0, 0.2, 0.12), seed=8, base=PATCH, light=PATCH,
+                       dark=CANVAS_SHADE, knots=False))
+
+    # The sack head, its face to the front.
+    bm = bmesh.new()
+    bmesh.ops.create_icosphere(bm, subdivisions=6, radius=0.21)
+    for v in bm.verts:
+        v.co.z *= 0.98
+        v.co.x *= 1.06
+        if v.co.z < -0.1:
+            v.co.xy *= 1.0 - (-0.1 - v.co.z) * 3.0
+        v.co += v.normal * noise.noise(v.co * 9.0) * 0.012
+    head = common.mesh_object("head", bm)
+    common.shade_smooth(head)
+
+    def face(p, _n):
+        weave = 0.5 + 0.5 * math.sin(p.x * 230.0) * math.sin(p.z * 230.0)
+        c = common.lerp(SACK, CANVAS_SHADE, 0.35 * weave + 0.3 * _clamp(noise.noise(p * 8.0)))
+        if p.y > 0:
+            return c
+        for sx in (-1, 1):
+            if (p.x - sx * 0.085) ** 2 + ((p.z - 0.005) * 0.85) ** 2 < 0.034 ** 2:
+                return INK
+            if (p.x - sx * 0.135) ** 2 + (p.z + 0.055) ** 2 < 0.03 ** 2:
+                c = common.lerp(c, STRIPE, 0.45)
+        smile = -0.095 + p.x * p.x * 5.0
+        if abs(p.x) < 0.095 and abs(p.z - smile) < 0.011:
+            return INK
+        if abs(p.x) < 0.095 and abs(p.z - smile) < 0.026 and abs(math.sin(p.x * 78.0)) > 0.86:
+            return INK
+        return c
+    common.color_by(head, face, smooth=True)
+    head.scale = (1.18, 1.12, 1.18)
+    parts.append(place(head, (0, -0.03, 1.57), (-0.12, 0.09, 0)))
+    parts.append(rope_loop(0.12, 0.024, (0, -0.01, 1.375)))
+    parts.append(_straw((0, -0.01, 1.4), (0, 0, -1), 9, 0.13, 0.22, seed=9, width=0.045))
+
+    # A wide felt hat, its crown knocked to one side.
+    hat = revolve([(0.0, 0.0), (0.2, -0.005), (0.33, -0.035), (0.345, -0.02), (0.21, 0.035), (0.19, 0.06), (0.17, 0.17),
+                   (0.12, 0.27), (0.05, 0.31), (0.0, 0.315)], 56,
+                  shape=lambda a, z, r: r * (1.0 + 0.045 * math.sin(a * 3 + 1.0)), name="hat")
+    bm = bmesh.new()
+    bm.from_mesh(hat.data)
+    bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=3, use_grid_fill=True)
+    for v in bm.verts:
+        v.co.x += max(0.0, v.co.z - 0.1) ** 2 * 1.6
+    bm.to_mesh(hat.data)
+    bm.free()
+
+    def felt(p, _n):
+        c = common.lerp(HAT, HAT_LIGHT, _clamp(0.45 + noise.noise(p * 7.0)))
+        return STRIPE if 0.055 < p.z < 0.105 and Vector((p.x, p.y)).length < 0.2 else c
+    common.color_by(hat, felt, smooth=True)
+    parts.append(place(hat, (0, 0.05, 1.71), (-0.34, 0.13, 0)))
+    parts.append(_straw((0, 0.0, 1.68), (0, -0.4, -1), 9, 0.1, 0.2, seed=14, width=0.03))
+
+    # The lantern on its left arm.
+    x = 0.6
+    parts.append(rope_tube([(x, 0, 1.17), (x, 0, 1.0)], 0.014))
+    lamp = revolve([(0.0, 0.76), (0.075, 0.76), (0.08, 0.785), (0.062, 0.795), (0.075, 0.85), (0.062, 0.915), (0.085, 0.925),
+                    (0.05, 0.965), (0.02, 1.0), (0.0, 1.005)], 28, name="lamp")
+    common.color_by(lamp, lambda p, n: (1.0, 0.76, 0.3) if 0.797 < p.z < 0.912 and abs(math.sin(math.atan2(p.y, p.x) * 2)) > 0.2
+                    else IRON, smooth=False)
+    parts.append(place(lamp, (x, 0, 0)))
+    detail.bake_prop(parts, "scarecrow", budget=1450, size=512, preview_elevation=20, ray=0.04)
+
+
+def berry_planter():
+    """A plank trough on stub posts, roped at the corners, with a row of the
+    berry bush's leaves in dark soil. Its berries are `planter_berry`: the
+    game shows as many as have grown."""
+    common.reset(61)
+    wood = []
+    for sy in (-1, 1):
+        for k in range(2):
+            wood.append(board((1.3, 0.05, 0.19), location=(0, sy * 0.31, 0.15 + k * 0.2), seed=k * 2 + sy + 3, step=0.025, carve=0.006))
+    for sx in (-1, 1):
+        for k in range(2):
+            wood.append(board((0.6, 0.05, 0.19), location=(sx * 0.6, 0, 0.15 + k * 0.2), rotation=(0, 0, math.pi / 2),
+                              seed=k * 2 + sx + 13, step=0.025, carve=0.006))
+        for sy in (-1, 1):
+            wood.append(detail.bark_log(0.54, 0.062, rotation=(0, math.radians(-90), 0), location=(sx * 0.63, sy * 0.33, 0.27),
+                                        seed=sx + sy * 2 + 5, segments=24))
+            wood.append(rope_loop(0.074, 0.018, (sx * 0.63, sy * 0.33, 0.36)))
+    soil = dense_box((1.2, 0.6, 0.1), location=(0, 0, 0.38), step=0.03, warp=0.03, seed=4)
+    common.color_by(soil, lambda p, n: common.lerp((0.2, 0.12, 0.08), (0.38, 0.24, 0.15), _clamp(0.5 + noise.noise(p * 11.0))), smooth=True)
+    wood.append(soil)
+
+    balls = [(Vector((-0.4, 0.02, 0.55)), 0.24), (Vector((0.0, 0.05, 0.62)), 0.28), (Vector((0.41, 0.01, 0.54)), 0.24),
+             (Vector((-0.2, -0.14, 0.5)), 0.2), (Vector((0.21, -0.14, 0.49)), 0.2)]
+    lobes = [detail.leaf_clump(c, r * 0.84, 71 + i, tufts=14, bump=0.08, squash=1.0, under=10.0, wobble=0.05,
+                               noise_offset=(i, 7, 0), name="lobe%d" % i) for i, (c, r) in enumerate(balls)]
+    for lobe in lobes:
+        for v in lobe.data.vertices:
+            v.co.z = max(v.co.z, 0.4)
+    detail.cull_hidden(lobes, lobes, margin=0.03)
+    shell = common.join(lobes, "leaves_high")
+    common.shade_smooth(shell)
+    detail.colour_foliage(shell, bush.TONES[0], bush.TONES[1], bush.TONES[2], 7, lo=0.4, hi=0.88, fleck=0.0)
+    leaves = detail.shingle_leaves(random.Random(7), balls, 26, (0.16, 0.2), (0.14, 0.17), bush.TONES,
+                                   lambda middle: Vector((middle.x * 0.3, middle.y, 0.25)).normalized(),
+                                   lambda spot, out: 0.1 + (spot.z - 0.4) * 0.8 + out.z * 0.42, lowest=0.44)
+
+    def twin(obj):
+        copy = obj.copy()
+        copy.data = obj.data.copy()
+        obj.users_collection[0].objects.link(copy)
+        return copy
+    low = twin(shell)
+    detail.decimate_tris(low, 160)
+    detail.bake_prop_lows(wood, "berry_planter", budget=1450, lows=[low, leaves], dense_only=[shell, twin(leaves)],
+                          size=512, preview_elevation=35, ray=0.04, edge_strength=0.0)
+
+
+def planter_berry():
+    """One big berry under a leafy cap, for the Berry Planter. Its middle is
+    the origin."""
+    common.reset(62)
+    bm = bmesh.new()
+    bmesh.ops.create_uvsphere(bm, u_segments=10, v_segments=7, radius=0.1)
+    berry = common.mesh_object("berry", bm)
+    common.shade_smooth(berry)
+    bush.colour_berry(berry, None)
+    bm = bmesh.new()
+    middle = bm.verts.new((0, 0, 0.112))
+    ring = []
+    for i in range(10):
+        a = i / 10 * math.tau
+        r = 0.085 if i % 2 == 0 else 0.03
+        ring.append(bm.verts.new((math.cos(a) * r, math.sin(a) * r, 0.085 if i % 2 == 0 else 0.112)))
+    for i in range(10):
+        bm.faces.new((middle, ring[i], ring[(i + 1) % 10]))
+    cap = common.mesh_object("cap", bm)
+    common.set_color(cap, bush.TONES[3])
+    detail.bake_prop([berry, cap], "planter_berry", budget=140, size=128, preview_elevation=35, ray=0.02, edge_strength=0.0)
+
+
+def camp_bell_frame():
+    """The Camp Bell's frame: two stout posts leaning in, a beam roped on
+    top and braces under it. The bell (camp_bell) hangs from the beam."""
+    common.reset(61)
+    parts = []
+    for sx in (-1, 1):
+        parts.append(bark_stake(1.68, 0.085, location=(sx * 0.62, 0, 0), tilt=(0, -0.05 * sx), seed=sx + 24, point=0.7))
+        for sy in (-1, 1):
+            parts.append(detail.bark_log(0.62, 0.05, location=(sx * 0.62, sy * 0.17, 0.2),
+                                         rotation=(0, math.radians(-90) + 0.55, sy * -math.pi / 2), seed=sx + sy * 2 + 31, segments=24))
+        for k in range(4):
+            parts.append(rope_loop(0.118, 0.019, (sx * 0.535, 0, 1.58 + k * 0.036), squash=1.0))
+        parts.append(rope_loop(0.11, 0.019, (sx * 0.605, 0, 0.36)))
+        parts.append(rope_loop(0.11, 0.019, (sx * 0.603, 0, 0.4)))
+    parts.append(detail.bark_log(1.56, 0.085, location=(0, 0, 1.72), rotation=(0, 0.02, 0), taper=0.95, seed=41, segments=44))
+    detail.bake_prop(parts, "camp_bell_frame", budget=700, size=512, preview_elevation=25, ray=0.04)
+
+
+def _brass(p, n):
+    """Old brass: bright on the bulges, brown in the grooves, some green
+    under the shoulder."""
+    c = common.lerp(BRASS, BRASS_LIGHT, _clamp(0.35 + noise.noise(p * 6.0) * 0.6 + n.z * 0.4))
+    for z in (-0.17, -0.44):
+        c = common.lerp(c, BRASS_DARK, _clamp(1.0 - abs(p.z - z) / 0.016))
+    c = common.lerp(c, BRASS_GREEN, _clamp(noise.noise(p * 5.0 + Vector((3, 1, 7))) * 1.6 - 0.35) * 0.55)
+    return BRASS_DARK if Vector((p.x, p.y)).dot(Vector((n.x, n.y))) < -0.002 else c
+
+
+def camp_bell():
+    """The Camp Bell's bell on its wooden yoke, with the clapper and a pull
+    rope that ends in a red rag. Its origin is the beam it swings from."""
+    common.reset(62)
+    bell = revolve([(0.0, -0.13), (0.09, -0.135), (0.15, -0.155), (0.185, -0.2), (0.2, -0.27), (0.215, -0.35), (0.245, -0.43),
+                    (0.3, -0.5), (0.335, -0.54), (0.33, -0.565), (0.3, -0.56), (0.25, -0.5), (0.2, -0.4), (0.16, -0.24),
+                    (0.0, -0.2)][::-1], 72, name="bell")
+    bm = bmesh.new()
+    bm.from_mesh(bell.data)
+    bmesh.ops.subdivide_edges(bm, edges=[e for e in bm.edges if abs(e.verts[0].co.z - e.verts[1].co.z) > 1e-4], cuts=4,
+                              use_grid_fill=True)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    bm.to_mesh(bell.data)
+    bm.free()
+    common.color_by(bell, _brass, smooth=True)
+    parts = [bell, board((0.36, 0.13, 0.1), location=(0, 0, -0.1), seed=17, base=WOOD_DARK, light=WOOD)]
+    for x in (-0.11, 0.11):
+        parts.append(rope_loop(0.1, 0.018, (x, 0, -0.03), rotation=(0, math.radians(90), 0), squash=1.05))
+    parts.append(rope_tube([(0, 0, -0.42), (0.0, -0.005, -0.7), (0.012, 0, -0.95)], 0.017))
+    clapper = common.mesh_object("clapper", _ball(0.065))
+    common.set_color(clapper, IRON)
+    parts.append(place(clapper, (0, 0, -0.59)))
+    parts.append(board((0.13, 0.03, 0.17), location=(0.015, 0, -1.02), rotation=(0, 0.1, 0.2), seed=5, base=STRIPE,
+                       light=ROOF_LIGHT, dark=ROOF, knots=False))
+    detail.bake_prop(parts, "camp_bell", budget=750, size=512, preview_elevation=20, ray=0.03)
+
+
+def _ball(radius):
+    bm = bmesh.new()
+    bmesh.ops.create_icosphere(bm, subdivisions=3, radius=radius)
+    return bm
+
+
 PROPS = {
-    "campfire": campfire, "tent": tent, "fence": fence, "watch_post": watch_post, "torch": torch,
+    "campfire": campfire, "tent": tent, "fence": fence, "gate_posts": gate_posts, "gate_leaf": gate_leaf,
+    "watch_post": watch_post, "torch": torch,
+    "long_sling_post": long_sling_post, "boulder_sling_post": boulder_sling_post,
     "woodpile": woodpile, "crate": crate, "barrel": barrel,
-    "hammer": hammer, "moon_lantern": moon_lantern,
+    "hammer": hammer, "moon_lantern": moon_lantern, "scarecrow": scarecrow,
+    "berry_planter": berry_planter, "planter_berry": planter_berry,
+    "camp_bell_frame": camp_bell_frame, "camp_bell": camp_bell,
 }
 
 if __name__ == "__main__":

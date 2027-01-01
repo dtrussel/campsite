@@ -12,6 +12,7 @@ func run() -> void:
 	await _run_old_save_scenario()
 	await _run_autoload_save_scenario()
 	await _run_world_save_scenario()
+	await _run_full_stash_scenario()
 	await _run_reset_scenario()
 
 
@@ -54,8 +55,9 @@ func _run_old_save_scenario() -> void:
 		counts_match = counts_match and ResourceManager.get_count(definition.id) == int(inventory.get(String(definition.id), 0))
 	_check(counts_match, "the inventory comes back (%s)" % [inventory])
 	var fire: BaseCore = _campfire()
-	_check(fire.current_hp == int(data["campfire"]["hp"]) and fire.has_hearth == bool(data["campfire"]["hearth"]),
-		"the campfire comes back (%d HP, hearth)" % fire.current_hp)
+	_check(fire.rank == 3 and fire.max_hp == 225 and fire.current_hp == int(data["campfire"]["hp"]),
+		"with no camp rank in the save, the camp is at rank 3 and the campfire keeps its %d of 225 HP" % fire.current_hp)
+	_check(BuildManager.get_known_definitions().all(BuildOffer.is_on), "and every building is on offer")
 	var built: Building = null
 	var blueprint: Building = null
 	for node in get_tree().get_nodes_in_group(Building.BUILDINGS_GROUP):
@@ -95,7 +97,8 @@ func _run_old_save_scenario() -> void:
 		and is_equal_approx(float(torch.get("radius")), float(torch_entry["radius"])),
 		"the Ember Heart torch comes back with its dawn left and its %.1f m ring" % float(torch_entry["radius"]))
 	# Saved again, every field of the old save is still there (a hero's
-	# `signature` flag is saved as its `tier`). Stats added since start
+	# `signature` flag is saved as its `tier`, the campfire's `hearth` as
+	# the camp rank). Stats added since start
 	# fresh beside the old ones.
 	var lost: Array[String] = []
 	for key in data.keys():
@@ -104,6 +107,8 @@ func _run_old_save_scenario() -> void:
 			expected = (expected as Dictionary).duplicate(true)
 			expected["tier"] = 1.0 if bool(expected["signature"]) else 0.0  # JSON numbers are floats
 			expected.erase("signature")
+		if key == "campfire":
+			expected = {"hp": data["campfire"]["hp"], "rank": 3.0}
 		var kept: Variant = again.get(key)
 		if key == "stats" and kept is Dictionary:
 			for stat in (data["stats"] as Dictionary).keys():
@@ -114,6 +119,26 @@ func _run_old_save_scenario() -> void:
 	_check(lost.is_empty(), "saving the continued run keeps every field of the old save (changed: %s)" % [lost])
 	for node in get_tree().get_nodes_in_group(Building.BUILDINGS_GROUP) + get_tree().get_nodes_in_group("torches"):
 		node.queue_free()
+
+
+## More than the camp alone holds, in Storage Crates, survives Continue.
+func _run_full_stash_scenario() -> void:
+	print("smoke: --- a stash held by crates, continued ---")
+	await _start_fresh_run()
+	_spawn_building(&"storage_crate", Vector3(5, 0, 5))
+	_spawn_building(&"storage_crate", Vector3(-5, 0, 5))
+	ResourceManager.add(&"wood", 55)
+	ResourceManager.add(&"stone", 20)
+	var data: Dictionary = SaveManager.parse(SaveManager.serialize(RunSession.snapshot()))
+	# As from the title: the old camp, crates and all, is long gone.
+	await _close_main()
+	for node in get_tree().get_nodes_in_group(Building.BUILDINGS_GROUP):
+		node.queue_free()
+	await get_tree().process_frame
+	_check(ResourceManager.get_cap(&"wood") == 20, "with the old camp gone the stash holds 20")
+	await _continue_from(data)
+	_check(ResourceManager.get_cap(&"wood") == 60 and ResourceManager.get_count(&"wood") == 55 and ResourceManager.get_count(&"stone") == 20,
+		"Continue brings back both crates and all 55 Wood (%d)" % ResourceManager.get_count(&"wood"))
 
 
 ## The autoloads save themselves. A level-up just
@@ -185,7 +210,7 @@ func _run_world_save_scenario() -> void:
 	for hero in [player, companion]:
 		(hero as Node).set_physics_process(false)  # nobody hammers or wanders
 	var fire: BaseCore = _campfire()
-	fire.build_hearth()
+	_raise_rank(2)
 	fire.take_damage(60)
 	var fence_def: BuildingDefinition = BuildManager.get_definition(&"wooden_fence")
 	var post_def: BuildingDefinition = BuildManager.get_definition(&"watch_post")
@@ -233,8 +258,8 @@ func _run_world_save_scenario() -> void:
 	for hero in [player, companion]:
 		(hero as Node).set_physics_process(false)
 	fire = _campfire()
-	_check(fire.has_hearth and fire.current_hp == fire_hp and _strip_shows(fire),
-		"the campfire comes back with its hearth at %d HP, and the top strip shows it at once" % fire.current_hp)
+	_check(fire.rank == 2 and fire.max_hp == 175 and fire.current_hp == fire_hp and _strip_shows(fire),
+		"the campfire comes back at camp rank 2 with %d HP, and the top strip shows it at once" % fire.current_hp)
 	var loaded_fence: Building = _building_near(base + Vector3(7, 0, 3))
 	var loaded_post: Building = _building_near(base + Vector3(-6, 0, 5))
 	var loaded_unstarted: Building = _building_near(base + Vector3(5, 0, -6))

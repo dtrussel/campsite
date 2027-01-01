@@ -72,7 +72,8 @@ story ([spec](../../.scratch/endless-mode/spec.md)).
   Lanterns and tool tiers.
 - **Tougher nights:** wave sizes keep growing past their lists as in the
   chapters. On top of that, each night after 7 gives mobs **+10% HP**
-  (`MobSpawner.hp_multiplier`; an imp has 18 HP on night 9 against 15),
+  (`MobSpawner.strength_on`; an imp has 70 HP on night 9 against 59 on
+  night 7),
   and turns one imp into a beast and one into a gremlin, so heavy and
   sneaky mobs make up a growing share of each wave (42% on night 10
   against 28% on night 7). There are no new mob types, and the story
@@ -159,6 +160,14 @@ player is never far behind.
   with that perk card already taken (never added again on Continue):
   Quick Hands (Gatherer), Builder's Knack (Builder), Ember Heart
   (Torch Bearer). The row is hidden until one is unlocked.
+- **Unlocked buildings:** winning Chapter 1 opens the **Scarecrow** for
+  good, from the next run on, and winning Chapter 2 the **Camp Bell**.
+  Until then they are not on the build bar; the scrapbook says on the
+  badge what opens each. The end screen names what a
+  run unlocked, and a building opened by a badge mid-run is told by toast
+  and can be built at once. A run keeps one it has, whatever the profile
+  says. The Gatherer badge opens the **Berry Planter**, beside Quick
+  Hands.
 - **Delete profile:** under the pause menu's settings, it asks for
   confirmation, saying plainly that it erases all progress, then
   forgets badges, pages, unlocks, records, picks and the story beats
@@ -323,11 +332,11 @@ Pine trees give wood, and mushroom patches are now only scenery.
 | Name        | Rarity   | Cap | Source | Uses |
 |-------------|----------|-----|--------|------|
 | Wood        | Common   | 20  | Trees and pines | Every building, torches, Feed the Fire, repairs, table crafts |
-| Stone       | Common   | 20  | Rocks | Watch Post, Crate, Table, Reinforced Wall, Stone Hearth |
-| Berries     | Common   | 20  | Berry bushes | Eat (R), Berry Snack, Bandage |
-| Clay        | Uncommon | 20  | Clay pits in the NE and SW corners | Reinforced Wall, Stone Hearth, tier 3 tools |
-| Scrap       | Rare     | 20  | Junk piles near the E and S spawn lanes | Trap, Lantern, Table, every tool tier, Trap Refill |
-| Glow Shards | Rare     | 10  | Imps (12% chance per kill, and at least every 7th) and every bramble beast | Glow Lantern, the Moon Lantern, tier 2 and 3 tools |
+| Stone       | Common   | 20  | Rocks | Watch Post, Crate, Table, Reinforced Wall, both camp ranks, Reinforced Gate, Boulder Sling Post |
+| Berries     | Common   | 20  | Berry bushes, the Berry Planter | Eat (R), Berry Snack, Bandage |
+| Clay        | Uncommon | 20  | Clay pits in the NE and SW corners | Reinforced Wall, Berry Planter, camp rank 3, tier 3 tools, Reinforced Gate, Boulder Sling Post, Big Lantern |
+| Scrap       | Rare     | 20  | Junk piles near the E and S spawn lanes | Trap, Lantern, Table, Scarecrow, Camp Bell, camp rank 3, every tool tier, Trap Refill, every upgrade but the fence's and the Boulder Sling Post's |
+| Glow Shards | Rare     | 10  | Imps (12% chance per kill, and at least every 7th) and every bramble beast | Glow Lantern, Big Lantern, the Moon Lantern, tier 2 and 3 tools |
 
 Each Storage Crate adds another cap's worth. The crafted items (Torch,
 Berry Snack and Bandage) have no cap.
@@ -360,12 +369,18 @@ These are stored as `ResourceDefinition` `.tres` files; see the architecture doc
 |----------------|--------------------------------------------------------------|
 | Campfire Core  | Central base object; mobs target it; provides light radius.  |
 | Wooden Fence   | Cheap barrier; blocks or slows mobs. 3 Wood.                 |
+| Gate           | Closes a ring of fences: heroes walk through it, mobs must chew it down. 40 HP. 4 Wood. |
 | Watch Post     | Elevated post; companions can guard from here. 5 Wood + 2 Stone. |
 | Storage Crate  | *(019)* +20 stash cap per resource (caps start at 20). 4 Wood + 2 Stone. |
 | Crafting Table | *(019)* A second crafting station with the heroes' tool tiers (040), Bandage and Trap Refill. 4 Wood + 2 Stone + 1 Scrap. |
 | Reinforced Wall | *(019)* 150 HP, three times a fence. 3 Stone + 2 Clay + 1 Wood. |
 | Snap Trap      | *(017)* Snaps the first imp on it: 15 damage (as much as an imp has), held 2.5 s; 5 snaps. 3 Wood + 1 Scrap. |
+| Reinforced Gate | Upgrade of a Gate, from rank 2: 150 HP, and heroes walk through it as before. 2 Stone + 1 Clay + 1 Scrap on top of the Gate. |
+| Wide Trap      | Upgrade of a Snap Trap, from rank 2: a snap catches the imp on it and the two nearest others within 1.5 m, and uses one of its 5 snaps. 2 Wood + 2 Scrap on top of the trap. |
 | Glow Lantern   | *(017)* A torch that never burns out: slows imps within 5 m and burns them for 2 damage/s. 2 Glow Shards + 1 Scrap + 2 Wood. |
+| Scarecrow      | Unlocked by winning Chapter 1; one at a time. Imps within 6 m go for it instead of the campfire until it falls, but still turn on a hero who comes close. Beasts treat it as any building; gremlins and the Moon-Eater ignore it. 80 HP. 6 Wood + 1 Scrap. |
+| Berry Planter  | Unlocked by the Gatherer badge. Grows 2 Berries every 40 s, by day and by night, and holds 6; as many show on it. Either hero picks them as from a bush: what the stash has room for, the rest stay. A gremlin goes for one with berries before the stash and takes them all. A right-click picks first; with nothing to pick or a full stash, it repairs. 60 HP. 5 Wood + 2 Clay. |
+| Camp Bell      | Unlocked by winning Chapter 2; one at a time. The player's hero rings it once a night, by night only (E beside it, or a right-click): mobs within 8 m are stunned for 3 s, but not the Moon-Eater. It glints while it can be rung and goes dull once it has been, until dawn. 80 HP. 5 Wood + 2 Scrap. |
 
 ### Prototype subset
 
@@ -373,14 +388,60 @@ These are stored as `ResourceDefinition` `.tres` files; see the architecture doc
 - **Wooden Fence** (placeable by the player).
 - **Watch Post** (placeable by the player, companions can be assigned).
 
+### Camp rank
+
+The camp grows through three ranks in a run. It starts at rank 1, never
+drops, and is raised at the campfire's crafting panel, which lists only
+the next rank.
+
+| Rank | Recipe | Campfire | Opens |
+|------|--------|----------|-------|
+| 1 | &ndash; | 150 HP | Wooden Fence, Gate, Storage Crate, Crafting Table |
+| 2 | Stone Ring | 175 HP, a ring of big stones | Reinforced Wall, Watch Post, Snap Trap, the unlocked buildings; upgrades of the Wooden Fence, Gate and Snap Trap |
+| 3 | Stone Hearth | 225 HP, a ring of clay bricks | Glow Lantern; upgrades of the Watch Post, Reinforced Wall and Glow Lantern |
+
+- Raising the rank finishes at once and heals the campfire fully, so it
+  works only in the day and sunset phases. At night and dawn the recipe
+  is listed with "By day only".
+- A banner names the buildings and upgrades the new rank opened. It waits for a level-up's
+  banner and a perk pick, and Continue does not show it again.
+- The costs fit a stash of 20, without a Storage Crate. Torches and
+  tools do not depend on the rank.
+- A run saved before camp ranks goes on at rank 3 with its saved HP.
+
 ### Build mode
 
-- The player toggles build mode (e.g. with **B**).
+- The player toggles build mode with **B**, and with it the **build bar**
+  along the bottom of the screen: a picture of each building, what it
+  costs now (dimmed when it cannot be paid, what is short in red) and
+  its number key (1&ndash;9, then 0; an eleventh is by click only). A
+  click on a picture or its key chooses it. Above the pictures stand the
+  chosen building's name and whether it can go where the ghost is. A
+  building the camp rank does not open yet wears a padlock; choosing it
+  says "Needs camp rank 2" and changes nothing. The
+  bar steps aside for a long story card and is away during a perk pick.
 - A &ldquo;ghost&rdquo; building follows the cursor.
-- Green ghost = valid placement; red ghost = invalid (overlapping, off
+- Green ghost = valid placement; red ghost = invalid (overlapping, a
+  trap on the ground included, off
   terrain, or insufficient resources).
 - Left-click commits placement and spends resources.
 - Right-click or Esc cancels build mode.
+- **Snapping:** near the end of a standing fence or wall, or a blueprint
+  of one, the ghost lines up with it: end to end, or at a right angle
+  over the end when turned with R. A corner is flush on the outside, so a
+  ring drawn round in one direction closes. Buildings snap that share a
+  `snap_family` in their data.
+- **Gate:** snaps like a fence but is placed one at a time. Both heroes
+  walk through it, by click, keys or task, and their paths lead through
+  it. Its leaf swings away from a hero who comes near and shuts behind
+  them, for looks only. Mobs treat it as any fence, and do not seek it
+  out.
+- **Rows:** dragging with the left button draws a straight row of fences
+  or walls (`draws_lines` in the data), at most 16, along the first piece
+  or at a right angle to it. Letting go places them, each a blueprint of
+  its own. Pieces that do not fit or cannot be paid for are red and
+  skipped, counted from where the drag began. Right-click or Esc during a
+  drag drops the row and stays in build mode.
 
 *Construction (playtest 1, feature 044):*
 - A placed building is a **blueprint**: a see-through blue ghost of the
@@ -405,6 +466,61 @@ These are stored as `ResourceDefinition` `.tres` files; see the architecture doc
   gets the build XP.
 - Clicking an unstarted blueprint in build mode takes it back with a full
   refund.
+
+### Building card, Move and Dismantle
+
+- Outside build mode, a left click on a finished building opens a small
+  card beside it: its name, its HP and what can be done with it. An
+  action that is off now says why. The game keeps running; the card
+  closes on Esc, a click elsewhere, or when the building is gone.
+- A left click no longer repairs or crafts there. Right-click does, as
+  before, and the card says so.
+- **Move** works in the day and sunset phases. The building becomes the
+  placement ghost, under the rules of a new one (overlaps, R, fences line
+  up), but free, without hammering or XP, and one place only. Its old spot
+  counts as free. It stands and works there, drawn as a pale outline, until
+  it is put down, and stays there on Esc, right-click or nightfall. It
+  keeps its HP, a trap's snaps, its upgrades and what was paid. The build
+  bar shows only its name and whether it can go there.
+- **Dismantle** works in the day and sunset phases ("By day only"
+  otherwise). Half of everything paid comes back, rounded down per item,
+  whatever the building's HP. The card shows what comes back; what does
+  not fit in the stash is lost.
+- A finished building keeps and saves what was paid for it. When that is
+  unknown (an older save), its definition's cost counts.
+
+### Upgrades
+
+- From its card a building can become a better one where it stands. Each
+  choice shows its cost, what gets better and, when it is off, why (the
+  camp rank it needs, or a stash that is short).
+
+  | Building | Becomes | Cost | Effect | Camp rank |
+  |---|---|---|---|---|
+  | Wooden Fence | Reinforced Wall | the difference: 3 stone, 2 clay | 150 HP instead of 50 | 2 |
+  | Gate | Reinforced Gate | the difference: 2 stone, 1 clay, 1 scrap | 150 HP instead of 40 | 2 |
+  | Snap Trap | Wide Trap | the difference: 2 wood, 2 scrap | up to 3 imps a snap | 2 |
+  | Reinforced Wall | Bramble Wall | the difference: 4 wood, 2 scrap | a mob that bites it takes 4 damage a bite; still 150 HP | 3 |
+  | Glow Lantern | Big Lantern | the difference: 2 glow shards, 2 scrap, 1 clay | reaches 7 m instead of 5 m: its light, its slow and its zaps, which do 3 damage/s instead of 2 | 3 |
+  | Watch Post | Long Sling Post | 4 wood, 2 scrap | reach 8 m instead of 5 m, 4 damage a shot instead of 2 | 3 |
+  | Watch Post | Boulder Sling Post | 2 wood, 5 stone, 2 clay | hits every mob within 1.5 m of its target, 4 damage instead of 2 | 3 |
+
+- A Watch Post becomes one of the two. Its card shows them side by side;
+  ordering one takes the other off, unless it is taken back. Both keep the
+  Watch Post's 80 HP and its shot every 1.2 s.
+
+- Ordering one pays for it, by day or at night, and makes the building a
+  **work site**: the new shape rises as a ghost over the old one, with a
+  progress bar. Heroes hammer it up as they do a blueprint, and the site
+  that has waited longest comes first. It takes the new building's
+  `build_seconds`.
+- Until then the building stands, works and takes damage as the old one.
+  The HP it lacked, the new one lacks too. If it is destroyed first, what
+  was paid for the upgrade is lost.
+- Take back, on the card, gives everything back until the first blow.
+  Move and Dismantle are off meanwhile ("Being upgraded").
+- A finished upgrade gives the build XP, but does not count as built.
+  Dismantling then gives back half of all that was paid.
 
 ### Auto-attack
 
@@ -466,7 +582,7 @@ but not while a mob is at the campfire: that one comes first.
     data). The interval paces taps within one repair: a kid ordered back
     onto a repair taps straight away. Out of wood mid-repair, either kid shows the wood
     popup; the player's hero stands idle, the companion guards the camp.
-  - Snap Traps are rebuilt, not repaired.
+  - Snap Traps and Wide Traps are rebuilt, not repaired.
 
 ## H. Crafting system
 
@@ -479,7 +595,8 @@ but not while a mob is at the campfire: that one comes first.
 | Feed the Fire | Campfire | 1 Wood | +20 campfire HP (only while it is damaged) |
 | Torch | Campfire | 2 Wood | A torch (plant with Q): slows mobs within 4.2 m and burns them for 2 damage/s |
 | Berry Snack | Campfire | 3 Berries | A snack (R: +35 HP) |
-| Stone Hearth | Campfire | 5 Clay + 4 Stone | Campfire +75 max HP, fully healed; once per run |
+| Stone Ring | Campfire | 10 Wood + 5 Stone | Camp rank 2 (see "Camp rank"); by day only |
+| Stone Hearth | Campfire | 5 Clay + 8 Stone + 2 Scrap | Camp rank 3, once rank 2 is reached; by day only |
 | Bandage | Table | 2 Berries + 1 Wood | X next to the companion: +25 HP, or a revive |
 | Sturdy Stick | Table | 4 Wood + 2 Scrap | Leo's tool tier 1 (see below) |
 | Ember Stick | Table | 3 Wood + 2 Scrap + 2 Glow Shards | Leo's tier 2 |
@@ -487,7 +604,7 @@ but not while a mob is at the campfire: that one comes first.
 | Slingshot | Table | 3 Wood + 2 Scrap | Nela's tool tier 1 (see below) |
 | Double Sling | Table | 3 Wood + 2 Scrap + 2 Glow Shards | Nela's tier 2 |
 | Glow Sling | Table | 3 Scrap + 3 Clay + 4 Glow Shards | Nela's tier 3 |
-| Trap Refill | Table | 1 Wood + 1 Scrap | Restores a Snap Trap |
+| Trap Refill | Table | 1 Wood + 1 Scrap | Gives every Snap Trap and Wide Trap all 5 snaps back |
 
 These numbers live in the `CraftingRecipe` resources
 (`game/resources/recipes/`).
@@ -569,6 +686,9 @@ Implement **Shadow Imp** only.
 - Then it flees to its spawn point.
 - Caught, it drops the loot as a pickup; escaped, the loot is gone.
 - It has 8 HP, is fast, and ignores the kids.
+- It slips round what it can. Shut out of the camp, or shut in with its
+  loot, it gets nowhere for a second and then bites the fence or gate in
+  its way (3 damage, a little less than an imp) until it is through.
 - Waves: nights 1–3 have 0, 1, 1 gremlins, then +1 per night, in the
   first half of the wave.
 
@@ -618,11 +738,35 @@ sets only the mobs.
   come with it, from its sides, so the marks always tell the truth.
 - **Breather:** the next push comes 12 s after the last one is beaten.
   If one drags on, the next comes anyway: by 45 s and 83 s into the
-  120 s night.
+  120 s night. From night 4 on they follow closer (below).
 - **Dawn** comes early once the last push is beaten. Mobs still about at
   the end of the night are gone at dawn.
 - **The Moon-Eater's night** has no pushes: it rises 2 s in, and its
   escort follows from any side, one every 2.5 s.
+
+### Nights from 4 on
+
+Nights 1 to 3 are the same in every run. Then each night presses the camp
+harder, up to night 6, so that a camp has to go on growing to hold. Later
+nights stay as night 6 is and only bring more mobs (and, in endless, 10%
+more HP a night past night 7).
+
+| | Nights 1&ndash;3 | Night 4 | Night 5 | Night 6 on |
+|---|---|---|---|---|
+| The breather after a push | 12 s | 6 s | 5 s | 5 s |
+| The latest start of the second and third push | 45 and 83 s | 37 and 67 s | 32 and 57 s | 27 and 47 s |
+| HP | &times;1 | &times;1.3 | &times;2.3 | &times;3.9 |
+| Speed | &times;1 | &times;1.2 | &times;1.4 | &times;1.6 |
+| Damage to the campfire | &times;1 | &times;1.6 | &times;2.6 | &times;3.6 |
+| Damage to heroes | &times;1 | &times;0.8 | &times;0.55 | &times;0.4 |
+
+- The factors are for imps and Bramble Beasts. A bite hurts a hero less
+  because a tougher mob lives to bite more often: what grows is the danger
+  to the campfire, which is what a better camp protects.
+- Gremlins stay as they are, so that they can be caught, and the
+  Moon-Eater's night has none of this.
+- As many mobs come as before, so a night gives about as much XP and as
+  many Glow Shards.
 
 ### Omens
 
@@ -683,6 +827,12 @@ of preference:
 - what preparing is worth (a torch burns imps for 2 damage/s, the trap,
   the first tool tier, fences that imps chew slowly);
 - how many mobs come. Their HP hardly changed.
+
+Nights 4 to 7 are tuned the same way, for two players who were equal at
+dawn 3: one goes on to camp rank 3 and upgrades, the other keeps the
+"prepared" camp. The first should mostly dawn on night 6, the second
+mostly not ([ticket 14](../../.scratch/camp-building/issues/14-harder-nights.md)
+has the measured rates).
 
 XP and Glow Shards per imp were cut as the imps became more, so a run
 gives about as much of both as before. There is no difficulty menu. The
@@ -782,9 +932,12 @@ started losing night 3 (perk cards ticket 07).
 | Sprint               | **Shift** (later)      |
 | Interact / gather    | **E** (later)          |
 | Attack               | **Left mouse** (later) |
-| Toggle build mode    | **B** (later)          |
-| Place building       | **Left mouse**         |
+| Toggle build mode    | **B**                  |
+| Choose a building    | **1&ndash;9, 0** / click on the build bar |
+| Place building       | **Left mouse**; hold and drag for a row of fences or walls |
+| Turn it              | **R**                  |
 | Cancel build         | **Right mouse / Esc**  |
+| Open a building's card | **Left mouse**       |
 | Select companion     | **Left mouse**         |
 | Assign task          | Hotkey / HUD button    |
 | Open crafting menu   | **C** (later)          |

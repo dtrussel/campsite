@@ -15,6 +15,7 @@ attack_range = 1.1
 campfire_damage_multiplier = 2.5
 building_damage_multiplier = 0.5
 aggro_radius = 1.5
+follows_lures = true
 attack_cooldown_seconds = 1.25
 xp_reward = 3
 drop_item = &"glow_shards"

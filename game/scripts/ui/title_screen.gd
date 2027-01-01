@@ -152,10 +152,12 @@ func _ready() -> void:
 
 	_controls_panel = UiKit.panel(18)
 	var controls_column: VBoxContainer = UiKit.vbox(8)
-	controls_column.add_child(UiKit.picture_guide(1))
+	controls_column.add_child(UiKit.picture_guide(2))
 	_controls_panel.add_child(controls_column)
-	_controls_panel.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
-	_controls_panel.position = Vector2(-420, -300)
+	# Over the title, clear of the buttons, so the ? that opened it closes it.
+	_controls_panel.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_controls_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_controls_panel.position.y = 8
 	_controls_panel.visible = false
 	add_child(_controls_panel)
 

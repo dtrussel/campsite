@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="BuildingDefinition" load_steps=3 format=3 uid="uid://b0campsitebuilddefscarecrow"]
+
+[ext_resource type="Script" path="res://scripts/buildings/building_definition.gd" id="1_def"]
+[ext_resource type="Texture2D" path="res://assets/icons/scarecrow.png" id="9_icon"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"scarecrow"
+display_name = "Scarecrow"
+description = "Shadow Imps within 6 m go for it, not for the fire. You can have one."
+scene_path = "res://scenes/buildings/Scarecrow.tscn"
+cost = {
+&"wood": 6,
+&"scrap": 1
+}
+max_hp = 80
+build_seconds = 4.0
+footprint_size = Vector3(1.1, 1.9, 0.6)
+ui_color = Color(0.86, 0.68, 0.32, 1)
+sort_order = 70
+needs_camp_rank = 2
+one_at_a_time = true
+icon = ExtResource("9_icon")

@@ -119,6 +119,12 @@ func _campfire() -> BaseCore:
 	return get_tree().get_first_node_in_group("base_core") as BaseCore
 
 
+## Raises the camp to `rank`, as its recipes would.
+func _raise_rank(rank: int) -> void:
+	while _campfire().rank < rank:
+		_campfire().raise_rank()
+
+
 func _spawn_mob(definition: MobDefinition, position: Vector3) -> Mob:
 	var mob: Mob = definition.get_scene().instantiate() as Mob
 	get_tree().current_scene.add_child(mob)
@@ -143,6 +149,16 @@ func _spawn_building(id: StringName, position: Vector3) -> Building:
 	get_tree().current_scene.add_child(building)
 	building.global_position = position
 	return building
+
+
+## The world height of the build line on `building`'s ghost: solid below,
+## see-through above. -INF when it has no ghost.
+func _build_line(building: Building) -> float:
+	var ghost: Node = building.get_node_or_null(^"Ghost")
+	if ghost == null:
+		return -INF
+	var mesh: MeshInstance3D = ghost.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	return float((mesh.get_surface_override_material(0) as ShaderMaterial).get_shader_parameter("clip_y"))
 
 
 func _recipe(id: StringName) -> CraftingRecipe:
@@ -243,12 +259,21 @@ func _wait_until(condition: Callable, game_seconds: float) -> bool:
 
 ## Waits until the camera has caught up with where the hero was put.
 func _camera_settles() -> void:
-	var camera: Camera3D = get_viewport().get_camera_3d()
-	var last: Array[Vector3] = [Vector3.INF]
+	# Its place, not whether it moved since the last look: two looks can
+	# fall in one frame.
+	var rig: Node3D = get_viewport().get_camera_3d().get_parent() as Node3D
 	_check(await _wait_until(func() -> bool:
-		var settled: bool = camera.global_position.distance_to(last[0]) < 0.001
-		last[0] = camera.global_position
-		return settled, 5.0), "the camera settles on the hero")
+		return rig.global_position.distance_to(Party.player_hero().global_position + rig.get("offset")) < 0.01, 5.0),
+		"the camera settles on the hero")
+
+
+## Moves the pointer to `point` in the viewport.
+func _move_mouse(point: Vector2) -> void:
+	var motion: InputEventMouseMotion = InputEventMouseMotion.new()
+	motion.position = get_viewport().get_final_transform() * point
+	motion.global_position = motion.position
+	Input.parse_input_event(motion)
+	Input.flush_buffered_events()
 
 
 ## Waits until the heroes' paths go round what was built at each of
@@ -347,3 +372,36 @@ func _press_space() -> void:
 		key.physical_keycode = KEY_SPACE
 		key.pressed = pressed
 		Input.parse_input_event(key)
+
+
+## Presses and lets go of the input action `action`.
+func _press(action: StringName) -> void:
+	for pressed in [true, false]:
+		var event: InputEventAction = InputEventAction.new()
+		event.action = action
+		event.pressed = pressed
+		await _send(event)
+
+
+## Presses and lets go of a key.
+func _press_key(code: Key) -> void:
+	for pressed in [true, false]:
+		var key: InputEventKey = InputEventKey.new()
+		key.keycode = code
+		key.physical_keycode = code
+		key.pressed = pressed
+		await _send(key)
+
+
+## The event, and time for it to show on the screen.
+func _send(event: InputEvent) -> void:
+	Input.parse_input_event(event)
+	Input.flush_buffered_events()
+	for i in 2:
+		await get_tree().process_frame
+
+
+## The dressing something stands on.
+func _dressing_hidden() -> Array[Node]:
+	return get_tree().get_nodes_in_group(MakesWay.GROUP).filter(func(part: MakesWay) -> bool:
+		return Array(part.get("_covers")).max() > 0)

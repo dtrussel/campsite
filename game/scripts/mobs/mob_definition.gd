@@ -24,6 +24,10 @@ extends Resource
 ## down before going for the campfire; they only turn on characters who
 ## come within aggro_radius.
 @export var prefers_buildings: bool = false
+## Imps go for a Scarecrow whose lure reaches them instead of the
+## campfire, until it falls; they still turn on characters who come
+## within aggro_radius.
+@export var follows_lures: bool = false
 ## Attack damage multiplier against buildings (not the campfire).
 @export var building_damage_multiplier: float = 1.0
 ## Attack damage multiplier against the campfire.
@@ -38,12 +42,16 @@ extends Resource
 @export var impact_burst: StringName = &""
 ## How far hits push this mob back (0 = immovable, 1 = an imp).
 @export var knockback_scale: float = 1.0
-## Thieves (Mushroom Gremlin) ignore everyone, run to the
-## camp's stash (a Storage Crate, else the campfire), grab up to
-## `steal_amount` of the most plentiful resource and run back to the
-## forest. Caught, they drop the loot; escaped, it is gone.
+## Thieves (Mushroom Gremlin) ignore everyone and run to a Berry
+## Planter with berries on it, which they empty, or else to the camp's
+## stash (a Storage Crate, else the campfire), where they grab up to
+## `steal_amount` of the most plentiful resource. Then they run back to
+## the forest. Caught, they drop the loot; escaped, it is gone. A building
+## they cannot slip past, on the way in or out, they bite (attack_damage).
 @export var steals_resources: bool = false
 @export var steal_amount: int = 4
+## Seconds without headway after which a thief starts to bite.
+@export var thief_patience_seconds: float = 1.0
 ## Fx.burst kinds (and sounds) for rising out of the ground and dying.
 @export var spawn_burst: StringName = &"shadow_spawn"
 @export var death_burst: StringName = &"shadow_death"

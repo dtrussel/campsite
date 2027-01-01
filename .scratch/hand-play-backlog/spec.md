@@ -23,3 +23,4 @@ The checks the archived features (000&ndash;048, in `docs/history/features/`) co
 9. `issues/09-scrapbook-and-day-chest.md`: the scrapbook (041) with a kid, and a look at the day chest in the running game.
 10. `issues/10-hero-animation-feel.md`: whether the heroes' new motion (hero-animation) feels better, and the user's sign-off.
 11. `issues/11-fun-nights-before-and-after.md`: whether the nights are more fun after fun-nights, against the build before it.
+12. `issues/12-camp-building.md`: whether building a camp up is clear, fair and fun. The Lakeshore's spec waits for it.

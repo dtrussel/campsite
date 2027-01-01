@@ -204,7 +204,7 @@ func _all_hidden() -> Dictionary:
 
 
 ## Whether build mode would take a building there: it asks for the same
-## layers (BuildManager._spawn_ghost).
+## layers (BuildGhost.blockers).
 func _is_free(id: StringName, where: Vector3) -> bool:
 	var size: Vector3 = BuildManager.get_definition(id).footprint_size
 	var query: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
@@ -212,6 +212,6 @@ func _is_free(id: StringName, where: Vector3) -> bool:
 	box.size = size
 	query.shape = box
 	query.transform = Transform3D(Basis(Vector3.UP, TURN), where + Vector3(0.0, size.y * 0.5, 0.0))
-	query.collision_mask = 30
+	query.collision_mask = BuildGhost.BLOCKING_LAYERS
 	return get_viewport().find_world_3d().direct_space_state.intersect_shape(query).all(func(hit: Dictionary) -> bool:
 		return (hit["collider"] as Node).is_in_group(BuildManager.GROUND_GROUP))

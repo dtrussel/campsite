@@ -7,7 +7,7 @@
 script = ExtResource("1_def")
 id = &"clay"
 display_name = "Clay"
-description = "Orange clay from the banks of Stony Pond. Bake it into the Stone Hearth."
+description = "Orange clay from the banks of Stony Pond. For strong walls, and for the Stone Hearth around the campfire."
 icon = ExtResource("2_icon")
 rarity = 2
 max_stack = 50

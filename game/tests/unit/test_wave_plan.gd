@@ -76,6 +76,49 @@ func test_thieves_come_early_and_beasts_late() -> void:
 		check_eq(_count(pushes[2], spawner.sneak_definition), 0, "night %d: no thief in the last push" % night)
 
 
+## Nights 1 to 3 are Chapter 1's, tuned on their own.
+func test_the_first_three_nights_are_played_as_they_are_in_the_data() -> void:
+	_reset(RunConfig.for_endless())
+	for night in [1, 2, 3]:
+		for definition in [spawner.mob_definition, spawner.heavy_definition]:
+			check_eq(_strength(night, definition), [1.0, 1.0, 1.0, 1.0], "night %d: a %s has its own HP, speed and bite" % [night, definition.id])
+		check_eq(spawner.breather_on(night), 12.0, "night %d: a breather of 12 s" % night)
+	check_eq(spawner.plan_night(3).map(func(push: WavePush) -> float: return push.starts_by), [7.0, 45.0, 83.0], "night 3: a push every 38 s at the latest")
+
+
+func test_mobs_press_harder_each_night_from_4_to_6() -> void:
+	_reset(RunConfig.for_endless())
+	for definition in [spawner.mob_definition, spawner.heavy_definition]:
+		for night in [4, 5, 6]:
+			var before: Array = _strength(night - 1, definition)
+			var now: Array = _strength(night, definition)
+			check(now[0] > before[0] and now[1] > before[1] and now[2] > before[2],
+				"night %d: a %s is tougher, quicker and worse for the campfire" % [night, definition.id])
+			check(now[3] < before[3] and now[0] * now[3] >= 1.0, "night %d: it bites heroes less hard, but not less in all" % night)
+		check_eq(_strength(7, definition), _strength(6, definition), "then a %s stays so up to night 7" % definition.id)
+	check(spawner.mob_definition.move_speed * _strength(12, spawner.mob_definition)[1] < 3.9, "no imp outruns a hero")
+	check(spawner.breather_on(4) < spawner.breather_on(3) and spawner.breather_on(5) < spawner.breather_on(4), "the breathers get shorter")
+	var starts: Array = [3, 4, 5, 6].map(func(night: int) -> float: return spawner.plan_night(night)[2].starts_by)
+	check(starts[1] < starts[0] and starts[2] < starts[1] and starts[3] < starts[2], "and the last push comes sooner (%s)" % [starts])
+
+
+func test_thieves_stay_catchable() -> void:
+	_reset(RunConfig.for_endless())
+	check_eq(_strength(6, spawner.sneak_definition), [1.0, 1.0, 1.0, 1.0], "night 6: a gremlin is as on night 3")
+
+
+func test_the_moon_eaters_night_is_not_made_harder() -> void:
+	_reset(RunConfig.for_chapter(2))
+	for definition in [spawner.boss_definition, spawner.mob_definition]:
+		check_eq(_strength(7, definition), [1.0, 1.0, 1.0, 1.0], "the %s of that night keeps its strength" % definition.id)
+
+
+func test_every_push_is_warned_of_in_full() -> void:
+	_reset(RunConfig.for_endless())
+	for night in [1, 2, 3, 4, 5, 6, 7, 12]:
+		check(spawner.breather_on(night) >= spawner.warning_seconds, "night %d: the breather leaves time for the warning" % night)
+
+
 func test_every_push_starts_by_85_seconds() -> void:
 	_reset(RunConfig.for_endless())
 	for night in [1, 2, 3, 4, 5, 6, 7, 12]:
@@ -98,11 +141,13 @@ func test_omens_change_the_mobs() -> void:
 func test_swarm_imps_are_weaker() -> void:
 	var imp: MobDefinition = spawner.mob_definition
 	_reset(RunConfig.for_chapter(1), &"swarm")
-	check_eq(spawner.hp_multiplier(3, imp), 0.6, "an imp on Swarm Night has 60% HP")
-	check_eq(spawner.hp_multiplier(3, spawner.heavy_definition), 1.0, "a beast keeps its HP")
-	check_eq(spawner.hp_multiplier(1, imp), 1.0, "night 1's imps keep theirs")
+	check_eq(spawner.strength_on(3, imp).hp, 0.6, "an imp on Swarm Night has 60% HP")
+	check_eq(spawner.strength_on(3, spawner.heavy_definition).hp, 1.0, "a beast keeps its HP")
+	check_eq(spawner.strength_on(1, imp).hp, 1.0, "night 1's imps keep theirs")
+	_reset(RunConfig.for_endless())
+	var plain: float = spawner.strength_on(7, imp).hp
 	_reset(RunConfig.for_endless(), &"swarm")
-	check(is_equal_approx(spawner.hp_multiplier(9, imp), 0.72), "endless's extra HP still counts (1.2 x 0.6)")
+	check(is_equal_approx(spawner.strength_on(9, imp).hp / plain, 0.72), "endless's extra HP still counts (1.2 x 0.6)")
 
 
 ## Imps drop Glow Shards by chance, so as many imps that can is as many
@@ -171,6 +216,13 @@ func _endless_with(wave_seed: int) -> void:
 func _reset(config: RunConfig, omen: StringName = RunConfig.NO_OMEN) -> void:
 	config.omen_override = omen
 	RunSession.reset(config)
+
+
+## What `night` makes of a `definition`'s HP, speed, and bite on the
+## campfire and on heroes.
+func _strength(night: int, definition: MobDefinition) -> Array:
+	var strength: MobStrength = spawner.strength_on(night, definition)
+	return [strength.hp, strength.speed, strength.campfire_damage, strength.hero_damage]
 
 
 func _sides(pushes: Array[WavePush]) -> Array:

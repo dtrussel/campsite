@@ -20,6 +20,7 @@ volumes = {
 &"bramble_spawn": -1.0,
 &"bramble_slam": -1.5,
 &"build": -3.0,
+&"camp_bell": 0.0,
 &"camp_hit": -3.0,
 &"clay": -4.0,
 &"craft": -2.0,

@@ -49,7 +49,6 @@ var _banner_alpha: float = 0.0
 var _banner_low: bool = false
 var _hero_bar: PanelContainer = null
 var _pickers_open: int = 0
-var _build_label: Label = null
 
 var _hero_portrait: HudWidgets.Portrait = null
 var _hero_hp: HudWidgets.StatBar = null
@@ -59,7 +58,7 @@ var _slots: Dictionary = {}  # StringName -> AbilitySlot
 var _sibling_portrait: HudWidgets.Portrait = null
 var _sibling_hp: HudWidgets.StatBar = null
 var _task_buttons: Array = []  # Button per companion task (index = task)
-var _build_row: HBoxContainer = null
+var _build_bar: BuildBar = null
 
 var _story_host: Control = null
 var _boss_plate: PanelContainer = null
@@ -94,18 +93,12 @@ func _ready() -> void:
 	_rescue_plate = RescuePlate.new()
 	_anchor(_rescue_plate, Control.PRESET_CENTER_BOTTOM, Vector2(0, RescuePlate.PLACE_Y))
 	root.add_child(_rescue_plate)
-	for plate: Control in [_banner_plate, _banner_sub_plate, _boss_plate, _rescue_plate, _toast_stack, _build_plate()]:
+	_rescue_plate.build_bar = _build_bar
+	for plate: Control in [_banner_plate, _banner_sub_plate, _boss_plate, _rescue_plate, _toast_stack, _build_bar]:
 		ScreenRoom.keep_clear(plate)
 
 	ResourceManager.resource_changed.connect(_on_resource_changed)
 	ResourceManager.caps_changed.connect(_refresh_tray)
-	BuildManager.build_mode_entered.connect(_on_build_mode_entered)
-	BuildManager.build_mode_exited.connect(func() -> void: (_build_label.get_meta(&"plate") as Control).visible = false)
-	BuildManager.placement_validity_changed.connect(_on_placement_validity_changed)
-	# A perk can change what buildings cost (Builder's Knack).
-	PerkManager.perk_taken.connect(func(_c: Node, _p: PerkDefinition) -> void:
-		if BuildManager.is_in_build_mode():
-			_refresh_build_label(BuildManager.get_active_definition()))
 	GameManager.companion_task_changed.connect(func(_c: Node, _t: int) -> void: _refresh_sibling())
 	ProgressionManager.xp_gained.connect(func(character: Node, _a: int, _s: StringName) -> void: _refresh_progress(character))
 	ProgressionManager.level_up.connect(_on_level_up)
@@ -367,8 +360,8 @@ func _build_hero_bar(root: Control) -> void:
 		[&"torch", "torch", "Q", "Plant a torch (Q). Craft torches at the campfire."],
 		[&"eat", "berries", "R", "Eat (R): a Berry Snack gives +35 HP, else 2 berries give +15 HP"],
 		[&"bandage", "bandage", "X", "Put a bandage on %s (X, close by): +25 HP, or wakes them up" % companion.display_name],
-		[&"craft", "campfire", "C", "Crafting (C, near the campfire or a Crafting Table)"],
-		[&"build", "fence", "B", "Build (B), then 1-7: fence, wall, watch post, snap trap, glow lantern, crate, crafting table"],
+		[&"craft", "campfire", "C", "Crafting (C, near the campfire or a Crafting Table). At the campfire you can grow the camp too."],
+		[&"build", "fence", "B", "Build (B): pick a picture or press its number. To upgrade or move a building that stands, click it."],
 	]
 	var move: SignatureMove = hero.signature_move
 	if move != null:
@@ -389,17 +382,9 @@ func _build_hero_bar(root: Control) -> void:
 	_hero_xp.tooltip_text = "Experience"
 	column.add_child(_hero_xp)
 
-	# Build hint: what you are placing and what it costs, as icons.
-	var build_plate: PanelContainer = _plate(6, 10)
-	_anchor(build_plate, Control.PRESET_CENTER_BOTTOM, Vector2(0, -132))
-	build_plate.visible = false
-	root.add_child(build_plate)
-	_build_row = HBoxContainer.new()
-	_build_row.add_theme_constant_override("separation", 8)
-	build_plate.add_child(_build_row)
-	_build_label = Label.new()  # kept for the validity colour hook
-	build_plate.set_meta(&"is_build_plate", true)
-	_build_label.set_meta(&"plate", build_plate)
+	_build_bar = BuildBar.new()
+	_anchor(_build_bar, Control.PRESET_CENTER_BOTTOM, Vector2(0, BuildBar.PLACE_Y))
+	root.add_child(_build_bar)
 
 	# Help and pause as small icon buttons (bottom right).
 	var corner: HBoxContainer = HBoxContainer.new()
@@ -513,7 +498,7 @@ func hide_boss_bar() -> void:
 ## rise clear of the plates that come and go above the hero bar.
 func show_push_warning(points: Array[Vector3], seconds: float) -> void:
 	hide_push_warning()
-	_push_warning = PushWarning.make(points, seconds, [_rescue_plate, _build_plate(), _banner_sub_plate, _banner_plate])
+	_push_warning = PushWarning.make(points, seconds, [_rescue_plate, _build_bar, _banner_sub_plate, _banner_plate])
 	var root: Node = _perk_host.get_parent()
 	root.add_child(_push_warning)
 	root.move_child(_push_warning, 0)
@@ -569,17 +554,13 @@ func _banner_rect(low: bool) -> Rect2:
 	return Rect2((get_viewport().get_visible_rect().size.x - size.x) * 0.5, y, size.x, size.y)
 
 
-## The rescue plate and build mode's hints need the low place themselves,
+## The rescue plate and the build bar need the low place themselves,
 ## and a long story card reaches it.
 func _is_low_place_free() -> bool:
-	if _rescue_plate.visible or _build_plate().visible:
+	if _rescue_plate.visible or _build_bar.visible:
 		return false
 	var card: StoryCard = _open_story_card()
 	return card == null or not card.get_global_rect().intersects(_banner_rect(true))
-
-
-func _build_plate() -> Control:
-	return _build_label.get_meta(&"plate") as Control
 
 
 ## The story card's place: down the left edge, under the companion and
@@ -745,6 +726,7 @@ func _process(_delta: float) -> void:
 	_imps_row.visible = imps > 0
 	_imps_label.text = "x %d" % imps
 	_refresh_slots()
+	_build_bar.make_room_for(_open_story_card())
 	if _banner_plate.visible:
 		_place_banner()
 	var lantern: MoonLantern = MoonLantern.find(get_tree())
@@ -786,7 +768,7 @@ func _refresh_slots() -> void:
 	(_slots[&"craft"] as HudWidgets.AbilitySlot).set_state(craft_ready)
 	var can_build: bool = false
 	for definition in BuildManager.get_known_definitions():
-		can_build = can_build or ResourceManager.can_afford(BuildManager.cost_of(definition))
+		can_build = can_build or (BuildOffer.is_on(definition) and ResourceManager.can_afford(BuildManager.cost_of(definition)))
 	(_slots[&"build"] as HudWidgets.AbilitySlot).set_state(can_build)
 	(_slots[&"build"] as HudWidgets.AbilitySlot).highlight = BuildManager.is_in_build_mode()
 
@@ -895,46 +877,6 @@ func _set_banner_alpha(alpha: float) -> void:
 
 func _on_resource_changed(_id: StringName, _value: int, _delta: int) -> void:
 	_refresh_tray()
-
-
-func _on_build_mode_entered(definition: BuildingDefinition) -> void:
-	(_build_label.get_meta(&"plate") as Control).visible = true
-	_refresh_build_label(definition)
-
-
-func _on_placement_validity_changed(is_valid: bool) -> void:
-	var plate: Control = _build_label.get_meta(&"plate")
-	plate.modulate = Color.WHITE if is_valid else Color(1.0, 0.6, 0.55)
-	_refresh_build_label(BuildManager.get_active_definition())
-
-
-## Build hint as pictures: [building] = [cost icons x n]  [1][2] [R].
-func _refresh_build_label(definition: BuildingDefinition) -> void:
-	if definition == null:
-		return
-	for child in _build_row.get_children():
-		child.queue_free()
-	# Number chips for every building; the active one is lit.
-	var known: Array[BuildingDefinition] = BuildManager.get_known_definitions()
-	for i in range(known.size()):
-		var chip: Control = HudWidgets.AbilitySlot.new(known[i].icon, str(i + 1))
-		chip.custom_minimum_size = Vector2(40, 40)
-		(chip as HudWidgets.AbilitySlot).set_state(ResourceManager.can_afford(BuildManager.cost_of(known[i])))
-		(chip as HudWidgets.AbilitySlot).highlight = known[i] == definition
-		chip.tooltip_text = "%s (%d): %s" % [known[i].display_name, i + 1, UiKit.party_text(known[i].description)]
-		_build_row.add_child(chip)
-	var picture: TextureRect = TextureRect.new()
-	picture.texture = definition.icon
-	picture.custom_minimum_size = Vector2(56, 56)
-	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_build_row.add_child(picture)
-	var cost: Dictionary = BuildManager.cost_of(definition)
-	for key in cost.keys():
-		var item: ResourceDefinition = ResourceManager.get_definition(StringName(key))
-		_build_row.add_child(HudWidgets.icon_count(item.icon if item != null else null, "star", "%d" % int(cost[key]), 34))
-	_build_row.add_child(HudWidgets.Glyph.new("mouse_left", Color(0.4, 1.0, 0.5), 30))
-	_build_row.add_child(HudWidgets.Glyph.new("mouse_right", Color(1.0, 0.4, 0.35), 30))
 
 
 func _on_level_up(character: Node, _new_level: int) -> void:

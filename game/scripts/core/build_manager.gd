@@ -3,12 +3,14 @@ extends Node
 ## BuildManager
 ##
 ## Autoload that owns build-mode state and the active placement ghost.
-## On enter_build_mode it instantiates the building's scene as a ghost,
-## disables its physics, swaps its meshes to a translucent material, and
-## attaches an Area3D footprint that drives overlap-based validity.
-## On confirm_build it spends the resources via ResourceManager and
-## spawns the real building. Stays in build mode after a placement so
-## the player can drop several buildings in a row.
+## On enter_build_mode a BuildGhost of the building follows the cursor
+## and says whether it can go there. A click spends the resources via
+## ResourceManager and spawns the real building. Stays in build mode
+## after a placement so the player can drop several buildings in a row.
+##
+## Fences and walls snap to the ends of others (FenceSnap) and are drawn
+## as a row with a drag (FenceRow): the row is placed when the button is
+## let go, so a plain click places its one piece then.
 ##
 ## A placed building is a *blueprint* (see
 ## Building) that the hero walks over to and hammers up; XP comes when
@@ -17,42 +19,46 @@ extends Node
 
 signal build_mode_entered(definition: BuildingDefinition)
 signal build_mode_exited
+## The player chose `definition` on the bar, but it is not on offer yet.
+signal choice_refused(definition: BuildingDefinition, reason: String)
 signal building_placed(building: Node)
 signal building_completed(building: Node)
+## A building stands here in place of the one it was upgraded from.
+signal building_upgraded(building: Node)
 signal blueprint_removed(building: Node)
+## A building or blueprint is gone, for whatever reason.
+signal building_removed(building: Node)
+## A finished building stands somewhere else now.
+signal building_moved(building: Node)
 signal placement_validity_changed(is_valid: bool)
 
 const BUILDINGS_DIR: String = "res://resources/buildings/"
-const GHOST_NODE_NAME: StringName = &"_BuildGhost"
-const FOOTPRINT_NODE_NAME: StringName = &"_GhostFootprint"
 const GROUND_GROUP: StringName = &"ground"
+## How many buildings have a number key.
+const NUMBER_KEYS: int = 10
 const BUILD_XP_REWARD: int = 5
-const WOOD_ID: StringName = &"wood"
-const BUILDERS_KNACK: StringName = &"builders_knack"
 
 var _definitions: Array[BuildingDefinition] = []
 var _by_id: Dictionary = {}                  # StringName -> BuildingDefinition
 
 var _active_definition: BuildingDefinition = null
-var _ghost: Node3D = null
-var _ghost_meshes: Array[MeshInstance3D] = []
-var _ghost_footprint: Area3D = null
+var _ghost: BuildGhost = null
+## The spot at another piece's end the ghost has snapped to, or null.
+var _snapped: FenceSnap.Spot = null
+## The row being drawn, or null.
+var _row: FenceRow = null
+## The finished building the ghost stands for, or null for a new one.
+var _move: BuildingMove = null
 var _is_valid: bool = false
 var _has_ground_hit: bool = false
+var _cursor: Vector3 = Vector3.ZERO  # on the ground
 var _ghost_yaw_degrees: float = 0.0  # kept between placements
-## The party's Builder's Knack discount in Wood, or -1 when it must be
-## worked out again. The HUD asks cost_of() for every building each
-## frame, so it is cached; PerkManager.perks_changed (a card taken,
-## perks restored, a reset, a hero leaving) clears it.
-var _wood_off: int = -1
-
-var _valid_material: StandardMaterial3D
-var _invalid_material: StandardMaterial3D
+## PerkManager.perks_changed (a card taken, perks restored, a reset, a
+## hero leaving) makes it be worked out again.
+var _discount: PartyDiscount = PartyDiscount.new()
 
 
 func _ready() -> void:
-	_valid_material = make_ghost_material(Color(0.3, 1.0, 0.4, 0.55))
-	_invalid_material = make_ghost_material(Color(1.0, 0.3, 0.3, 0.55))
 	_load_definitions()
 	# PerkManager is the next autoload but one: connect once it is ready.
 	_connect_perks.call_deferred()
@@ -63,49 +69,37 @@ func _connect_perks() -> void:
 		PerkManager.perks_changed.connect(clear_cost_cache)
 
 
-## Forgets the cached Wood discount (cost_of works it out again).
+## Forgets the kept Wood discount (cost_of works it out again).
 func clear_cost_cache() -> void:
-	_wood_off = -1
+	_discount.forget()
 
 
-## What `definition` costs now: its `cost`, less the party's perks. The
-## Builder's Knack perk takes its `value` in Wood
-## off, never below 0; an item that drops to 0 is left out. Spending,
-## refunds, can-afford checks and the HUD's build menu all go through it.
+## What `definition` costs now: its `cost`, less the party's perks. Spending,
+## refunds, can-afford checks and the build bar all go through it.
 func cost_of(definition: BuildingDefinition) -> Dictionary:
 	if definition == null:
 		return {}
-	var cost: Dictionary = definition.cost.duplicate()
-	var wood_off: int = _wood_discount()
-	if wood_off > 0:
-		for key in cost.keys():
-			if StringName(key) == WOOD_ID:
-				var left: int = maxi(0, int(cost[key]) - wood_off)
-				if left > 0:
-					cost[key] = left
-				else:
-					cost.erase(key)
-	return cost
+	return less_perks(definition.cost)
 
 
-func _wood_discount() -> int:
-	if _wood_off < 0:
-		_wood_off = _party_wood_discount()
-	return _wood_off
+## `price` as the party pays it. All that is built or upgraded is paid for
+## through this.
+func less_perks(price: Dictionary) -> Dictionary:
+	return _discount.off(price, get_tree())
 
 
-func _party_wood_discount() -> int:
-	var party: Array[Node] = get_tree().get_nodes_in_group("player")
-	party.append_array(get_tree().get_nodes_in_group("companions"))
-	for member in party:
-		if PerkManager.has_flag(member, BUILDERS_KNACK):
-			var perk: PerkDefinition = PerkManager.get_definition(BUILDERS_KNACK)
-			return roundi(perk.value) if perk != null else 0
-	return 0
-
-
+## The buildings on the build bar, in its order: all but those the profile
+## has not unlocked. BuildOffer says which of them can be built yet.
 func get_known_definitions() -> Array[BuildingDefinition]:
-	return _definitions
+	return _definitions.filter(func(definition: BuildingDefinition) -> bool: return BuildingUnlocks.is_open(definition.id))
+
+
+## Every building there is: also those not unlocked and those that only an
+## upgrade makes.
+func get_all_definitions() -> Array[BuildingDefinition]:
+	var all: Array[BuildingDefinition] = []
+	all.assign(_by_id.values())
+	return all
 
 
 func get_definition(id: StringName) -> BuildingDefinition:
@@ -116,12 +110,21 @@ func get_active_definition() -> BuildingDefinition:
 	return _active_definition
 
 
+## Whether the chosen building can go where the ghost stands now.
+func can_place_here() -> bool:
+	return _is_valid
+
+
 func is_in_build_mode() -> bool:
 	return _ghost != null
 
 
 func enter_build_mode(definition: BuildingDefinition) -> bool:
-	if definition == null or definition.get_scene() == null:
+	return definition != null and BuildOffer.is_on(definition) and _show_ghost_of(definition)
+
+
+func _show_ghost_of(definition: BuildingDefinition) -> bool:
+	if definition.get_scene() == null:
 		return false
 	if is_in_build_mode():
 		_destroy_ghost()
@@ -132,6 +135,22 @@ func enter_build_mode(definition: BuildingDefinition) -> bool:
 	build_mode_entered.emit(definition)
 	_update_validity(false, true)  # force initial emit
 	return true
+
+
+## Picks up a finished building: build mode with it as the ghost, until it
+## is put down or the move is cancelled (exit_build_mode, nightfall). One
+## that stands can be moved whether or not it is on offer now.
+func start_move(building: Building) -> bool:
+	if BuildingMove.reason_off(building) != "" or not _show_ghost_of(building.definition):
+		return false
+	_ghost_yaw_degrees = building.global_rotation_degrees.y
+	_move = BuildingMove.new(building)
+	return true
+
+
+## Whether build mode is on for moving a building, not for a new one.
+func is_moving() -> bool:
+	return _move != null
 
 
 func exit_build_mode() -> void:
@@ -149,52 +168,128 @@ func _unhandled_input(event: InputEvent) -> void:
 		if is_in_build_mode():
 			exit_build_mode()
 		else:
-			var first: BuildingDefinition = _definitions[0] if not _definitions.is_empty() else null
-			if first != null:
-				enter_build_mode(first)
+			for definition in get_known_definitions():
+				if enter_build_mode(definition):
+					break
 		return
 
 	if not is_in_build_mode():
 		return
 
 	if event.is_action_pressed("rotate_building"):
-		_ghost_yaw_degrees = fmod(_ghost_yaw_degrees + 90.0, 360.0)
+		if _row == null:
+			_ghost_yaw_degrees = fmod(_ghost_yaw_degrees + 90.0, 360.0)
 		get_viewport().set_input_as_handled()
 	elif _selected_number(event) > 0:
 		_select_index(_selected_number(event) - 1)
 	elif event.is_action_pressed("confirm_build"):
-		_try_confirm()
+		if _active_definition.draws_lines and not is_moving():
+			_begin_row()
+		else:
+			_try_confirm()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("cancel_build") or event.is_action_pressed("pause"):
-		exit_build_mode()
+		if _row != null:
+			_drop_row()
+		else:
+			exit_build_mode()
 		get_viewport().set_input_as_handled()
 
 
 func _process(_delta: float) -> void:
 	if not is_in_build_mode():
 		return
+	if is_moving() and not _move.can_go_on():
+		exit_build_mode()
+		return
 	_update_ghost_transform()
-	_update_validity(_compute_validity(), false)
+	if _row == null:
+		_update_validity(_compute_validity(), false)
+		return
+	_lay_row()
+	# Asked for, not waited for as an event: the button may be let go over
+	# the HUD, or while the game is paused.
+	if not Input.is_action_pressed("confirm_build"):
+		_finish_row()
 
 
-## Which build number key (1-7) the event presses, or 0.
+## Which building the number key pressed stands for, counted along the build
+## bar: 1-9, then 10 for the 0 key. 0 when it is none of them.
 func _selected_number(event: InputEvent) -> int:
-	for n in range(1, 8):
+	for n in range(1, NUMBER_KEYS + 1):
 		if event.is_action_pressed("select_building_%d" % n):
 			return n
 	return 0
 
 
 func _select_index(idx: int) -> void:
-	if idx < 0 or idx >= _definitions.size():
+	var known: Array[BuildingDefinition] = get_known_definitions()
+	if idx >= 0 and idx < known.size():
+		choose(known[idx])
+
+
+## The number key of the building at `idx` along the build bar: "1" to
+## "9", then "0"; blank for the rest, which are by click only.
+static func number_key(idx: int) -> String:
+	return str((idx + 1) % 10) if idx < NUMBER_KEYS else ""
+
+
+## The player picks `definition` in build mode, by its picture on the
+## build bar or its number key. One not on offer yet leaves the choice as
+## it was. Not during a move.
+func choose(definition: BuildingDefinition) -> void:
+	if not is_in_build_mode() or is_moving() or definition == _active_definition:
 		return
-	var next_def: BuildingDefinition = _definitions[idx]
-	if next_def == _active_definition:
+	if BuildOffer.is_on(definition):
+		enter_build_mode(definition)
+	else:
+		choice_refused.emit(definition, BuildOffer.reason_off(definition))
+
+
+func _begin_row() -> void:
+	_update_ghost_transform()
+	if _has_ground_hit:
+		var line: FenceLine = FenceLine.new(_cursor, _ghost.global_transform, _active_definition.footprint_size, _snapped)
+		_row = FenceRow.new(_active_definition, line, _ghost)
+
+
+func _lay_row() -> void:
+	_update_validity(_row.lay(_cursor, cost_of(_active_definition)), false)
+	_row.show_paid()
+
+
+func _finish_row() -> void:
+	var is_click: bool = _row.is_single()
+	var places: Array[Transform3D] = _row.paid_places()
+	_drop_row()
+	if is_click:
+		_try_confirm()  # which may take a blueprint back
 		return
-	enter_build_mode(next_def)
+	for place in places:
+		_pay_and_place(place)
+	_update_validity(_compute_validity(), true)
+
+
+## Ends the drag and places nothing.
+func _drop_row() -> void:
+	if _row != null:
+		_row.drop()
+	_row = null
+
+
+func _pay_and_place(where: Transform3D) -> void:
+	var cost: Dictionary = cost_of(_active_definition)
+	if get_tree().current_scene == null or not ResourceManager.spend_costs(cost):
+		return
+	# It refunds what was paid, even if the perks change before it is
+	# taken back (the save keeps it too).
+	place_blueprint(_active_definition, where, cost)
 
 
 func _try_confirm() -> void:
+	if is_moving():
+		_put_down()
+		return
 	var unstarted: Building = _blueprint_under_ghost()
 	if unstarted != null:
 		remove_blueprint(unstarted)
@@ -204,15 +299,24 @@ func _try_confirm() -> void:
 		return
 	if _active_definition == null or _active_definition.get_scene() == null:
 		return
-	var cost: Dictionary = cost_of(_active_definition)
-	if get_tree().current_scene == null or not ResourceManager.spend_costs(cost):
-		return
-	# It refunds what was paid, even if the perks change before it is
-	# taken back (the save keeps it too).
-	place_blueprint(_active_definition, _ghost.global_transform if _ghost != null else Transform3D.IDENTITY, cost)
+	_pay_and_place(_ghost.global_transform if _ghost != null else Transform3D.IDENTITY)
 	# Force a validity re-eval so the ghost flips to red if the cost can
 	# no longer be afforded after spending.
 	_update_validity(_compute_validity(), true)
+
+
+func _put_down() -> void:
+	if not _is_valid or not _move.can_go_on():
+		return
+	var building: Building = _move.building
+	_move.put_down(_ghost.global_transform)
+	building_moved.emit(building)
+	exit_build_mode()
+
+
+## The building the ghost may overlap and does not snap to, or null.
+func _moved_building() -> Building:
+	return _move.building if is_moving() else null
 
 
 ## Puts down a paid-for blueprint of `definition` at `where`. `paid` is
@@ -235,8 +339,7 @@ func remove_blueprint(building: Building) -> bool:
 		return false
 	if building.definition != null:
 		var paid: Dictionary = building.paid_cost() if building.has_paid_cost() else cost_of(building.definition)
-		for id in paid.keys():
-			ResourceManager.add(StringName(id), int(paid[id]))
+		ResourceManager.refund(paid)
 	Fx.burst(&"dust", building.global_position)
 	AudioManager.play_sfx(&"ui_click")
 	building.remove_from_group(Building.BLUEPRINT_GROUP)
@@ -245,31 +348,44 @@ func remove_blueprint(building: Building) -> bool:
 	return true
 
 
-## The oldest blueprint still waiting (the hero's next job).
-func next_blueprint() -> Building:
-	for node in get_tree().get_nodes_in_group(Building.BLUEPRINT_GROUP):
-		var building: Building = node as Building
-		if building != null and is_instance_valid(building) and building.current_hp > 0 and not building.is_queued_for_deletion():
-			return building
-	return null
+## The blueprint or upgrade that has waited longest (the hero's next job).
+func next_build_site() -> Building:
+	var oldest: Building = null
+	for group in [Building.BLUEPRINT_GROUP, Upgrade.GROUP]:
+		for node in get_tree().get_nodes_in_group(group):
+			var building: Building = node as Building
+			if building != null and building.is_standing() and (oldest == null or building.site_number < oldest.site_number):
+				oldest = building
+	return oldest
 
 
 ## Called by Building.complete_construction(): the builder (or the
 ## player) gets the build XP.
 func on_construction_finished(building: Building, builder: Node) -> void:
+	_award_build_xp(builder, &"build")
+	building_completed.emit(building)
+
+
+## Called by Upgrade: `building` has become what it was upgraded to. Its XP
+## has a source of its own, since only new buildings count as built.
+func on_upgrade_finished(building: Building, builder: Node) -> void:
+	_award_build_xp(builder, &"upgrade")
+	building_upgraded.emit(building)
+
+
+func _award_build_xp(builder: Node, source: StringName) -> void:
 	var earner: Node = builder
 	if earner == null:
 		var players: Array = get_tree().get_nodes_in_group("player")
 		earner = players[0] if not players.is_empty() else null
 	if earner != null:
-		ProgressionManager.award_xp(earner, BUILD_XP_REWARD, &"build")
-	building_completed.emit(building)
+		ProgressionManager.award_xp(earner, BUILD_XP_REWARD, source)
 
 
 func _blueprint_under_ghost() -> Building:
-	if _ghost_footprint == null or not _has_ground_hit:
+	if _ghost == null or not _has_ground_hit:
 		return null
-	for body in _ghost_footprint.get_overlapping_bodies():
+	for body in _ghost.blockers():
 		var building: Building = body as Building
 		if building != null and is_instance_valid(building) and building.is_blueprint() and building.build_progress <= 0.0:
 			return building
@@ -277,56 +393,22 @@ func _blueprint_under_ghost() -> Building:
 
 
 func _spawn_ghost(definition: BuildingDefinition) -> bool:
-	var scene_root: Node = get_tree().current_scene
-	if scene_root == null:
+	if get_tree().current_scene == null:
 		return false
-	var instance: Node = definition.get_scene().instantiate()
-	var ghost: Node3D = instance as Node3D
-	if ghost == null:
-		instance.queue_free()
-		return false
-	ghost.name = GHOST_NODE_NAME
-	ghost.set_meta(&"build_ghost", true)
-
-	# Disable physics on the root so the ghost neither blocks nor is hit.
-	var sb: StaticBody3D = ghost as StaticBody3D
-	if sb != null:
-		sb.collision_layer = 0
-		sb.collision_mask = 0
-
-	# Cache the mesh instances so we can flip materials cheaply.
-	_ghost_meshes.clear()
-	_collect_meshes(ghost, _ghost_meshes)
-	for mesh in _ghost_meshes:
-		mesh.material_override = _invalid_material
-
-	# Add the footprint area for overlap detection.
-	_ghost_footprint = Area3D.new()
-	_ghost_footprint.name = FOOTPRINT_NODE_NAME
-	_ghost_footprint.collision_layer = 0
-	_ghost_footprint.collision_mask = 30  # resources, buildings, mobs, characters
-	_ghost_footprint.monitoring = true
-	_ghost_footprint.monitorable = false
-	var shape: CollisionShape3D = CollisionShape3D.new()
-	var box: BoxShape3D = BoxShape3D.new()
-	box.size = definition.footprint_size
-	shape.shape = box
-	# Lift the footprint up so it sits on the ground rather than half-buried.
-	shape.transform = Transform3D(Basis(), Vector3(0, definition.footprint_size.y * 0.5, 0))
-	_ghost_footprint.add_child(shape)
-	ghost.add_child(_ghost_footprint)
-
-	scene_root.add_child(ghost)
-	_ghost = ghost
+	_ghost = BuildGhost.new(definition)
+	get_tree().current_scene.add_child(_ghost)
 	return true
 
 
 func _destroy_ghost() -> void:
+	if is_moving():
+		_move.end()
+		_move = null
+	_drop_row()
 	if _ghost != null and is_instance_valid(_ghost):
 		_ghost.queue_free()
 	_ghost = null
-	_ghost_footprint = null
-	_ghost_meshes.clear()
+	_snapped = null
 	_has_ground_hit = false
 	_is_valid = false
 
@@ -361,10 +443,15 @@ func _update_ghost_transform() -> void:
 		_ghost.visible = false
 		_has_ground_hit = false
 		return
-	_ghost.visible = true
-	_ghost.global_position = hit.position
-	_ghost.rotation_degrees.y = _ghost_yaw_degrees
+	_cursor = hit.position
 	_has_ground_hit = true
+	if _row != null:
+		return  # _lay_row puts the row's ghosts in place
+	_ghost.visible = true
+	var yaw: float = deg_to_rad(_ghost_yaw_degrees)
+	_snapped = FenceSnap.find(_cursor, yaw, _active_definition.footprint_size,
+		FenceSnap.standing(get_tree(), _active_definition.snap_family, _moved_building()))
+	_ghost.global_transform = _snapped.place if _snapped != null else Transform3D(Basis(Vector3.UP, yaw), _cursor)
 
 
 func _compute_validity() -> bool:
@@ -372,49 +459,18 @@ func _compute_validity() -> bool:
 		return false
 	if _active_definition == null:
 		return false
-	if not ResourceManager.can_afford(cost_of(_active_definition)):
+	if not is_moving() and not (BuildOffer.is_on(_active_definition) and ResourceManager.can_afford(cost_of(_active_definition))):
 		return false
-	if _ghost_footprint == null:
-		return false
-	# Force the physics server to update overlap state for the freshly
-	# moved area before we query it.
-	for body in _ghost_footprint.get_overlapping_bodies():
-		if body == null or not is_instance_valid(body):
-			continue
-		if body.is_in_group(GROUND_GROUP):
-			continue
-		return false
-	return true
+	return _ghost != null and _ghost.blockers(_moved_building()).is_empty()
 
 
 func _update_validity(is_valid: bool, force: bool) -> void:
 	if not force and is_valid == _is_valid:
 		return
 	_is_valid = is_valid
-	var material: StandardMaterial3D = _valid_material if is_valid else _invalid_material
-	for mesh in _ghost_meshes:
-		if mesh != null and is_instance_valid(mesh):
-			mesh.material_override = material
+	if _ghost != null:
+		_ghost.show_valid(is_valid)
 	placement_validity_changed.emit(is_valid)
-
-
-func _collect_meshes(node: Node, out: Array[MeshInstance3D]) -> void:
-	for child in node.get_children():
-		# Range rings (Glow Lantern) keep their own faint look as a preview.
-		if child is MeshInstance3D and not child.has_meta(&"build_ghost_keep"):
-			out.append(child)
-		if child.get_child_count() > 0:
-			_collect_meshes(child, out)
-
-
-## The see-through look of the build-mode ghost.
-static func make_ghost_material(color: Color) -> StandardMaterial3D:
-	var material: StandardMaterial3D = StandardMaterial3D.new()
-	material.albedo_color = color
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	return material
 
 
 func _load_definitions() -> void:
@@ -429,7 +485,8 @@ func _load_definitions() -> void:
 		elif def.get_scene() == null:
 			push_warning("BuildManager: %s has no scene; skipping" % loaded.resource_path)
 		else:
-			_definitions.append(def)
+			if def.in_build_bar:
+				_definitions.append(def)
 			_by_id[def.id] = def
 	_definitions.sort_custom(_compare_definitions)
 

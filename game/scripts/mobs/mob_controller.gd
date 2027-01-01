@@ -7,7 +7,8 @@ extends CharacterBody3D
 ## campfire and attack whatever blocks the way (fences first, then the
 ## campfire itself). If the boy or a companion comes within
 ## `aggro_radius`, the mob chases and attacks them instead until they
-## escape or are knocked out. Lit torches slow mobs down.
+## escape or are knocked out. Lit torches slow mobs down, and a Scarecrow
+## draws imps to itself.
 ##
 ## Mobs rise out of the ground when spawned (they cannot move or be
 ## targeted by their own AI until the rise finishes) and collapse into
@@ -36,10 +37,9 @@ const PICKUP_SCENE: PackedScene = preload("res://scenes/world/ItemPickup.tscn")
 @export var hp_bar_height: float = 1.75
 
 var current_hp: int = 0
-## Set by the spawner before the mob enters the tree: endless nights
-## past the story make mobs tougher, and an omen can make imps weaker
-## (1 = the definition's HP).
-var hp_multiplier: float = 1.0
+## What tonight makes of its definition's numbers. Set by the spawner
+## before the mob enters the tree.
+var strength: MobStrength = MobStrength.new()
 ## Set by the spawner: whether it may drop its loot (Swarm Night's extra
 ## imps have none).
 var carries_loot: bool = true
@@ -48,6 +48,8 @@ var state: int = State.MOVING_TO_TARGET
 var _base: Node3D = null
 var _chase_target: Node3D = null
 var _attack_target: Node = null
+## The Scarecrow it goes for, until that falls or a character comes close.
+var _lure: Scarecrow = null
 var _attack_cooldown_remaining: float = 0.0
 var _last_damage_source: Node = null
 var _knockback: Vector3 = Vector3.ZERO
@@ -59,6 +61,7 @@ var loot_amount: int = 0
 var is_fleeing: bool = false
 var _home: Vector3 = Vector3.ZERO
 var _home_set: bool = false
+var _headway: Headway = Headway.new()
 
 var _hp_bar: HealthBar3D = null
 
@@ -84,9 +87,9 @@ func _ready() -> void:
 	_play_spawn_fx.call_deferred()
 
 
-## Full health: the definition's HP times hp_multiplier.
+## Full health: the definition's HP, as the night has it.
 func max_hp() -> int:
-	return maxi(1, roundi(definition.max_hp * hp_multiplier)) if definition != null else 1
+	return maxi(1, roundi(definition.max_hp * strength.hp)) if definition != null else 1
 
 
 func _play_spawn_fx() -> void:
@@ -179,26 +182,43 @@ func _tick_thief(delta: float) -> void:
 			if _visual != null:
 				_visual.set_move_clip(&"flee")
 			return
-		var stash: Node3D = _find_stash()
+		var planter: BerryPlanter = BerryPlanter.tempting(get_tree(), global_position)
+		var stash: Node3D = planter if planter != null else _find_stash()
 		if stash == null:
 			is_fleeing = true
 			return
 		target = stash.global_position
 		if _flat_to(target).length() <= definition.attack_range + _footprint_radius(stash):
-			_steal()
+			if planter != null:
+				_raid(planter)
+			else:
+				_steal()
 			is_fleeing = true
 			if _visual != null:
 				_visual.set_move_clip(&"flee")
 			return
 	var to_target: Vector3 = _flat_to(target)
-	var speed: float = definition.move_speed * _slow_factor()
+	var speed: float = definition.move_speed * strength.speed * _slow_factor()
 	velocity = to_target.normalized() * speed + _knockback
 	velocity.y = 0.0
 	move_and_slide()
+	_bite_through(delta)
 	_knockback = _knockback.move_toward(Vector3.ZERO, KNOCKBACK_DECAY * KNOCKBACK_DISTANCE * delta * 4.0)
 	if _visual != null:
 		_visual.set_locomotion(Vector2(velocity.x, velocity.z).length())
-		_visual.face(velocity, delta)
+		_visual.face(to_target if state == State.ATTACKING else velocity, delta)
+
+
+## Shut out of where it is going, or shut in with its loot, a thief bites
+## what stands in its way; where it can slip past it does not.
+func _bite_through(delta: float) -> void:
+	var is_stuck: bool = _headway.seconds_without(global_position, delta) >= definition.thief_patience_seconds
+	var blocker: Building = _find_blocker() as Building if is_stuck else null
+	if blocker != null:
+		_try_attack(blocker)
+	elif state == State.ATTACKING:
+		state = State.MOVING_TO_TARGET
+		_attack_target = null
 
 
 func _flat_to(point: Vector3) -> Vector3:
@@ -236,16 +256,26 @@ func _steal() -> void:
 		return
 	var amount: int = mini(definition.steal_amount, best_count)
 	ResourceManager.spend(best, amount)
-	loot_id = best
+	_carry_off(best, amount)
+
+
+## Takes all the berries off a planter.
+func _raid(planter: BerryPlanter) -> void:
+	var item: StringName = planter.patch().definition.id
+	_carry_off(item, planter.patch().take_all())
+
+
+func _carry_off(item: StringName, amount: int) -> void:
+	loot_id = item
 	loot_amount = amount
-	var item_def: ResourceDefinition = ResourceManager.get_definition(best)
+	var item_def: ResourceDefinition = ResourceManager.get_definition(item)
 	Fx.icon_popup(self, item_def.icon if item_def != null else null, "-%d" % amount, Color(1.0, 0.5, 0.45))
 	AudioManager.play_sfx(&"gremlin_steal", global_position)
 	GameManager.record(&"stolen", amount)
-	PlaytestLog.write("gremlin_stole id=%s amount=%d day=%d" % [best, amount, TimeManager.day_number])
+	PlaytestLog.write("gremlin_stole id=%s amount=%d day=%d" % [item, amount, TimeManager.day_number])
 	if _visual != null:
 		_visual.play_action(&"steal", 1.4)
-	stole.emit(self, best, amount)
+	stole.emit(self, item, amount)
 
 
 ## Reached the forest edge: gone, with whatever it carries.
@@ -273,7 +303,8 @@ func _drop_loot() -> void:
 	loot_amount = 0
 
 
-## Holds the mob in place (snap traps). Longer stuns replace shorter.
+## Holds the mob in place (snap traps, the Camp Bell); a blow on its way
+## does not land. Longer stuns replace shorter.
 func stun(seconds: float) -> void:
 	_stun_remaining = maxf(_stun_remaining, seconds)
 
@@ -320,7 +351,7 @@ func _physics_process(delta: float) -> void:
 		_spawn_remaining -= delta
 		return
 	if _stun_remaining > 0.0:
-		# Held by a snap trap: no moving, no attacking.
+		# Held by a snap trap or the Camp Bell: no moving, no attacking.
 		_stun_remaining -= delta
 		velocity = Vector3.ZERO
 		if _visual != null:
@@ -343,8 +374,12 @@ func _physics_process(delta: float) -> void:
 
 	var destination: Vector3 = global_position
 	var siege_target: Node3D = null
-	if _chase_target == null and definition.prefers_buildings:
+	if _chase_target != null:
+		_lure = null
+	elif definition.prefers_buildings:
 		siege_target = _find_siege_target()
+	elif definition.follows_lures:
+		siege_target = _find_lure()
 	if _chase_target != null:
 		destination = _chase_target.global_position
 	elif siege_target != null:
@@ -371,7 +406,7 @@ func _physics_process(delta: float) -> void:
 		move_and_slide()
 		_try_attack(direct_target)
 	else:
-		var speed: float = definition.move_speed * _slow_factor()
+		var speed: float = definition.move_speed * strength.speed * _slow_factor()
 		velocity = (to_dest / distance) * speed if distance > 0.05 else Vector3.ZERO
 		velocity += _knockback
 		velocity.y = 0.0
@@ -419,6 +454,8 @@ func _land_attack(target_or_freed: Variant) -> void:
 	if target == null or not target.has_method("take_damage"):
 		return
 	var delayed: bool = definition.attack_hit_delay > 0.0
+	if delayed and is_stunned():
+		return
 	if delayed:
 		var target_3d: Node3D = target as Node3D
 		var toward: Vector3 = Vector3.ZERO
@@ -433,12 +470,12 @@ func _land_attack(target_or_freed: Variant) -> void:
 		if _is_character(target) and toward.length() > definition.attack_range + DODGE_MARGIN:
 			PlaytestLog.write("attack_dodged mob=%s" % definition.id)
 			return
-	var damage: int = definition.attack_damage
+	var factor: float = strength.hero_damage
 	if target is Building:
-		damage = int(round(damage * definition.building_damage_multiplier))
+		factor = definition.building_damage_multiplier
 	elif target is BaseCore:
-		damage = int(round(damage * definition.campfire_damage_multiplier))
-	target.take_damage(damage, self)
+		factor = definition.campfire_damage_multiplier * strength.campfire_damage
+	target.take_damage(roundi(definition.attack_damage * factor), self)
 	# A beast that flattens a building beats its chest.
 	if delayed and target is Building and (target as Building).current_hp <= 0 and _visual != null:
 		_visual.play_action(&"roar", 1.2)
@@ -515,6 +552,12 @@ func _find_siege_target() -> Node3D:
 			best_d = d
 			best = building
 	return best
+
+
+func _find_lure() -> Scarecrow:
+	if not is_instance_valid(_lure) or not _lure.is_standing():
+		_lure = Scarecrow.luring(get_tree(), global_position)
+	return _lure
 
 
 func _footprint_radius(node: Node3D) -> float:

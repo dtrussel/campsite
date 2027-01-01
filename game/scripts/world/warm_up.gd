@@ -93,9 +93,12 @@ func _look_of(scene: PackedScene) -> Node3D:
 
 func _buildings() -> Node3D:
 	var all: Node3D = Node3D.new()
-	for building in BuildManager.get_known_definitions():
+	# Unlocked or not: a badge can open one mid-run, and a run keeps those it has.
+	for building in BuildManager.get_all_definitions():
 		all.add_child(_look_of(building.get_scene()))
 	all.add_child(_look_of(Torch.SCENE))
+	for rank in range(2, BaseCore.MAX_RANK + 1):
+		all.add_child(BaseCore.look_of(rank))
 	return all
 
 
@@ -104,7 +107,7 @@ func _buildings() -> Node3D:
 func _effects() -> Node3D:
 	var materials: Array[Material] = [
 		Fx.particle_material(true), Fx.particle_material(false),
-		PointerCommands.marker_material(Color.WHITE), BuildManager.make_ghost_material(Color.WHITE),
+		PointerCommands.marker_material(Color.WHITE), BuildGhost.make_material(Color.WHITE),
 		ToolLook.glow_material(),
 	]
 	var all: Node3D = Node3D.new()
@@ -122,7 +125,7 @@ func _effects() -> Node3D:
 	(stake.mesh as BoxMesh).material = StandardMaterial3D.new()
 	Stylize.apply_mesh(stake, "prop")
 	all.add_child(stake)
-	for shader in [Building.BUILD_SHADER, Building.GHOST_SHADER, PointerCommands.RIM_SHADER]:
+	for shader in [SiteLook.BUILD_SHADER, SiteLook.GHOST_SHADER, PointerCommands.RIM_SHADER]:
 		var material: ShaderMaterial = ShaderMaterial.new()
 		material.shader = shader
 		material.set_shader_parameter("albedo_texture", PAINTING)
