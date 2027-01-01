@@ -7,7 +7,7 @@
 script = ExtResource("1_def")
 id = &"wide_trap"
 display_name = "Wide Trap"
-description = "Longer jaws for a whole bunch: each snap catches up to 3 Shadow Imps, 15 damage each, and holds them still. 5 snaps, then it breaks."
+description = "Longer jaws: each snap catches up to 3 Shadow Imps, 15 damage each, and they are stuck. 5 snaps, then it breaks."
 scene_path = "res://scenes/buildings/WideTrap.tscn"
 cost = {
 &"wood": 5,

@@ -3,7 +3,7 @@ extends Node
 ## Captures screenshots of the key screens for visual review. Needs a
 ## real renderer (not --headless), e.g. under xvfb-run. Give it the output
 ## folder, and then `omens` for the omen pictures alone, or `help` for the
-## help screen as each hero and the loading tips.
+## help screens and the loading tips.
 
 const OUT_DIR: String = "user://screenshots/"
 var _out: String = ""
@@ -592,8 +592,15 @@ func _story_card(hud: Node) -> StoryCard:
 	return StoryCard.find_open(hud)
 
 
-## The help screen as Leo and as Nela, and every loading tip.
+## The help screen as Leo and as Nela, the title's list of the controls, and
+## every loading tip.
 func _help_shots() -> void:
+	var title: Node = load("res://scenes/ui/TitleScreen.tscn").instantiate()
+	add_child(title)
+	title.call("_on_toggle_controls")
+	await _settle(0.5)
+	_shot("help_title")
+	title.queue_free()
 	for hero in [&"leo", &"nela"]:
 		var config: RunConfig = RunConfig.for_chapter(1)
 		config.set_party(hero)

@@ -255,7 +255,7 @@ const PICTURE_GUIDE: Array = [
 	["mouse_right", "portrait_imp", "Fight"],
 	["mouse_right", "tree", "Chop"],
 	["mouse_right", "bush", "Pick"],
-	["mouse_right", "campfire", "Craft"],
+	["mouse_right", "campfire", "Craft, grow camp"],
 	["mouse_right", "glyph:hammer", "Fix"],
 	["key:Q", "torch", "Torch"],
 	["key:R", "berries", "Eat"],
@@ -263,6 +263,7 @@ const PICTURE_GUIDE: Array = [
 	["key:B", "fence", "Build"],
 	["key:F G T Y V", "{companion_portrait}", "{companion}"],
 	["key:N", "glyph:moon", "Night"],
+	["mouse_left", "wall", "Upgrade, move"],
 ]
 
 

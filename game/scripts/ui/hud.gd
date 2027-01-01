@@ -360,8 +360,8 @@ func _build_hero_bar(root: Control) -> void:
 		[&"torch", "torch", "Q", "Plant a torch (Q). Craft torches at the campfire."],
 		[&"eat", "berries", "R", "Eat (R): a Berry Snack gives +35 HP, else 2 berries give +15 HP"],
 		[&"bandage", "bandage", "X", "Put a bandage on %s (X, close by): +25 HP, or wakes them up" % companion.display_name],
-		[&"craft", "campfire", "C", "Crafting (C, near the campfire or a Crafting Table)"],
-		[&"build", "fence", "B", "Build (B): choose a building by its picture or its number"],
+		[&"craft", "campfire", "C", "Crafting (C, near the campfire or a Crafting Table). At the campfire you can grow the camp too."],
+		[&"build", "fence", "B", "Build (B): pick a picture or press its number. To upgrade or move a building that stands, click it."],
 	]
 	var move: SignatureMove = hero.signature_move
 	if move != null:

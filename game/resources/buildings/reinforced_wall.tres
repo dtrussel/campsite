@@ -14,7 +14,7 @@ effect = "Mobs that bite it take 4 damage a bite"
 script = ExtResource("1_def")
 id = &"reinforced_wall"
 display_name = "Reinforced Wall"
-description = "Stones packed in clay: three times as tough as a fence. Bramble Beasts need a long time to break it."
+description = "Stones packed in clay: three times as tough as a fence. Drag to place a whole row."
 scene_path = "res://scenes/buildings/ReinforcedWall.tscn"
 cost = {
 &"stone": 3,

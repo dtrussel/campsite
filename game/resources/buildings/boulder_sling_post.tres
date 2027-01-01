@@ -7,7 +7,7 @@
 script = ExtResource("1_def")
 id = &"boulder_sling_post"
 display_name = "Boulder Sling Post"
-description = "A Watch Post that lobs boulders: hits twice as hard, and every mob within 1.5 m of the one it aims at, up to 5 m away."
+description = "A Watch Post that throws boulders 5 m far: each one hits a whole group, twice as hard."
 scene_path = "res://scenes/buildings/BoulderSlingPost.tscn"
 cost = {
 &"wood": 7,
