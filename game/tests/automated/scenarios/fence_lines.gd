@@ -18,6 +18,7 @@ func run() -> void:
 	await _check_row_from_a_blueprint()
 	await _check_dropped_drags()
 	await _check_gate()
+	await _check_hole_beside_a_deeper_corner()
 	await _check_other_buildings()
 	BuildManager.exit_build_mode()
 
@@ -174,6 +175,52 @@ func _check_gate() -> void:
 	await _point_at(_middle + Vector3(1.6, 0, 0.1))
 	_check(not _ghosts()[0].is_shown_valid, "nothing else can stand on it")
 	await _clear(fence)
+
+
+## A corner fence that became a wall is deeper than it was. What falls out
+## of the row beside it can still be put back, by a click or by a drag.
+func _check_hole_beside_a_deeper_corner() -> void:
+	print("smoke: --- a hole beside an upgraded corner ---")
+	_raise_rank(3)
+	var fence: Building = _spawn_building(&"wooden_fence", _middle + Vector3(-1.6, 0, 0))
+	var corner: Building = _spawn_building(&"wooden_fence", _middle + Vector3(0.95, 0, 0.65))
+	corner.rotation.y = PI * 0.5
+	for id: StringName in [&"reinforced_wall", &"bramble_wall"]:
+		_stock_wood(20)
+		for item: StringName in [&"stone", &"clay", &"scrap"]:
+			ResourceManager.add(item, 20)
+		_check(Upgrade.order(corner, corner.definition.upgrades[0]), "the corner is upgraded")
+		corner.add_build_progress(60.0)
+		await _frames()
+		corner = _piece_at(_middle + Vector3(0.95, 0, 0.65))
+		_check(corner != null and corner.definition.id == id, "to a %s" % id)
+		for other: StringName in [&"wooden_fence", &"gate", &"reinforced_wall"]:
+			BuildManager.enter_build_mode(BuildManager.get_definition(other))
+			await _point_at(_middle + Vector3(0.1, 0, 0.1))
+			_check(_ghosts()[0].is_shown_valid and _ghosts()[0].global_position.distance_to(_middle) < 0.01, "a %s fits beside it" % other)
+			await _click()
+			_check(_blueprints().size() == 1, "and is placed")
+			await _clear()
+		_stock_wood(20)
+		BuildManager.enter_build_mode(BuildManager.get_definition(&"wooden_fence"))
+		await _drag(_middle + Vector3(-3.2, 0, 0.1), _middle + Vector3(0.0, 0, 0.1))
+		await _let_go()
+		_check(_piece_at(_middle) != null and _piece_at(_middle + Vector3(-3.2, 0, 0)) != null and _blueprints().size() == 2,
+			"a row drawn over the fence fills the hole too")
+		await _clear()
+	BuildManager.enter_build_mode(BuildManager.get_definition(&"wooden_fence"))
+	await _point_at(_middle + Vector3(1.6, 0, 0.7))
+	_check(_ghosts()[0].global_position.distance_to(_middle + Vector3(1.6, 0, 0.7)) < 0.1 and not _ghosts()[0].is_shown_valid,
+		"a fence run well into its side is red")
+	corner.queue_free()
+	await _clear(fence)
+
+
+func _piece_at(where: Vector3) -> Building:
+	for node in get_tree().get_nodes_in_group(Building.BUILDINGS_GROUP):
+		if (node as Building).global_position.distance_to(where) < 0.05 and not node.is_queued_for_deletion():
+			return node as Building
+	return null
 
 
 func _check_other_buildings() -> void:

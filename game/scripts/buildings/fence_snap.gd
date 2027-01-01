@@ -13,6 +13,10 @@ extends RefCounted
 const REACH: float = 0.9
 ## Pieces that share less than this (metres) touch and do not overlap.
 const TOUCH: float = 0.02
+## The depth of the family's thinnest pieces (metres). All of them stand on
+## the same lines, this wide, so that any can take another's place; what a
+## wall is deeper reaches past its line to both sides.
+const LINE_DEPTH: float = 0.3
 
 
 ## A piece that stands: its place, and its size with the length along x.
@@ -76,23 +80,36 @@ static func _spots(piece: Piece, yaw: float, size: Vector3) -> Array[Spot]:
 		if quarters % 2 == 0:
 			out.append(Spot.new(Transform3D(turned, end + outward * size.x * 0.5), end))
 			continue
-		# Over the end, its outer side flush with the piece's own.
+		# Over the end, its outer side flush with the piece's own line.
 		for way in [-1.0, 1.0]:
-			var middle: Vector3 = end + outward * size.z * 0.5 + across * way * (size.x - piece.size.z) * 0.5
+			var middle: Vector3 = end + outward * LINE_DEPTH * 0.5 + across * way * (size.x - LINE_DEPTH) * 0.5
 			out.append(Spot.new(Transform3D(turned, middle), end))
 	return out
 
 
 static func _is_free(place: Transform3D, size: Vector3, pieces: Array[Piece]) -> bool:
-	var own: PackedVector2Array = _outline(place, size)
+	var own: Piece = Piece.new(place, size)
 	for piece in pieces:
-		if not Geometry2D.intersect_polygons(own, _outline(piece.place, piece.size)).is_empty():
+		if overlap(own, piece):
 			return false
 	return true
 
 
-## The corners on the ground, drawn in so that touching is not overlapping.
-static func _outline(place: Transform3D, size: Vector3) -> PackedVector2Array:
+## Whether two pieces of the family stand in one another. At a right angle
+## only their lines count: a wall that a corner fence was upgraded to
+## reaches a little into the place beside it.
+static func overlap(a: Piece, b: Piece) -> bool:
+	var is_corner: bool = absf(a.place.basis.x.normalized().dot(b.place.basis.x.normalized())) < 0.5
+	return not Geometry2D.intersect_polygons(_ground_of(a, is_corner), _ground_of(b, is_corner)).is_empty()
+
+
+static func _ground_of(piece: Piece, is_line: bool) -> PackedVector2Array:
+	return outline(piece.place, Vector3(piece.size.x, piece.size.y, minf(piece.size.z, LINE_DEPTH) if is_line else piece.size.z))
+
+
+## The ground a footprint of `size` covers at `place`, drawn in so that
+## touching is not overlapping.
+static func outline(place: Transform3D, size: Vector3) -> PackedVector2Array:
 	var half: Vector2 = Vector2(size.x - TOUCH, size.z - TOUCH) * 0.5
 	var out: PackedVector2Array = []
 	for corner in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:

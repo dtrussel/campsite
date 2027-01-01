@@ -34,7 +34,8 @@ func test_turned_it_makes_a_corner_that_closes() -> void:
 	_check_at(_snap(1.0, 0.9, TURNED, [_piece(0, 0)]), 0.95, 0.65, TURNED,
 		"a turned fence covers the end, its outer side flush")
 	_check_at(_snap(1.0, -0.9, TURNED, [_piece(0, 0)]), 0.95, -0.65, TURNED, "to the other side too")
-	_check_at(_snap(1.0, 0.9, TURNED, [_piece(0, 0)], WALL), 1.025, 0.65, TURNED, "a deeper wall as well")
+	_check_at(_snap(1.0, 0.9, TURNED, [_piece(0, 0)], WALL), 0.95, 0.65, TURNED, "a deeper wall goes where a fence would")
+	_check_at(_snap(1.0, 0.9, TURNED, [_piece(0, 0, 0.0, WALL)]), 0.95, 0.65, TURNED, "and so does a fence at a wall")
 
 
 func test_it_takes_the_direction_of_what_it_joins() -> void:
@@ -64,3 +65,48 @@ func test_a_ring_closes() -> void:
 			ring.append(FenceSnap.Piece.new(spot.place, FENCE))
 	check(ring.size() == 4 and ring[3].place.origin.distance_to(Vector3(-0.65, 0, 0.95)) < 0.001,
 		"the last of four meets the first (%s)" % ring[-1].place.origin)
+
+
+## The sizes of the five pieces of the family, as their data has them.
+func _family() -> Dictionary:
+	var out: Dictionary = {}
+	for definition in BuildManager.get_all_definitions():
+		if definition.snap_family == &"fence":
+			out[definition.id] = definition.footprint_size
+	return out
+
+
+## A closed ring, two fences a side, drawn from end to end.
+func _ring() -> Array[FenceSnap.Piece]:
+	var ring: Array[FenceSnap.Piece] = [_piece(0, 0), _piece(1.6, 0), _piece(2.55, 0.65, TURNED), _piece(2.55, 2.25, TURNED),
+		_piece(1.9, 3.2), _piece(0.3, 3.2), _piece(-0.65, 2.55, TURNED), _piece(-0.65, 0.95, TURNED)]
+	return ring
+
+
+func test_what_falls_out_of_a_ring_can_be_put_back_as_any_piece() -> void:
+	var family: Dictionary = _family()
+	check_eq(family.size(), 5, "fence, gate, wall, reinforced gate and bramble wall")
+	check_eq(family.values().map(func(size: Vector3) -> float: return snappedf(size.z, 0.01)).min(), FenceSnap.LINE_DEPTH,
+		"the thinnest are as deep as the line they all stand on")
+	for standing in family:
+		for lost in 8:
+			for other in [standing, &"wooden_fence", &"reinforced_wall"]:
+				var ring: Array[FenceSnap.Piece] = _ring()
+				for i in ring.size():
+					ring[i].size = family[standing if i % 2 == 0 else other]
+				var hole: Transform3D = ring.pop_at(lost).place
+				for id in family:
+					var spot: FenceSnap.Spot = FenceSnap.find(hole.origin, hole.basis.get_euler().y, family[id], ring)
+					check(spot != null and spot.place.origin.distance_to(hole.origin) < 0.001,
+						"%s goes back in hole %d among %s and %s" % [id, lost, standing, other])
+
+
+func test_real_overlaps_are_still_found() -> void:
+	var wall: FenceSnap.Piece = _piece(0, 0, 0.0, WALL)
+	check(FenceSnap.overlap(_piece(1.5, 0), wall), "10 cm into the end of a wall in a row")
+	check(FenceSnap.overlap(_piece(1.55, 0, 0.0, WALL), wall), "5 cm into it")
+	check(FenceSnap.overlap(_piece(0, 0.35), wall), "a fence against the side of a wall")
+	check(FenceSnap.overlap(_piece(0, 0.9, TURNED), wall), "a fence run into the side of a wall, past what is its extra depth")
+	check(FenceSnap.overlap(_piece(0, 0, TURNED, WALL), wall), "a cross")
+	check(not FenceSnap.overlap(_piece(0, 0.95, TURNED), wall), "a fence that ends where a fence's side would be does not")
+	check(not FenceSnap.overlap(_piece(1.6, 0), wall), "nor one end to end")
