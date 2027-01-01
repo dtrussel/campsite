@@ -73,11 +73,20 @@ func _run_selftest() -> void:
 	for painting in ["grass_tex", "dirt_tex", "leaves_tex"]:
 		if ground != null and ground.get_shader_parameter(painting) is Texture2D:
 			paintings += 1
+	# Every campsite opens with its plan: lanes, and things to gather.
+	var campsites: int = 0
+	for campsite in Campsites.all():
+		var world: CampWorld = (load(CampWorld.SCENE) as PackedScene).instantiate() as CampWorld
+		world.set_up(campsite)
+		if not campsite.lanes.is_empty() and not campsite.groves.is_empty() and world.get_node("Resources").get_child_count() > 0:
+			campsites += 1
+		world.free()
 	# Floors, not exact counts: the six gathered resources,
 	# the camp's first buildings and a recipe.
-	var ok: bool = items >= 6 and buildings >= 2 and recipes >= 1 and instance != null and paintings == 3
-	print("selftest: items=%d buildings=%d recipes=%d ground_paintings=%d main_scene=%s -> %s" % [
-		items, buildings, recipes, paintings, instance != null, "OK" if ok else "FAILED"
+	var ok: bool = items >= 6 and buildings >= 2 and recipes >= 1 and instance != null and paintings == 3 \
+		and campsites >= 1 and campsites == Campsites.all().size()
+	print("selftest: items=%d buildings=%d recipes=%d campsites=%d ground_paintings=%d main_scene=%s -> %s" % [
+		items, buildings, recipes, campsites, paintings, instance != null, "OK" if ok else "FAILED"
 	])
 	if instance != null:
 		instance.free()

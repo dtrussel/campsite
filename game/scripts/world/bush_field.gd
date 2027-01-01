@@ -11,15 +11,6 @@ extends RefCounted
 ## FloweringBushes, and BushShadows, which casts for both. Plain ones make
 ## the foot of the forest wall all round the map (build_wall).
 
-## The camp's groups: where, how big, and whether it flowers. They stand
-## in the corners between the mob lanes, off the paths out to the groves.
-const GROUPS: Array = [
-	[Vector2(-6.5, -3.8), 1.1, true], [Vector2(-5.6, -5.0), 0.8, false],
-	[Vector2(-3.6, -7.6), 1.0, false],
-	[Vector2(5.8, -6.6), 0.95, true], [Vector2(8.0, -3.5), 1.1, false],
-	[Vector2(-5.7, 3.7), 1.05, false], [Vector2(-3.7, 6.5), 1.1, true],
-	[Vector2(5.0, 6.9), 0.9, true], [Vector2(9.2, 3.6), 1.15, false],
-]
 ## The bushes at the foot of the forest wall: how many are tried on each
 ## side of the map, between which distances from its middle, and how near
 ## to a lane's middle.
@@ -38,6 +29,7 @@ const YELLOW: Color = Color(1.0, 0.8, 0.2)
 ## white (FlowerField.build).
 var beds: Array = []
 
+var _campsite: CampsiteDefinition
 var _taken: Callable
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _plain: Array[Transform3D] = []
@@ -46,7 +38,8 @@ var _flowering: Array[Transform3D] = []
 
 ## `taken` tells whether something stands within a margin of a spot:
 ## func(spot: Vector2, margin: float) -> bool.
-func _init(taken: Callable) -> void:
+func _init(campsite: CampsiteDefinition, taken: Callable) -> void:
+	_campsite = campsite
 	_taken = taken
 	_rng.seed = 7707
 
@@ -54,7 +47,7 @@ func _init(taken: Callable) -> void:
 ## `wild`: the bushes outside the camp in flower, and `wild_plain`: those
 ## that are not.
 func build(world: Node3D, wild: Array[Transform3D], wild_plain: Array[Transform3D]) -> void:
-	for group: Array in GROUPS:
+	for group: Array in _campsite.bush_groups:
 		_grow_group(group[0], group[1], group[2])
 	_flowering.append_array(wild)
 	_plain.append_array(wild_plain)
@@ -80,8 +73,8 @@ func build_wall(world: Node3D) -> void:
 			var size: float = lerpf(0.75, 1.6, back) * rng.randf_range(0.85, 1.15)
 			var turn: float = rng.randf() * TAU
 			var p: Vector2 = sides[side] * lerpf(WALL_BAND.x, WALL_BAND.y, back) + (sides[side] as Vector2).orthogonal() * along
-			if absf(along) < WALL_LANE or sin(along * TAU / WALL_CLUMPS + 1.3 * back) < -0.35 \
-					or _taken.call(p, 0.4 * size) or WorldLayout.dirt_edge(p) < 0.5 * size:
+			if _campsite.near_lane(p, WALL_LANE) or sin(along * TAU / WALL_CLUMPS + 1.3 * back) < -0.35 \
+					or _taken.call(p, 0.4 * size) or _campsite.dirt_edge(p) < 0.5 * size:
 				continue
 			if spots.any(func(other: Transform3D) -> bool:
 					return other.origin.distance_to(Vector3(p.x, 0, p.y)) < 0.42 * (size + other.basis.get_scale().x)):
@@ -95,7 +88,7 @@ func _plant(world: Node3D, kind: String, mesh: ArrayMesh, spots: Array[Transform
 	var colours: Array[Color] = []
 	for i in spots.size():
 		colours.append(SHADES[i % SHADES.size()])
-	var field: PlantField = PlantField.new(kind, mesh, spots, colours, wind, gold)
+	var field: PlantField = PlantField.new(_campsite, kind, mesh, spots, colours, wind, gold)
 	world.add_child(field)
 	return field
 
@@ -113,7 +106,7 @@ func _grow_group(at: Vector2, size: float, flowers: bool) -> void:
 
 
 func _grow(p: Vector2, size: float, flowers: bool) -> void:
-	if WorldLayout.dirt_edge(p) < 0.35 * size or _taken.call(p, 0.35 * size) or WorldLayout.is_fought_on(p):
+	if _campsite.dirt_edge(p) < 0.35 * size or _taken.call(p, 0.35 * size) or _campsite.is_fought_on(p):
 		return
 	(_flowering if flowers else _plain).append(PlantField.standing(p, size, _rng.randf() * TAU))
 

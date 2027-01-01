@@ -4,7 +4,8 @@ extends Node
 ## camp by day, and by night with a full field of mobs, on each graphics
 ## quality, and for the four groves by day and night. Counts, not
 ## milliseconds, so any machine gives the same answer. Also checks that
-## GroundPaint has painted the ground, that grass makes way for a
+## GroundPaint has painted the ground, and paints it anew for another
+## campsite, that grass makes way for a
 ## building and that buttons keep their text whole when the window changes
 ## size (headless, the letters do not change with it). Needs a renderer
 ## but no graphics card, and a 1280x720 window (mesh detail follows it):
@@ -69,6 +70,7 @@ func _ready() -> void:
 	await _check_firelight()
 	await _check_makes_way()
 	await _check_button_text()
+	await _check_repaint()
 	print("frame_budget: PASSED" if _over == 0 else "frame_budget: FAILED")
 	get_tree().quit(0 if _over == 0 else 1)
 
@@ -127,6 +129,29 @@ func _check_ground() -> void:
 	print("frame_budget: %s the ground is painted: dirt in the yard %.2f, in the meadow %.2f" % [
 		"ok  " if painted else "FAIL", _at(dirt, yard), _at(dirt, meadow)])
 	if not painted:
+		_over += 1
+
+
+## Another campsite's ground takes the place of this one's, and Hollow
+## Wood's comes back after.
+func _check_repaint() -> void:
+	var material: ShaderMaterial = ShaderMaterial.new()
+	var crossing: CampsiteDefinition = CampsiteDefinition.new()
+	var path: CampsitePath = CampsitePath.new()
+	path.half_width = 1.0
+	path.points = PackedVector2Array([Vector2(0.0, -9.0), Vector2(8.0, -9.0)])
+	crossing.paths = [path]
+	var dirt: Array[float] = []
+	for campsite: CampsiteDefinition in [crossing, Campsites.hollow_wood()]:
+		GroundPaint.apply_to(material, campsite)
+		RenderingServer.render_loop_enabled = true
+		await _frames(4)
+		RenderingServer.render_loop_enabled = false
+		dirt.append(_at((material.get_shader_parameter("plan_dirt") as Texture2D).get_image(), Vector2(4.0, -9.0)))
+	var anew: bool = dirt[0] > 0.9 and dirt[1] < 0.1
+	print("frame_budget: %s the ground is painted for the campsite: dirt on another's path %.2f, there in Hollow Wood %.2f" % [
+		"ok  " if anew else "FAIL", dirt[0], dirt[1]])
+	if not anew:
 		_over += 1
 
 

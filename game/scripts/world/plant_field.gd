@@ -3,7 +3,7 @@ extends MultiMeshInstance3D
 
 ## PlantField
 ##
-## All the plants of one kind on the map, drawn in one go (plant.gdshader).
+## All the plants of one kind on a campsite, drawn in one go (plant.gdshader).
 ## `spots` says where each stands. Those under a building are hidden while
 ## it stands (MakesWay). In the yard and the mob lanes a plant too tall for
 ## them is made smaller, so that it hides no mob.
@@ -15,14 +15,14 @@ const GROUP: StringName = &"plant_fields"
 var spots: Array[Transform3D] = []
 
 
-func _init(kind: String, mesh: ArrayMesh, at: Array[Transform3D], colours: Array[Color], wind: float, gold: float) -> void:
+func _init(campsite: CampsiteDefinition, kind: String, mesh: ArrayMesh, at: Array[Transform3D], colours: Array[Color], wind: float, gold: float) -> void:
 	name = kind
 	add_to_group(GROUP)
 	var height: float = mesh.get_aabb().end.y
 	for spot in at:
 		var size: float = spot.basis.get_scale().y
-		if size * height > WorldLayout.KNEE and WorldLayout.is_fought_on(Vector2(spot.origin.x, spot.origin.z)):
-			spot.basis = spot.basis.scaled(Vector3.ONE * (WorldLayout.KNEE / (size * height)))
+		if size * height > CampsiteDefinition.KNEE and campsite.is_fought_on(Vector2(spot.origin.x, spot.origin.z)):
+			spot.basis = spot.basis.scaled(Vector3.ONE * (CampsiteDefinition.KNEE / (size * height)))
 		spots.append(spot)
 	multimesh = many(mesh, spots, colours)
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

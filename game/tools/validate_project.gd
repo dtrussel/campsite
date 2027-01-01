@@ -19,7 +19,7 @@ extends Node
 ##    for each mapped state, loop wraps, foot slide and action lengths.
 ##    Checks on "report" print one summary line; `-- --clips` prints
 ##    every number. Only enforced ones fail.
-## 5. Opens the world and holds its dressing (WorldDressing) to the rules
+## 5. Opens every campsite and holds its dressing (WorldDressing) to the rules
 ##    that keep it out of the way (tools/dressing_checks.gd).
 ## Exits 0 when clean, 1 otherwise.
 
@@ -102,8 +102,9 @@ func _ready() -> void:
 	_validate_comments(files)
 	_validate_hero_clips()
 	_validate_clip_review_data()
-	for problem: String in DressingChecks.new().problems(self):
-		_fail(problem)
+	for campsite in Campsites.all():
+		for problem: String in DressingChecks.new().problems(self, campsite):
+			_fail(problem)
 	if _errors.is_empty():
 		print("validate_project: OK (%d files checked)" % files.size())
 		get_tree().quit(0)

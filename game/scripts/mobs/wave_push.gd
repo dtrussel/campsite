@@ -21,7 +21,7 @@ class Arrival:
 
 ## The mobs in the order they come.
 var arrivals: Array[Arrival] = []
-## The sides they come from (the spawner's Marker3D names), one or two;
+## The sides they come from (CampsiteLane.side), one or two;
 ## none when they come from anywhere, unannounced (the Moon-Eater's
 ## night).
 var sides: Array[StringName] = []

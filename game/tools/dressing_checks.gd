@@ -2,8 +2,8 @@ extends RefCounted
 
 ## dressing_checks.gd
 ##
-## Opens the world and holds its dressing (WorldDressing) to the rules
-## that keep it out of the way, for validate_project.gd:
+## Opens the world as one campsite and holds its dressing (WorldDressing)
+## to the rules that keep it out of the way, for validate_project.gd:
 ##
 ##   - no colliders but those of the few solid things; the rest makes way
 ##     for what the player builds, but for trees and posts;
@@ -15,10 +15,11 @@ extends RefCounted
 ##   - the yard's small things lie beside the props they belong to, off
 ##     the open floor, and everything in the same place each time.
 
-## The only dressing a hero walks into: the tent, two woodpiles, the
-## stall, the well and the pond.
-const SOLID_DRESSING: Array[Vector2] = [Vector2(-3.4, -2.7), Vector2(3.0, -2.5), Vector2(-12.4, 6.4), Vector2(3.9, -5.7),
-	Vector2(6.8, 3.7), Vector2(12.0, -12.0)]
+## The only dressing a hero walks into, by campsite. In Hollow Wood: the
+## tent, two woodpiles, the stall, the well and the pond.
+const SOLID_DRESSING: Dictionary = {
+	&"hollow_wood": [Vector2(-3.4, -2.7), Vector2(3.0, -2.5), Vector2(-12.4, 6.4), Vector2(3.9, -5.7), Vector2(6.8, 3.7), Vector2(12.0, -12.0)],
+}
 ## Too tall to vanish under a wall: they stay when they are built on.
 const STANDS_FAST: PackedStringArray = ["tree_a", "tree_b", "tree_c", "pine_a", "pine_b", "pine_c", "pine_d",
 	"dead_tree_a", "dead_tree_b", "dead_tree_c", "lantern_post", "camp_sign"]
@@ -27,13 +28,15 @@ const STANDS_FAST: PackedStringArray = ["tree_a", "tree_b", "tree_c", "pine_a", 
 const RESOURCE_GAP: float = 0.9
 
 var _host: Node = null
+var _campsite: CampsiteDefinition = null
 var _problems: PackedStringArray = []
 
 
-## What is wrong with the dressing; empty when sound. The world is opened
-## under `host` for as long as it takes.
-func problems(host: Node) -> PackedStringArray:
+## What is wrong with the dressing of `campsite`; empty when sound. The
+## world is opened under `host` for as long as it takes.
+func problems(host: Node, campsite: CampsiteDefinition) -> PackedStringArray:
 	_host = host
+	_campsite = campsite
 	var world: Node = _open_world()
 	var dressing: Node3D = world.get_node("WorldDressing") as Node3D
 	var resources: Array[Node] = world.find_children("*", "ResourceNode", true, false)
@@ -50,24 +53,25 @@ func problems(host: Node) -> PackedStringArray:
 
 
 func _open_world() -> Node:
-	var world: Node = (load("res://scenes/world/TestWorld.tscn") as PackedScene).instantiate()
+	var world: CampWorld = (load(CampWorld.SCENE) as PackedScene).instantiate() as CampWorld
+	world.set_up(_campsite)
 	_host.add_child(world)
 	return world
 
 
 func _fail(problem: String) -> void:
-	_problems.append(problem)
+	_problems.append("%s: %s" % [_campsite.id, problem])
 
 
 func _is_solid(at: Vector2) -> bool:
-	return SOLID_DRESSING.any(func(spot: Vector2) -> bool: return spot.distance_to(at) < 0.1)
+	return SOLID_DRESSING.get(_campsite.id, []).any(func(spot: Vector2) -> bool: return spot.distance_to(at) < 0.1)
 
 
 func _check_colliders(dressing: Node3D) -> void:
 	for body: Node3D in dressing.find_children("*", "CollisionObject3D", true, false):
 		var at: Vector2 = Vector2(body.global_position.x, body.global_position.z)
 		if not _is_solid(at):
-			_fail("dressing at %.1v has a collider: only the tent, woodpiles, stall, well and pond may" % at)
+			_fail("dressing at %.1v has a collider: only those in SOLID_DRESSING may" % at)
 
 
 ## Without a collider a thing can be built on, so it has to join MakesWay.
@@ -83,7 +87,9 @@ func _check_makes_way(dressing: Array[Node]) -> void:
 
 
 func _check_plants(world: Node, resources: Array[Node], knee: float) -> void:
-	var berry_model: MeshInstance3D = world.get_node("Resources/Bush1/Visual").find_children("*", "MeshInstance3D", true, false)[0]
+	var berry_bush: Node = world.get_node("Resources").get_children().filter(func(node: Node) -> bool:
+		return node.scene_file_path.ends_with("BerryBush.tscn"))[0]
+	var berry_model: MeshInstance3D = berry_bush.get_node("Visual").find_children("*", "MeshInstance3D", true, false)[0]
 	var berry_height: float = (berry_model.global_transform * berry_model.mesh.get_aabb()).end.y
 	var fields: Array[Node] = _host.get_tree().get_nodes_in_group(PlantField.GROUP)
 	if fields.is_empty() or resources.is_empty():
@@ -97,7 +103,7 @@ func _check_plants(world: Node, resources: Array[Node], knee: float) -> void:
 		for spot in field.spots:
 			var at: Vector2 = Vector2(spot.origin.x, spot.origin.z)
 			var size: float = spot.basis.get_scale().y
-			if (at.length() < WorldLayout.CAMP_RADIUS or WorldLayout.in_lane(at)) and shape.end.y * size > knee:
+			if (at.length() < CampsiteDefinition.CAMP_RADIUS or _campsite.in_lane(at)) and shape.end.y * size > knee:
 				tall += 1
 			if resources.any(func(node: Node3D) -> bool:
 					return Vector2(node.global_position.x, node.global_position.z).distance_to(at) - reach * size < RESOURCE_GAP):
@@ -113,22 +119,25 @@ func _check_plants(world: Node, resources: Array[Node], knee: float) -> void:
 			_fail("%d %s are as tall as the berry bush (%.2f m)" % [towering, field.name, berry_height])
 
 
-## What one tells each grove by: plant -> the grove it belongs to, by its
-## place in WorldLayout.GROVES, how much of it at least grows there, and
-## how many of them there are at least.
-const GROVE_PLANTS: Dictionary = {"Ferns": [0, 0.5, 40], "Reeds": [1, 1.0, 15], "LilyPads": [1, 1.0, 5], "Toadstools": [3, 0.7, 12]}
+## What one tells each grove by, for each campsite: plant -> the grove it
+## belongs to, by its place in CampsiteDefinition.groves, how much of it at
+## least grows there, and how many of them there are at least.
+const GROVE_PLANTS: Dictionary = {
+	&"hollow_wood": {"Ferns": [0, 0.5, 40], "Reeds": [1, 1.0, 15], "LilyPads": [1, 1.0, 5], "Toadstools": [3, 0.7, 12]},
+}
 
 
 func _check_groves(dressing: Node) -> void:
-	for kind: String in GROVE_PLANTS:
+	var expected: Dictionary = GROVE_PLANTS.get(_campsite.id, {})
+	for kind: String in expected:
 		var field: PlantField = dressing.get_node_or_null(kind) as PlantField
 		if field == null:
 			_fail("groves: there are no %s" % kind)
 			continue
-		var grove: Array = WorldLayout.GROVES[GROVE_PLANTS[kind][0]]
+		var grove: CampsiteGrove = _campsite.groves[expected[kind][0]]
 		var at_home: int = field.spots.filter(func(spot: Transform3D) -> bool:
-			return Vector2(spot.origin.x, spot.origin.z).distance_to(grove[1]) < float(grove[2]) + 2.0).size()
-		if field.spots.size() < GROVE_PLANTS[kind][2] or at_home < field.spots.size() * float(GROVE_PLANTS[kind][1]):
+			return Vector2(spot.origin.x, spot.origin.z).distance_to(grove.centre) < grove.radius + 2.0).size()
+		if field.spots.size() < expected[kind][2] or at_home < field.spots.size() * float(expected[kind][1]):
 			_fail("groves: %d of the %d %s grow in their own grove" % [at_home, field.spots.size(), kind])
 
 
@@ -153,16 +162,17 @@ func _check_lanes(dressing: Node3D, knee: float) -> void:
 			continue
 		tall[model] = box
 		var at: Vector2 = Vector2(model.global_position.x, model.global_position.z)
-		if WorldLayout.in_lane(at) and at.length() > LANE_START and maxf(absf(at.x), absf(at.y)) < LANE_END + 8.0:
+		if _campsite.in_lane(at) and at.length() > LANE_START and maxf(absf(at.x), absf(at.y)) < LANE_END + 8.0:
 			_fail("lanes: %s at %.1v stands %.2f m tall in a mob lane" % [model.name, at, box.end.y])
 	if tall.is_empty():
 		_fail("the world has no trees, so what they hide was not checked")
-	for lane: Vector2 in [Vector2.UP, Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT]:
+	for lane in _campsite.lanes:
+		var out: Vector2 = lane.direction()
 		var hidden: PackedStringArray = []
 		var along: float = LANE_START
 		while along <= LANE_END:
 			for side: float in [-1.0, 0.0, 1.0]:
-				var at: Vector2 = lane * along + lane.orthogonal() * side
+				var at: Vector2 = out * along + out.orthogonal() * side
 				var chest: Vector3 = Vector3(at.x, CHEST, at.y)
 				for model: MeshInstance3D in tall:
 					if (tall[model] as AABB).intersects_ray(chest, TO_CAMERA) != null and _is_hit(model, chest, TO_CAMERA):
@@ -204,7 +214,7 @@ func _check_yard(dressing: Node3D, resources: Array[Node], knee: float) -> void:
 			var reach: float = maxf(shape.size.x, shape.size.z) * 0.5 * spot.basis.get_scale().x
 			if top > knee:
 				_fail("yard: %s at %.1v stands over a hero's knee (%.2f m, not %.2f)" % [kind.name, at, top, knee])
-			if at.distance_to(WorldLayout.OPEN_FLOOR) < WorldLayout.OPEN_FLOOR_REACH + reach:
+			if at.distance_to(CampsiteDefinition.OPEN_FLOOR) < CampsiteDefinition.OPEN_FLOOR_REACH + reach:
 				_fail("yard: %s at %.1v lies on the open floor" % [kind.name, at])
 			if top > FLAT and not props.any(func(prop: Node3D) -> bool:
 					return Vector2(prop.position.x, prop.position.z).distance_to(at) < BESIDE):

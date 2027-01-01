@@ -79,7 +79,9 @@ them in `test-plan.md` files, archived in `docs/history/features/`.)
 - **Frame budget** (`game/tests/sim/frame_budget.tscn`, the last step of
   `tools/check.sh`, about 20 s). It draws a set day view and a set night
   view with 14 mobs, on each graphics quality, and the four groves at both times, and fails when their draw calls or triangles pass
-  the budget in its script, or when the ground was not painted. The counts are the same on every run and
+  the budget in its script, or when the ground was not painted, or not
+  painted anew for another campsite. The counts are the same on every run, but
+  for a draw call or two in the groves and at night, and
   need no graphics card, only `xvfb-run`: without it the step says
   SKIPPED, and with `FRAME_BUDGET=required` (CI) it fails. If the
   software renderer stops with "Illegal instruction", set
@@ -121,7 +123,7 @@ them in `test-plan.md` files, archived in `docs/history/features/`.)
   - Its pure parts (the two camps, the summary) have a unit test,
     `test_balance_sim.gd`.
 - **Dressing checks** (in the validator, `game/tools/dressing_checks.gd`).
-  They open the world and hold what is only there to look at to its rules:
+  They open every campsite and hold what is only there to look at to its rules:
   no colliders, makes way for buildings, below the knee where they fight,
   hides no mob in a lane, off what can be gathered, the same every time.
 - **Prop models** (`_validate_prop_models` in the validator): each of the
@@ -202,7 +204,8 @@ them in `test-plan.md` files, archived in `docs/history/features/`.)
   down each mob lane, and the forest edge) are taken when asked for. The
   options are in its header.
 - Exported builds support `-- --selftest` to prove the PCK loads its
-  data, and that the ground's material kept its paintings. Exporting can
+  data, that every campsite opens with its plan, and that the ground's
+  material kept its paintings. Exporting can
   lose things that running from source never shows: text resources are
   shipped as text (`project.godot`, `[editor]`), because their binary
   form dropped every setting of a material whose shader reads a global
