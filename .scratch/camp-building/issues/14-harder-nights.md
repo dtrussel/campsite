@@ -1,6 +1,6 @@
 # 14: Harder nights from night 4
 
-Status: claimed
+Status: done
 Blocked by: 08, 09, 10
 
 **What to build:** From night 4 on, a camp that kept growing holds and one that stopped does not. Chapter 1 stays as fair as it is.
@@ -14,7 +14,7 @@ Blocked by: 08, 09, 10
 - [x] No single upgrade carries the result: the upgraded camp is run without each kind in turn, and outliers are tuned.
 - [x] XP and Glow Shards per night stay about as they were, and the frame budget and the cap on mobs on the field hold.
 - [x] If the targets cannot all be met, what was given up and why is under Comments.
-- [ ] `tools/check.sh` passes.
+- [x] `tools/check.sh` passes.
 
 ## Comments
 
@@ -113,8 +113,8 @@ None carries the result: the worst is still far above the prepared camp. With 12
 | Latest gap between pushes | 38 s | 30 s | 25 s | 20 s |
 
 - They are lists by night in `mob_spawner.gd` (`strength_on`, `breather_on`). Wave sizes are unchanged: how the mobs press the camp was enough, so how many come was not touched.
-- **HP grew most, against the order of the levers.** Pushes that follow closer and mobs that are quicker or bite the fire harder did not make a prepared camp lose alone, because the heroes' levels outgrow the night 3 mobs.
-- **Bites on heroes are softer** because tougher mobs bite more often. Without that Leo, who fights close up, lost with the upgraded camp too (0 of 4), and Nela did not.
+- **HP grew most, against the order of the levers.** Pushes that follow closer and mobs that are quicker or bite the fire harder did not make a prepared camp lose alone (3 seeds a try, so a hint only), because the heroes' levels outgrow the night 3 mobs.
+- **Bites on heroes are softer** because tougher mobs bite more often. Without that Leo, who fights close up, lost with the upgraded camp too while tuning (0 of 4 held, with it 2 of 4), and Nela did not.
 - The breather is never under the 5 s warning. Gremlins keep their numbers, or nobody could catch them.
 - Upgrades: Long and Boulder Sling Post 4 damage a shot (was 2), Bramble Wall 4 a bite (was 2), Big Lantern 3 damage/s (was 2). The Watch Post keeps 2.
 
