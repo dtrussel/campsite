@@ -108,7 +108,7 @@ func _render(model: String, out_dir: String) -> void:
 		push_warning("model_gallery: missing %s" % model)
 		return
 	var node: Node3D = scene.instantiate() as Node3D
-	if (model.contains("tree_") or model.contains("pine_") or model.contains("bush") or model.begins_with("mushrooms")) \
+	if (model.contains("tree_") or model.contains("pine_") or model.contains("birch_") or model.contains("bush") or model.begins_with("mushrooms")) \
 			and not model.contains("dead"):
 		node.set_meta(Stylize.FOLIAGE_META, true)
 	_stage.add_child(node)

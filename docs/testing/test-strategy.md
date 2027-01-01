@@ -132,6 +132,8 @@ them in `test-plan.md` files, archived in `docs/history/features/`.)
   the day chest's spots and where mobs rise are on dry land and can be
   walked to from the fire, the lanes are open ground, and no path leads
   into the water.
+- **Prop models** (`_validate_prop_models` in the validator): each of the
+  Lakeshore's models is there, painted, and within its triangle budget.
 - **Hero clip checks** (in the validator, `game/tools/clip_checks.gd`).
   For every hero, each mapped state must have its clip in the model
   (always enforced). Then, measured as data with no scene or Blender:
