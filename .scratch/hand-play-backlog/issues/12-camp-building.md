@@ -20,6 +20,8 @@ Blocked by: none
 - [ ] Did you close a ring, and use the gate?
 - [ ] When you drew a ring as two halves, was there a gap left where they meet? It can be up to about 0.6 m. Did you mind, and did imps come through?
 - [ ] Is night 3 still fair?
+- [ ] Could you ever pay for the Big Lantern in Chapter 1? It takes 4 glow shards in all; a scripted player did not have them in two runs.
+- [ ] Does a right-click on the Camp Bell ring it when a Watch Post stands in front of it, or mobs are close?
 - [ ] Could a kid read and use the build bar and the card? Are the help screen and the tips short enough?
 - [ ] The card of a building with more than three choices (the Watch Post at rank 3) has two columns and can cover its own building. Does that bother you?
 - [ ] The Scarecrow, the Berry Planter and the Camp Bell: did you notice you had won one, did you build it, and did it change how you played?
