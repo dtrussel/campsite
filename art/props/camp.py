@@ -18,6 +18,7 @@ import bmesh  # noqa: E402
 from mathutils import Euler, Matrix, Vector, noise  # noqa: E402
 
 from lib import common, detail, paint_bake, preview  # noqa: E402
+from nature import bush  # noqa: E402
 from nature.rocks import boulder  # noqa: E402
 
 WOOD = (0.62, 0.4, 0.24)
@@ -1644,12 +1645,83 @@ def scarecrow():
     detail.bake_prop(parts, "scarecrow", budget=1450, size=512, preview_elevation=20, ray=0.04)
 
 
+def berry_planter():
+    """A plank trough on stub posts, roped at the corners, with a row of the
+    berry bush's leaves in dark soil. Its berries are `planter_berry`: the
+    game shows as many as have grown."""
+    common.reset(61)
+    wood = []
+    for sy in (-1, 1):
+        for k in range(2):
+            wood.append(board((1.3, 0.05, 0.19), location=(0, sy * 0.31, 0.15 + k * 0.2), seed=k * 2 + sy + 3, step=0.025, carve=0.006))
+    for sx in (-1, 1):
+        for k in range(2):
+            wood.append(board((0.6, 0.05, 0.19), location=(sx * 0.6, 0, 0.15 + k * 0.2), rotation=(0, 0, math.pi / 2),
+                              seed=k * 2 + sx + 13, step=0.025, carve=0.006))
+        for sy in (-1, 1):
+            wood.append(detail.bark_log(0.54, 0.062, rotation=(0, math.radians(-90), 0), location=(sx * 0.63, sy * 0.33, 0.27),
+                                        seed=sx + sy * 2 + 5, segments=24))
+            wood.append(rope_loop(0.074, 0.018, (sx * 0.63, sy * 0.33, 0.36)))
+    soil = dense_box((1.2, 0.6, 0.1), location=(0, 0, 0.38), step=0.03, warp=0.03, seed=4)
+    common.color_by(soil, lambda p, n: common.lerp((0.2, 0.12, 0.08), (0.38, 0.24, 0.15), _clamp(0.5 + noise.noise(p * 11.0))), smooth=True)
+    wood.append(soil)
+
+    balls = [(Vector((-0.4, 0.02, 0.55)), 0.24), (Vector((0.0, 0.05, 0.62)), 0.28), (Vector((0.41, 0.01, 0.54)), 0.24),
+             (Vector((-0.2, -0.14, 0.5)), 0.2), (Vector((0.21, -0.14, 0.49)), 0.2)]
+    lobes = [detail.leaf_clump(c, r * 0.84, 71 + i, tufts=14, bump=0.08, squash=1.0, under=10.0, wobble=0.05,
+                               noise_offset=(i, 7, 0), name="lobe%d" % i) for i, (c, r) in enumerate(balls)]
+    for lobe in lobes:
+        for v in lobe.data.vertices:
+            v.co.z = max(v.co.z, 0.4)
+    detail.cull_hidden(lobes, lobes, margin=0.03)
+    shell = common.join(lobes, "leaves_high")
+    common.shade_smooth(shell)
+    detail.colour_foliage(shell, bush.TONES[0], bush.TONES[1], bush.TONES[2], 7, lo=0.4, hi=0.88, fleck=0.0)
+    leaves = detail.shingle_leaves(random.Random(7), balls, 26, (0.16, 0.2), (0.14, 0.17), bush.TONES,
+                                   lambda middle: Vector((middle.x * 0.3, middle.y, 0.25)).normalized(),
+                                   lambda spot, out: 0.1 + (spot.z - 0.4) * 0.8 + out.z * 0.42, lowest=0.44)
+
+    def twin(obj):
+        copy = obj.copy()
+        copy.data = obj.data.copy()
+        obj.users_collection[0].objects.link(copy)
+        return copy
+    low = twin(shell)
+    detail.decimate_tris(low, 160)
+    detail.bake_prop_lows(wood, "berry_planter", budget=1450, lows=[low, leaves], dense_only=[shell, twin(leaves)],
+                          size=512, preview_elevation=35, ray=0.04, edge_strength=0.0)
+
+
+def planter_berry():
+    """One big berry under a leafy cap, for the Berry Planter. Its middle is
+    the origin."""
+    common.reset(62)
+    bm = bmesh.new()
+    bmesh.ops.create_uvsphere(bm, u_segments=10, v_segments=7, radius=0.1)
+    berry = common.mesh_object("berry", bm)
+    common.shade_smooth(berry)
+    bush.colour_berry(berry, None)
+    bm = bmesh.new()
+    middle = bm.verts.new((0, 0, 0.112))
+    ring = []
+    for i in range(10):
+        a = i / 10 * math.tau
+        r = 0.085 if i % 2 == 0 else 0.03
+        ring.append(bm.verts.new((math.cos(a) * r, math.sin(a) * r, 0.085 if i % 2 == 0 else 0.112)))
+    for i in range(10):
+        bm.faces.new((middle, ring[i], ring[(i + 1) % 10]))
+    cap = common.mesh_object("cap", bm)
+    common.set_color(cap, bush.TONES[3])
+    detail.bake_prop([berry, cap], "planter_berry", budget=140, size=128, preview_elevation=35, ray=0.02, edge_strength=0.0)
+
+
 PROPS = {
     "campfire": campfire, "tent": tent, "fence": fence, "gate_posts": gate_posts, "gate_leaf": gate_leaf,
     "watch_post": watch_post, "torch": torch,
     "long_sling_post": long_sling_post, "boulder_sling_post": boulder_sling_post,
     "woodpile": woodpile, "crate": crate, "barrel": barrel,
     "hammer": hammer, "moon_lantern": moon_lantern, "scarecrow": scarecrow,
+    "berry_planter": berry_planter, "planter_berry": planter_berry,
 }
 
 if __name__ == "__main__":
