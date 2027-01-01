@@ -26,6 +26,7 @@ model_scale = 0.62
 model_scene = ExtResource("4_model")
 style = "shadow"
 clips = {
+&"attack": "Gremlin_Grab",
 &"death": "Gremlin_Death",
 &"flee": "Gremlin_Flee",
 &"hit": "Gremlin_Hit",

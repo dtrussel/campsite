@@ -61,6 +61,7 @@ var loot_amount: int = 0
 var is_fleeing: bool = false
 var _home: Vector3 = Vector3.ZERO
 var _home_set: bool = false
+var _headway: Headway = Headway.new()
 
 var _hp_bar: HealthBar3D = null
 
@@ -201,10 +202,23 @@ func _tick_thief(delta: float) -> void:
 	velocity = to_target.normalized() * speed + _knockback
 	velocity.y = 0.0
 	move_and_slide()
+	_bite_through(delta)
 	_knockback = _knockback.move_toward(Vector3.ZERO, KNOCKBACK_DECAY * KNOCKBACK_DISTANCE * delta * 4.0)
 	if _visual != null:
 		_visual.set_locomotion(Vector2(velocity.x, velocity.z).length())
-		_visual.face(velocity, delta)
+		_visual.face(to_target if state == State.ATTACKING else velocity, delta)
+
+
+## Shut out of where it is going, or shut in with its loot, a thief bites
+## what stands in its way; where it can slip past it does not.
+func _bite_through(delta: float) -> void:
+	var is_stuck: bool = _headway.seconds_without(global_position, delta) >= definition.thief_patience_seconds
+	var blocker: Building = _find_blocker() as Building if is_stuck else null
+	if blocker != null:
+		_try_attack(blocker)
+	elif state == State.ATTACKING:
+		state = State.MOVING_TO_TARGET
+		_attack_target = null
 
 
 func _flat_to(point: Vector3) -> Vector3:

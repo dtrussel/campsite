@@ -1,7 +1,7 @@
 extends "res://tests/automated/smoke_scenario.gd"
 
 ## A Gate in a closed ring of fences: heroes walk through it in either
-## role, mobs have to chew it down.
+## role, mobs have to chew it down, thieves too.
 
 ## The ring's sides are three fences long and lie this far from its middle.
 const SIDE: float = 2.4
@@ -34,6 +34,10 @@ func run() -> void:
 	# The Gate away from the campfire: a mob before it has the ring on its way.
 	await _build_ring(atan2(_middle.x, _middle.z))
 	await _check_mobs()
+	await _take_ring_down()
+	await _check_thief()
+	await _check_thief_shut_in()
+	await _check_thief_with_a_way_round()
 	await _check_kept_like_a_fence()
 
 
@@ -81,7 +85,7 @@ func _build_ring(turn: float) -> void:
 func _take_ring_down() -> void:
 	for piece in get_tree().get_nodes_in_group(Building.BUILDINGS_GROUP):
 		piece.queue_free()
-	await get_tree().process_frame
+	await _clear_staged_mobs()
 
 
 # --- Heroes ------------------------------------------------------------------
@@ -185,6 +189,67 @@ func _before(piece: Building) -> Vector3:
 func _is_inside(mob: Mob) -> bool:
 	var at: Vector3 = (mob.global_position - _middle).rotated(Vector3.UP, -_turn)
 	return maxf(absf(at.x), absf(at.z)) < SIDE - 0.3
+
+
+# --- Thieves -----------------------------------------------------------------
+
+## A planter with berries in the closed ring, and a gremlin before the gate.
+func _check_thief() -> void:
+	await _build_ring(atan2(_middle.x, _middle.z))
+	var planter: BerryPlanter = _stocked_planter()
+	_send_heroes_off()
+	var thief: Mob = _thief(_gate.global_position + _gate.global_basis.z * 2.5)
+	var bitten: Array[bool] = [false]
+	_gate.damaged.connect(func(_hp: int) -> void: bitten[0] = true)
+	_check(await _wait_until(func() -> bool: return bitten[0], 8.0), "a gremlin shut out by the gate bites it")
+	_check(planter.berries() == 6, "and has not got at the berries yet")
+	_check(await _wait_until(func() -> bool: return thief.loot_amount > 0, 40.0) and thief.loot_id == &"berries",
+		"it goes on to the berries once it is through")
+	_check(await _wait_until(func() -> bool: return not is_instance_valid(thief), 15.0), "and gets away by the same hole")
+	await _take_ring_down()
+
+
+## The hole is mended behind it.
+func _check_thief_shut_in() -> void:
+	await _build_ring(atan2(_middle.x, _middle.z))
+	var hole: Transform3D = _gate.global_transform
+	_gate.free()
+	_stocked_planter()
+	_send_heroes_off()
+	var thief: Mob = _thief(hole.origin + hole.basis.z * 2.5)
+	_check(await _wait_until(func() -> bool: return thief.loot_amount > 0, 10.0), "a gremlin takes the berries through a hole in the ring")
+	var mended: Building = _spawn_building(&"wooden_fence", hole.origin)
+	mended.global_transform = hole
+	_check(await _wait_until(func() -> bool: return not is_instance_valid(thief), 60.0), "shut in with its loot, it bites its way out")
+	await _take_ring_down()
+
+
+## One fence, a little to the side of the way to the berries and back.
+func _check_thief_with_a_way_round() -> void:
+	_stocked_planter()
+	_send_heroes_off()
+	var from: Vector3 = _middle + Vector3(0, 0, 4.4)
+	var fence: Building = _spawn_building(&"wooden_fence", _middle + Vector3(0.95, 0, 2.2))
+	var thief: Mob = _thief(from)
+	_check(await _wait_until(func() -> bool: return thief.loot_amount > 0, 15.0)
+		and await _wait_until(func() -> bool: return not is_instance_valid(thief), 15.0), "a gremlin slips round a single fence, there and back")
+	_check(fence.current_hp == fence.get_max_hp(), "and leaves it alone")
+	await _take_ring_down()
+
+
+func _stocked_planter() -> BerryPlanter:
+	var planter: BerryPlanter = _spawn_building(&"berry_planter", _middle) as BerryPlanter
+	planter.patch().set_berries(6)
+	return planter
+
+
+func _send_heroes_off() -> void:
+	Party.companion().global_position = -_middle
+	Party.player_hero().global_position = -_middle + Vector3(1, 0, 0)
+
+
+func _thief(at: Vector3) -> Mob:
+	return _spawn_mob(load("res://resources/mobs/mushroom_gremlin.tres") as MobDefinition, at)
 
 
 # --- Like a fence ------------------------------------------------------------

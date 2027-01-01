@@ -46,9 +46,12 @@ extends Resource
 ## Planter with berries on it, which they empty, or else to the camp's
 ## stash (a Storage Crate, else the campfire), where they grab up to
 ## `steal_amount` of the most plentiful resource. Then they run back to
-## the forest. Caught, they drop the loot; escaped, it is gone.
+## the forest. Caught, they drop the loot; escaped, it is gone. A building
+## they cannot slip past, on the way in or out, they bite (attack_damage).
 @export var steals_resources: bool = false
 @export var steal_amount: int = 4
+## Seconds without headway after which a thief starts to bite.
+@export var thief_patience_seconds: float = 1.0
 ## Fx.burst kinds (and sounds) for rising out of the ground and dying.
 @export var spawn_burst: StringName = &"shadow_spawn"
 @export var death_burst: StringName = &"shadow_death"
