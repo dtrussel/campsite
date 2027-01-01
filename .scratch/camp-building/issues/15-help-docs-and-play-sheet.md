@@ -12,7 +12,7 @@ Blocked by: 05, 12, 13, 14
 - [ ] A full Chapter 1 run through every new part is played in the running game, with screenshots of the bar, the card, each rank's campfire and each new building for review.
 - [x] A `ready-for-human` ticket in the hand-play backlog holds the play sheet: the questions under the spec's Further Notes, whether rank 2 is affordable by day 2 and rank 3 by day 3 or 4, and which build to play. It says that the Lakeshore's spec waits for it.
 - [ ] The spec is `Status: done` once every ticket is.
-- [ ] `tools/check.sh` passes.
+- [x] `tools/check.sh` passes.
 
 ## Comments
 
