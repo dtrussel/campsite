@@ -3,7 +3,7 @@
 Status: ready-for-human
 Blocked by: none
 
-[Camp building](../../camp-building/spec.md) is built and measured in the balance sim, but nobody has played it. **The Lakeshore, the second campsite, is not specified until this sheet is played**: what you find here can still change its plan (spec, under Further Notes). Ticket 11 (fun nights) is still open and can be played in the same sitting.
+[Camp building](../../camp-building/spec.md) is built and measured in the balance sim, and was played once (see Comments); the questions below are still open. What you find here can still change the plan of the second campsite, [the Lakeshore](../../lakeshore/spec.md). Ticket 11 (fun nights) is still open and can be played in the same sitting.
 
 **Which build:** under Actions on GitHub, open the newest green run of `claude/festive-keller-2zqbkv` (or of `main` once it is merged) and download its `Campsite-<version>` artifact. `PLAYTEST-README.txt` in it has a part "Your camp grows". Run `git log --oneline -- .scratch/hand-play-backlog/issues/12-camp-building.md`: the build must be from that commit or a later one.
 

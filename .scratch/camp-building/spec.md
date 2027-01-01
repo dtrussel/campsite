@@ -236,7 +236,7 @@ Values the spec left open (upgrade costs, the three unlocked buildings' costs an
 
 ### Agreed for the second project: the Lakeshore
 
-Settled in the same session. It needs its own spec, which may change after the play session.
+Settled in the same session. It now has [its own spec](../lakeshore/spec.md), which counts where the two differ.
 
 - One new **campsite**, with water on one side, so mobs come from three sides and press those harder. Much stone and clay, few trees.
 - No Moon Lantern there: the story has one, by the tent at the first camp. Shards go to Glow Lanterns and tools. It is the builder's campsite, and a harder one.
