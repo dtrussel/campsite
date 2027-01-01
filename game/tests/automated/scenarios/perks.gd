@@ -415,6 +415,9 @@ func _run_perk_edge_cases_scenario() -> void:
 	if blueprint == null or torch == null:
 		_check(false, "placed a blueprint and planted a torch")
 		return
+	# It went where the mouse was. Near the heroes they would have started
+	# on it by the time it is taken back, and then it gives nothing back.
+	blueprint.global_position = Vector3(14, 0, 14)
 	torch.call("_on_dawn_started", TimeManager.day_number + 1)
 	var radius: float = float(torch.get("radius"))
 	var ring: float = (torch.get_node("Radius") as Node3D).scale.x
