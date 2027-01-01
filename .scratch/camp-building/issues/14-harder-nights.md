@@ -122,3 +122,14 @@ None carries the result: the worst is still far above the prepared camp. With 12
 
 - The sim gathers nothing, so whether a player can pay for this camp by nights 4 to 6 is not known. Night 4 alone takes 16 stone, 9 clay, 4 scrap and 7 wood. A person has to play that.
 - The prepared camp's fire is never fed either, which makes its losses come sooner than in real play.
+
+### After the review fixes (24 fresh seeds a setup, 8001&ndash;8024)
+
+Gremlins that chew what shuts them out changed the mobs, so the targets were run again. All are met and nothing was retuned.
+
+| Hero | Chapter 1, prepared / unprepared won | Chapter 2, dawned on night 6 of those who saw dawn 3: upgraded / prepared |
+|---|---|---|
+| Leo | 22 of 24 (92%) / 0 of 24 | 18 of 22 (82%) / 4 of 22 (18%) |
+| Nela | 24 of 24 (100%) / 6 of 24 (25%) | 21 of 24 (88%) / 3 of 24 (13%) |
+
+Nobody lost night 1.
