@@ -44,6 +44,12 @@ window/size/viewport_height=720
 window/stretch/mode="canvas_items"
 window/stretch/aspect="keep"
 
+[editor]
+
+; The binary form lost the ground material's textures: its shader reads a
+; global uniform (sun_shadow_fill), and the exporter then sees no uniforms.
+export/convert_text_resources_to_binary=false
+
 [input]
 
 move_forward={
