@@ -16,9 +16,11 @@ extends RefCounted
 ##     the open floor, and everything in the same place each time.
 
 ## The only dressing a hero walks into, by campsite. In Hollow Wood: the
-## tent, two woodpiles, the stall, the well and the pond.
+## tent, two woodpiles, the stall, the well and the pond; at the Lakeshore the
+## tent and the lake.
 const SOLID_DRESSING: Dictionary = {
 	&"hollow_wood": [Vector2(-3.4, -2.7), Vector2(3.0, -2.5), Vector2(-12.4, 6.4), Vector2(3.9, -5.7), Vector2(6.8, 3.7), Vector2(12.0, -12.0)],
+	&"lakeshore": [Vector2(3.5, -2.8), Vector2(0.0, -9.6)],
 }
 ## Too tall to vanish under a wall: they stay when they are built on.
 const STANDS_FAST: PackedStringArray = ["tree_a", "tree_b", "tree_c", "pine_a", "pine_b", "pine_c", "pine_d",
@@ -124,6 +126,7 @@ func _check_plants(world: Node, resources: Array[Node], knee: float) -> void:
 ## least grows there, and how many of them there are at least.
 const GROVE_PLANTS: Dictionary = {
 	&"hollow_wood": {"Ferns": [0, 0.5, 40], "Reeds": [1, 1.0, 15], "LilyPads": [1, 1.0, 5], "Toadstools": [3, 0.7, 12]},
+	&"lakeshore": {"Reeds": [0, 0.8, 25], "LilyPads": [0, 1.0, 5]},
 }
 
 

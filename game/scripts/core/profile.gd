@@ -286,7 +286,8 @@ func record_run_end(outcome: RunOutcome) -> RunOutcome.Result:
 	if outcome.won:
 		var had_chapter_2: bool = bool(_get_value(_CHAPTER_2_UNLOCKED, false))
 		var had_endless: bool = is_endless_unlocked()
-		record_chapter_won(run.chapter)
+		if run.chapter != RunConfig.NO_CHAPTER:
+			record_chapter_won(run.chapter)
 		_set_value(_HERO_WON_PREFIX + String(run.hero_id), true)
 		if not had_chapter_2 and bool(_get_value(_CHAPTER_2_UNLOCKED, false)):
 			result.unlocked.append(&"chapter_2")

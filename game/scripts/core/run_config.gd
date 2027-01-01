@@ -3,8 +3,8 @@ extends RefCounted
 
 ## RunConfig
 ##
-## What a run starts from (run lifecycle): the party, the chapter (or an
-## endless run), the nights to win, the seeds of the perk deal, the loot
+## What a run starts from (run lifecycle): the party, the campsite, the
+## chapter (or an endless run, or neither), the nights to win, the seeds of the perk deal, the loot
 ## rolls, the pushes' sides, the day chest and the omens, and the perk
 ## picker's auto-pick time.
 ## RunSession holds it for the run in play, and it never changes once
@@ -13,11 +13,16 @@ extends RefCounted
 ##
 ## It also answers the run's rules: which night is the Moon-Eater's,
 ## which omen a night has, which dawn wins, how far an endless run is
-## past the story, whether the Moon Lantern starts full and whether the
-## chapter intro plays.
+## past the story, whether there is a Moon Lantern and it starts full, and
+## whether the chapter intro plays. Ask it for a rule, not for the campsite.
 
 ## The nights to win of each story chapter.
 const CHAPTER_NIGHTS: Dictionary = {1: 3, 2: 7}
+
+## The chapter of a run that belongs to none, and the nights to win of one
+## at the Lakeshore.
+const NO_CHAPTER: int = 0
+const LAKESHORE_NIGHTS: int = 3
 
 ## Real seconds the perk picker waits before it takes the first card
 ## itself, in a normal game.
@@ -32,7 +37,10 @@ const NO_OMEN: StringName = &"none"
 ## them to known heroes.
 var hero_id: StringName = &"leo"
 var companion_id: StringName = &"nela"
-## The story chapter: 1 "The Dark Moon" or 2 "Into the Hollow".
+## The campsite it is played on (CampsiteDefinition.id).
+var campsite_id: StringName = Campsites.HOLLOW_WOOD
+## The story chapter: 1 "The Dark Moon" or 2 "Into the Hollow"; or
+## NO_CHAPTER, so that nothing which asks for a chapter answers to the run.
 var chapter: int = 1
 ## Endless mode: a Chapter 2 run with no win and no Moon-Eater.
 var endless: bool = false
@@ -85,9 +93,23 @@ static func for_endless() -> RunConfig:
 	return config
 
 
+## A config for a run at the Lakeshore: of no chapter, with fresh seeds.
+static func for_lakeshore() -> RunConfig:
+	var config: RunConfig = RunConfig.new()
+	config.campsite_id = Campsites.LAKESHORE
+	config.chapter = NO_CHAPTER
+	config.nights_to_win = LAKESHORE_NIGHTS
+	return config
+
+
 ## The campsite the run is played on.
 func campsite() -> CampsiteDefinition:
-	return Campsites.hollow_wood()
+	return Campsites.get_campsite(campsite_id)
+
+
+## Whether a Moon Lantern stands in the camp.
+func has_moon_lantern() -> bool:
+	return campsite().has_moon_lantern
 
 
 ## Whether the run has a Moon-Eater at all: Chapter 2, not endless.
@@ -107,7 +129,7 @@ func dawn_wins(night: int) -> bool:
 
 
 ## The omen of `night`, or null: none on night 1 or the Moon-Eater's.
-## Chapter 1 starts with an easy one.
+## All but Chapter 2 and an endless run start with an easy one.
 func omen_on(night: int) -> OmenDefinition:
 	if night <= 1 or is_moon_eater_night(night) or omen_override == NO_OMEN:
 		return null
@@ -115,7 +137,7 @@ func omen_on(night: int) -> OmenDefinition:
 		return Omens.get_omen(omen_override)
 	# Night 2 has the first. (The Moon-Eater's night is the run's last, so
 	# it leaves no gap.)
-	var dealt: Array[OmenDefinition] = Omens.deal(omen_seed, night - 1, chapter == 1)
+	var dealt: Array[OmenDefinition] = Omens.deal(omen_seed, night - 1, chapter != 2)
 	return dealt.back() if not dealt.is_empty() else null
 
 
@@ -144,12 +166,13 @@ func plays_intro() -> bool:
 
 
 ## Again: a copy of this config for the next try, with the same
-## chapter, mode, nights to win, party, starting perk and auto-pick
+## campsite, chapter, mode, nights to win, party, starting perk and auto-pick
 ## time, plus fresh seeds (so fresh omens) and a fresh day chest roll.
 func again() -> RunConfig:
 	var config: RunConfig = RunConfig.new()
 	config.hero_id = hero_id
 	config.companion_id = companion_id
+	config.campsite_id = campsite_id
 	config.chapter = chapter
 	config.endless = endless
 	config.nights_to_win = nights_to_win
@@ -193,10 +216,11 @@ func companion() -> HeroDefinition:
 
 
 ## Writes the config into the save `data`, under the save's run keys:
-## the chapter, the run length, the endless flag, the party, the day
+## the campsite, the chapter, the run length, the endless flag, the party, the day
 ## chest's day and the omen seed. The other seeds and the test settings
 ## are not saved: a continued run gets fresh ones.
 func write_save(data: Dictionary) -> void:
+	data["campsite"] = String(campsite_id)
 	data["chapter"] = chapter
 	data["nights_to_win"] = nights_to_win
 	data["endless"] = endless
@@ -205,8 +229,14 @@ func write_save(data: Dictionary) -> void:
 	data["omen_seed"] = omen_seed
 
 
+## Whether the campsite a save `data` names is one there is. A save from
+## before there were several names none, and is in Hollow Wood.
+static func knows_campsite_of(data: Dictionary) -> bool:
+	return not data.has("campsite") or Campsites.get_campsite(StringName(str(data["campsite"]))) != null
+
+
 ## The config a save `data` was made with, the other seeds fresh. Missing
-## keys are what older saves meant: no endless flag is a story run, no
+## keys are what older saves meant: no campsite is Hollow Wood, no endless flag is a story run, no
 ## party is Leo with Nela, no day chest's day is none, no omen seed is one
 ## made from the save itself (kept from the next save on), and no chapter
 ## (saves from before it was stored) is read from the run length, 7 or
@@ -215,6 +245,7 @@ static func from_save(data: Dictionary) -> RunConfig:
 	var config: RunConfig = RunConfig.new()
 	config.nights_to_win = int(data.get("nights_to_win", CHAPTER_NIGHTS[1]))
 	config.endless = bool(data.get("endless", false))
+	config.campsite_id = StringName(str(data.get("campsite", Campsites.HOLLOW_WOOD)))
 	if data.has("chapter"):
 		config.chapter = int(data["chapter"])
 	else:

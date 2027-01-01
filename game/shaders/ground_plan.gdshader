@@ -5,11 +5,11 @@ render_mode unshaded, blend_disabled;
 // (GroundPaint runs this, one PART after the other). Each part is the
 // tint of one painted texture, and in alpha where it shows:
 //   part 0: grass, and how much leaf litter lies on it
-//   part 1: leaf litter, and the pond's mud
+//   part 1: leaf litter, and the water's mud
 //   part 2: dirt, and a ramp across its edge: 0.5 on it, 1.6 m from 0 to
 //           1. The ground shader cuts it along the painted blades.
 // A worn dirt clearing around the campfire, footpaths, a ground per
-// grove, trodden mob lanes, the pond's mud bank and a darker, cooler
+// grove, trodden mob lanes, the water's mud bank and a darker, cooler
 // "haunted" forest floor toward the edge where the night mobs come from.
 
 uniform int part = 0;
@@ -31,7 +31,8 @@ uniform float edge_end = 30.0;
 // Set by CampsiteDefinition.apply_to_ground(): path segments (ax, az, bx,
 // bz) with half-widths, groves (cx, cz, radius, ground), the sides that
 // have a mob lane (north, east, south, west: 1 or 0), the pond (cx, cz,
-// radius), the shore round it, and a ring of darker grass.
+// radius) and the z a lake lies north of (0: none), the shore of both,
+// and a ring of darker grass.
 uniform float clearing_radius = 5.2;
 uniform vec4 path_segments[24];
 uniform float path_widths[24];
@@ -39,6 +40,7 @@ uniform int path_count = 0;
 uniform vec4 groves[4];
 uniform vec4 lane_sides = vec4(0.0);
 uniform vec3 pond = vec3(0.0, 0.0, 0.0);
+uniform float lake_line = 0.0;
 uniform float shore = 0.9;
 uniform vec2 ring_middle = vec2(0.0, 0.0);
 uniform float ring_radius = 0.0;
@@ -156,11 +158,15 @@ void fragment() {
 	litter = max(litter, lane);
 	leaves = mix(leaves, lane_tint, lane);
 
-	// The pond's pale gravel shore, dark and wet at the water (the water
+	// The pale gravel shore, dark and wet at the water (the water
 	// mesh sits on top).
 	float mud = 0.0;
-	if (pond.z > 0.0) {
-		float bank = length(p - pond.xy) - pond.z;
+	if (pond.z > 0.0 || lake_line != 0.0) {
+		float bank = pond.z > 0.0 ? length(p - pond.xy) - pond.z : 1000.0;
+		if (lake_line != 0.0) {
+			// The same as in CampsiteDefinition.lake_edge().
+			bank = min(bank, p.y - lake_line - 0.55 * sin(p.x * 0.26 + 0.8) - 0.3 * sin(p.x * 0.71 + 2.1));
+		}
 		float gravel = clamp(0.5 - (bank - shore + wobble(p)) / 1.6, 0.0, 1.0);
 		ramp = max(ramp, gravel);
 		dirt = mix(dirt, shore_tint, smoothstep(0.3, 0.6, gravel) * smoothstep(-0.2, 0.2, edge));

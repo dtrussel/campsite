@@ -74,12 +74,14 @@ func build_wall(world: Node3D) -> void:
 			var turn: float = rng.randf() * TAU
 			var p: Vector2 = sides[side] * lerpf(WALL_BAND.x, WALL_BAND.y, back) + (sides[side] as Vector2).orthogonal() * along
 			if _campsite.near_lane(p, WALL_LANE) or sin(along * TAU / WALL_CLUMPS + 1.3 * back) < -0.35 \
-					or _taken.call(p, 0.4 * size) or _campsite.dirt_edge(p) < 0.5 * size:
+					or _taken.call(p, 0.4 * size) or _campsite.dirt_edge(p) < 0.5 * size or _campsite.in_water(p, 0.6 * size):
 				continue
 			if spots.any(func(other: Transform3D) -> bool:
 					return other.origin.distance_to(Vector3(p.x, 0, p.y)) < 0.42 * (size + other.basis.get_scale().x)):
 				continue
 			spots.append(PlantField.standing(p, size, turn))
+		if spots.is_empty():
+			continue  # a lake lies there
 		var field: PlantField = _plant(world, "WallBushes" + side, mesh, spots, 0.03, 0.06)
 		field.custom_aabb = AABB()  # its own: only so is it left out when it is out of sight
 

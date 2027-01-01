@@ -1,0 +1,117 @@
+[gd_resource type="Resource" script_class="CampsiteDefinition" load_steps=18 format=3 uid="uid://b0campsitelakeshore"]
+
+[ext_resource type="Script" path="res://scripts/world/campsite_definition.gd" id="1_def"]
+[ext_resource type="Script" path="res://scripts/world/campsite_grove.gd" id="2_grove"]
+[ext_resource type="Script" path="res://scripts/world/campsite_lane.gd" id="3_lane"]
+[ext_resource type="Script" path="res://scripts/world/campsite_path.gd" id="4_path"]
+
+[sub_resource type="Resource" id="grove_reeds"]
+script = ExtResource("2_grove")
+centre = Vector2(-11.5, -7)
+radius = 6.5
+ground = 3
+fern_groups = 3
+wall_near = [["custom/pine_c.glb", 0.85, 1.15], ["custom/pine_d.glb", 0.85, 1.15], ["bush", 1.4, 2.0]]
+wall_far = [["custom/pine_c.glb", 1.1, 1.5], ["custom/pine_d.glb", 1.1, 1.5]]
+horizon = PackedStringArray("custom/pine_c.glb", "custom/pine_d.glb")
+
+[sub_resource type="Resource" id="grove_boulders"]
+script = ExtResource("2_grove")
+centre = Vector2(11.5, -7)
+radius = 6.5
+ground = 1
+wall_near = [["custom/pine_c.glb", 0.85, 1.15], ["custom/pine_d.glb", 0.85, 1.15], ["custom/rock_a.glb", 1.3, 2.0], ["custom/rock_b.glb", 1.3, 2.0]]
+wall_far = [["custom/pine_c.glb", 1.1, 1.5], ["custom/pine_d.glb", 1.1, 1.5], ["custom/rock_b.glb", 2.2, 3.2]]
+horizon = PackedStringArray("custom/pine_c.glb", "custom/pine_d.glb")
+
+[sub_resource type="Resource" id="grove_old_camp"]
+script = ExtResource("2_grove")
+centre = Vector2(11, 10.5)
+radius = 7.5
+ground = 3
+fern_groups = 3
+wall_near = [["custom/tree_a.glb", 0.85, 1.15], ["custom/tree_b.glb", 0.85, 1.15], ["custom/pine_d.glb", 0.85, 1.0], ["bush", 1.4, 2.0]]
+wall_far = [["custom/tree_a.glb", 1.1, 1.5], ["custom/tree_b.glb", 1.1, 1.5], ["custom/pine_c.glb", 1.1, 1.5]]
+horizon = PackedStringArray("custom/tree_a.glb", "custom/tree_b.glb", "custom/pine_c.glb")
+
+[sub_resource type="Resource" id="grove_stumps"]
+script = ExtResource("2_grove")
+centre = Vector2(-11, 10.5)
+radius = 7.5
+ground = 2
+fern_groups = 6
+wall_near = [["custom/tree_a.glb", 0.85, 1.15], ["custom/tree_b.glb", 0.85, 1.15], ["custom/tree_c.glb", 0.85, 1.15]]
+wall_far = [["custom/tree_a.glb", 1.1, 1.5], ["custom/tree_b.glb", 1.1, 1.5], ["custom/tree_c.glb", 1.1, 1.5]]
+horizon = PackedStringArray("custom/tree_a.glb", "custom/tree_b.glb", "custom/tree_c.glb")
+
+[sub_resource type="Resource" id="lane_south"]
+script = ExtResource("3_lane")
+side = &"south"
+spawn = Vector2(0, 16)
+gate_set_back = 1.5
+
+[sub_resource type="Resource" id="lane_east"]
+script = ExtResource("3_lane")
+side = &"east"
+spawn = Vector2(16, 0)
+gate_set_back = 1.5
+
+[sub_resource type="Resource" id="lane_west"]
+script = ExtResource("3_lane")
+side = &"west"
+spawn = Vector2(-16, 0)
+gate_set_back = 1.5
+
+[sub_resource type="Resource" id="path_road"]
+script = ExtResource("4_path")
+half_width = 0.8
+points = PackedVector2Array(-0.3, 4.6, -0.9, 8, -0.2, 11.2, 0.7, 14.5, 0.4, 18, -0.6, 21.5, -0.4, 25)
+
+[sub_resource type="Resource" id="path_landing"]
+script = ExtResource("4_path")
+half_width = 0.7
+points = PackedVector2Array(0.3, -4.6, 0.9, -6.6, 0.6, -9.4)
+
+[sub_resource type="Resource" id="path_reeds"]
+script = ExtResource("4_path")
+half_width = 0.5
+points = PackedVector2Array(-4.2, -3.4, -6.6, -5.2, -9.4, -6.2, -12.4, -6.6)
+
+[sub_resource type="Resource" id="path_boulders"]
+script = ExtResource("4_path")
+half_width = 0.5
+points = PackedVector2Array(4.2, -3.4, 6.4, -5.4, 9.2, -6.4, 12.6, -6.2)
+
+[sub_resource type="Resource" id="path_old_camp"]
+script = ExtResource("4_path")
+half_width = 0.5
+points = PackedVector2Array(4.1, 4.2, 5.9, 5.5, 8.2, 6.8, 9.6, 8.8)
+
+[sub_resource type="Resource" id="path_stumps"]
+script = ExtResource("4_path")
+half_width = 0.5
+points = PackedVector2Array(-3.9, 4.2, -5.8, 5.8, -7.8, 6.8, -9.4, 8.4)
+
+[resource]
+script = ExtResource("1_def")
+id = &"lakeshore"
+display_name = "The Lakeshore"
+dressing_path = "res://scenes/world/Lakeshore.tscn"
+groves = Array[ExtResource("2_grove")]([SubResource("grove_reeds"), SubResource("grove_boulders"), SubResource("grove_old_camp"), SubResource("grove_stumps")])
+lanes = Array[ExtResource("3_lane")]([SubResource("lane_south"), SubResource("lane_east"), SubResource("lane_west")])
+paths = Array[ExtResource("4_path")]([SubResource("path_road"), SubResource("path_landing"), SubResource("path_reeds"), SubResource("path_boulders"), SubResource("path_old_camp"), SubResource("path_stumps")])
+resources = {
+"res://scenes/resources/ClayPit.tscn": PackedVector3Array(-10.2, -8, 0, -14.6, -7.4, 36.8699, 11.2, -8, 0),
+"res://scenes/resources/RockNode.tscn": PackedVector3Array(-7.4, -7.4, 0, -12.6, -4.9, 0, 7.6, -7.6, 0, 11.2, -4.7, 0, 15, -7.2, 0),
+"res://scenes/resources/BerryBush.tscn": PackedVector3Array(8.4, 4.9, 0, 11.2, 7.6, 0),
+"res://scenes/resources/MushroomPatch.tscn": PackedVector3Array(7.4, 10.6, 0),
+"res://scenes/resources/JunkPile.tscn": PackedVector3Array(12.4, 11.8, -36.8699),
+"res://scenes/resources/TreeNode.tscn": PackedVector3Array(-5.6, 8.4, 0, -10, 6.2, 0),
+"res://scenes/resources/PineTree.tscn": PackedVector3Array(-8.4, 11.4, 0)
+}
+has_moon_lantern = false
+lake_line = -9.6
+shore = 1.3
+bush_groups = [[Vector2(-4.2, -6.9), 1.0, false], [Vector2(3.9, -6.8), 0.9, true], [Vector2(-6.7, 3.7), 1.05, true], [Vector2(-3.7, 6.9), 1.0, false], [Vector2(4.6, 7.2), 1.1, false], [Vector2(6.9, 3.6), 0.9, true]]
+flower_beds = [[Vector2(2.3, 6.3), false], [Vector2(-2.6, 6), true], [Vector2(6.6, -1.2), true], [Vector2(7.4, 0.8), false], [Vector2(-6.6, -1.3), false], [Vector2(-7.2, 1.2), true], [Vector2(-1.9, -6.6), true], [Vector2(2.6, -6.5), false]]
+flower_grove = 2

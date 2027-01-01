@@ -2,18 +2,21 @@
 # Takes the pictures the world's look is judged by, always from the same
 # spots: the camp by day, at sunset, at night, and in a night fight.
 #
-#   tools/world_views.sh <out folder> [low|medium|high] [view ...]
+#   tools/world_views.sh <out folder> [low|medium|high] [campsite] [view ...]
 #
 #   tools/world_views.sh /tmp/before                  all four, on Medium
 #   tools/world_views.sh /tmp/before high             all four, on High
 #   tools/world_views.sh /tmp/after low day night     just these two
 #   tools/world_views.sh /tmp/after medium groves     outside the camp
+#   tools/world_views.sh /tmp/after medium lakeshore  all four, at the Lakeshore
 #
 # The views are day, sunset, night and night-fight; each is saved as
 # <view>.png (1280x720), over any picture of that name in the folder. The
 # quality is Medium, the game's default, unless one is given. All four take
 # about 25 seconds. The views before the last one asked for are always
 # played through, so day alone is quick and night-fight alone is not.
+#
+# The campsite is hollow_wood unless one is named, by its id.
 #
 # groves is a fifth view, taken only when asked for: the four groves, the
 # east lane and the road, each as <place>-day.png, -sunset.png and -night.png.

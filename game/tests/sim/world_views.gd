@@ -17,20 +17,27 @@ const VIEWS: Array[String] = ["day", "sunset", "night", "night-fight"]
 ## Asked for by name only: the map outside the camp, by day, at sunset and
 ## by night, saved as <place>-day.png and so on.
 const GROVES: String = "groves"
-## Where Leo stands for each (frame_budget.gd measures the groves there).
-const PLACES: Dictionary = {"pine-grove": Vector3(-9.0, 0.0, -8.6), "pond": Vector3(9.4, 0.0, -8.4),
-	"woodlot": Vector3(-9.4, 0.0, 8.6), "fairy-ring": Vector3(9.8, 0.0, 9.6),
-	"east-lane": Vector3(13.0, 0.0, 0.5), "road": Vector3(0.9, 0.0, 9.6)}
+## Where Leo stands for each, by campsite (frame_budget.gd measures the first
+## four of each there).
+const PLACES: Dictionary = {
+	&"hollow_wood": {"pine-grove": Vector3(-9.0, 0.0, -8.6), "pond": Vector3(9.4, 0.0, -8.4),
+		"woodlot": Vector3(-9.4, 0.0, 8.6), "fairy-ring": Vector3(9.8, 0.0, 9.6),
+		"east-lane": Vector3(13.0, 0.0, 0.5), "road": Vector3(0.9, 0.0, 9.6)},
+	&"lakeshore": {"reeds": Vector3(-10.5, 0.0, -6.0), "boulders": Vector3(10.5, 0.0, -6.0),
+		"old-camp": Vector3(9.8, 0.0, 9.6), "stumps": Vector3(-9.4, 0.0, 8.6),
+		"landing": Vector3(0.8, 0.0, -7.6), "east-lane": Vector3(13.0, 0.0, 0.5), "road": Vector3(-0.8, 0.0, 9.6)},
+}
 
 ## Asked for by name only: as near as the camera goes, by day and by night,
 ## at a berry bush with bushes of the dressing beside it.
 const CLOSE: String = "close"
-const CLOSE_LEO: Vector3 = Vector3(4.4, 0.0, 6.2)
+const CLOSE_LEO: Dictionary = {&"hollow_wood": Vector3(4.4, 0.0, 6.2), &"lakeshore": Vector3(7.2, 0.0, 5.0)}
 
 ## Asked for by name only: the four mob lanes with mobs coming in, and the
 ## forest edge beside them, by day, at sunset and by night.
 const LANES: String = "lanes"
-## Where Leo stands in each, and the way to the forest.
+## Where Leo stands in each, and the way to the forest. A campsite without
+## such a lane is without its pictures.
 const LANE_ENDS: Dictionary = {"lane-north": [Vector3(0.0, 0.0, -8.5), Vector3(0.0, 0.0, -1.0)],
 	"lane-east": [Vector3(9.5, 0.0, 0.6), Vector3(1.0, 0.0, 0.0)], "lane-south": [Vector3(0.9, 0.0, 9.5), Vector3(0.0, 0.0, 1.0)],
 	"lane-west": [Vector3(-9.5, 0.0, 0.6), Vector3(-1.0, 0.0, 0.0)]}
@@ -58,6 +65,7 @@ const SEED: int = 20
 
 var _out: String = ""
 var _views: Array[String] = []
+var _campsite: StringName = &"hollow_wood"
 var _missing: int = 0
 var _leo: Hero = null
 var _nela: Hero = null
@@ -97,13 +105,16 @@ func _ready() -> void:
 	get_tree().quit(0 if _missing == 0 else 1)
 
 
-## <out folder> <quality> [view ...]; no view means all of them.
+## <out folder> <quality> [campsite] [view ...]; no view means all of them.
 func _read_options(options: PackedStringArray) -> bool:
 	var level: int = GraphicsQuality.NAMES.find(options[1].capitalize()) if options.size() > 1 else -1
 	if level < 0:
 		printerr("world_views: give an output folder and a quality (low, medium or high)")
 		return false
 	for view in options.slice(2):
+		if Campsites.get_campsite(view) != null:
+			_campsite = view
+			continue
 		if not VIEWS.has(view) and not [GROVES, CLOSE, LANES].has(view):
 			printerr("world_views: no view '%s'; there are %s, %s, %s, %s" % [view, ", ".join(VIEWS), GROVES, CLOSE, LANES])
 			return false
@@ -127,6 +138,7 @@ func _start_run() -> void:
 	Profile.use_memory()
 	seed(SEED)
 	var run: RunConfig = RunConfig.for_chapter(1)
+	run.campsite_id = _campsite
 	run.omen_override = RunConfig.NO_OMEN
 	run.day_chest_day = 0
 	RunSession.reset(run)
@@ -168,8 +180,9 @@ func _stand(leo: Vector3, nela: Vector3) -> void:
 func _go_round(time: String) -> void:
 	if not _views.has(GROVES):
 		return
-	for place: String in PLACES:
-		await _stand(PLACES[place], PLACES[place] + Vector3(-1.5, 0.0, 0.7))
+	var places: Dictionary = PLACES[_campsite]
+	for place: String in places:
+		await _stand(places[place], places[place] + Vector3(-1.5, 0.0, 0.7))
 		_views.append("%s-%s" % [place, time])
 		await _take(_views.back())
 	await _stand(LEO_CAMP, NELA_CAMP)
@@ -180,7 +193,7 @@ func _go_close(time: String) -> void:
 		return
 	var rig: Node3D = get_tree().get_first_node_in_group("camera_rig") as Node3D
 	rig._zoom_target = rig.min_zoom
-	await _stand(CLOSE_LEO, CLOSE_LEO + Vector3(-1.5, 0.0, 0.5))
+	await _stand(CLOSE_LEO[_campsite], CLOSE_LEO[_campsite] + Vector3(-1.5, 0.0, 0.5))
 	_views.append("close-%s" % time)
 	await _take(_views.back())
 	rig._zoom_target = 1.0
@@ -191,10 +204,14 @@ func _go_down_lanes(time: String) -> void:
 	if not _views.has(LANES):
 		return
 	for edge: String in EDGES:
+		if not _has_lane(edge):
+			continue
 		await _stand(EDGES[edge], EDGES[edge] + Vector3(-1.5, 0.0, 0.7))
 		_views.append("%s-%s" % [edge, time])
 		await _take(_views.back())
 	for lane: String in LANE_ENDS:
+		if not _has_lane(lane):
+			continue
 		var leo: Vector3 = LANE_ENDS[lane][0]
 		var out: Vector3 = LANE_ENDS[lane][1]
 		await _stand(leo, leo + Vector3(-1.5, 0.0, 0.7))
@@ -209,6 +226,11 @@ func _go_down_lanes(time: String) -> void:
 			mob.free()
 		await _frames(300)
 	await _stand(LEO_CAMP, NELA_CAMP)
+
+
+## Whether the campsite has a lane on the side a view ("edge-north") names.
+func _has_lane(view: String) -> bool:
+	return Campsites.get_campsite(_campsite).lanes.any(func(lane: CampsiteLane) -> bool: return view.ends_with(lane.side))
 
 
 ## The next phase with its light blended in, past its banner and its
@@ -227,8 +249,9 @@ func _next_phase() -> void:
 func _stage_fight() -> void:
 	seed(SEED)
 	var lantern: MoonLantern = MoonLantern.find(get_tree())
-	lantern.restore(6)
-	lantern.set_physics_process(false)  # it would sting the imps, on its own beat
+	if lantern != null:
+		lantern.restore(6)
+		lantern.set_physics_process(false)  # it would sting the imps, on its own beat
 	await _stand(LEO_FIGHT, NELA_FIGHT)
 	var wall: Building = _build(&"reinforced_wall", WALL, 0.0)
 	_build(&"wooden_fence", FENCE, PI * 0.5)

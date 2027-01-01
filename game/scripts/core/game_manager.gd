@@ -56,8 +56,13 @@ func _ready() -> void:
 	_reset_stats()
 	if "--selftest" in OS.get_cmdline_user_args():
 		_run_selftest.call_deferred()
+	elif "--lakeshore" in OS.get_cmdline_user_args() and (OS.is_debug_build() or OS.has_feature("playtest")):
+		start_run.call_deferred(RunConfig.for_lakeshore())
 
 
+## For developers, `Campsite -- --lakeshore` goes straight to a run at the
+## Lakeshore, as Leo.
+##
 ## `Campsite -- --selftest` checks an exported build can load its data
 ## and gameplay scene from the PCK, prints a summary, and exits. The
 ## ground's paintings are looked for because an export once dropped them
@@ -73,24 +78,34 @@ func _run_selftest() -> void:
 	for painting in ["grass_tex", "dirt_tex", "leaves_tex"]:
 		if ground != null and ground.get_shader_parameter(painting) is Texture2D:
 			paintings += 1
-	# Every campsite opens with its plan: lanes, and things to gather.
-	var campsites: int = 0
-	for campsite in Campsites.all():
-		var world: CampWorld = (load(CampWorld.SCENE) as PackedScene).instantiate() as CampWorld
-		world.set_up(campsite)
-		if not campsite.lanes.is_empty() and not campsite.groves.is_empty() and world.get_node("Resources").get_child_count() > 0:
-			campsites += 1
-		world.free()
+	var campsites: int = Campsites.all().filter(_opens).size()
 	# Floors, not exact counts: the six gathered resources,
 	# the camp's first buildings and a recipe.
 	var ok: bool = items >= 6 and buildings >= 2 and recipes >= 1 and instance != null and paintings == 3 \
-		and campsites >= 1 and campsites == Campsites.all().size()
+		and campsites >= 2 and campsites == Campsites.all().size()
 	print("selftest: items=%d buildings=%d recipes=%d campsites=%d ground_paintings=%d main_scene=%s -> %s" % [
 		items, buildings, recipes, campsites, paintings, instance != null, "OK" if ok else "FAILED"
 	])
 	if instance != null:
 		instance.free()
 	get_tree().quit(0 if ok else 1)
+
+
+## Whether `campsite` opens with its plan (lanes, and things to gather), its
+## dressing, and its own ground painted.
+func _opens(campsite: CampsiteDefinition) -> bool:
+	var world: CampWorld = (load(CampWorld.SCENE) as PackedScene).instantiate() as CampWorld
+	world.set_up(campsite)
+	add_child(world)
+	var ground: ShaderMaterial = (world.get_node("Ground/GroundMesh") as MeshInstance3D).get_surface_override_material(0) as ShaderMaterial
+	var opens: bool = not campsite.lanes.is_empty() and not campsite.groves.is_empty() \
+		and world.get_node("Resources").get_child_count() > 0 \
+		and world.find_children("*", "WorldDressing", true, false).any(func(dressing: Node) -> bool: return dressing.get_child_count() > 50) \
+		and GroundPaint.shows(ground, campsite)
+	world.free()
+	if not opens:
+		print("selftest: %s does not open as it should" % campsite.id)
+	return opens
 
 
 func _unhandled_input(event: InputEvent) -> void:

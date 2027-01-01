@@ -15,10 +15,13 @@ var campsite: CampsiteDefinition = null
 
 
 ## Puts in what `site` has of its own: what can be gathered, its dressing
-## and the lanes its mobs come from.
+## and the lanes its mobs come from. Takes out the Moon Lantern where there
+## is none.
 func set_up(site: CampsiteDefinition) -> void:
 	campsite = site
 	($MobSpawner as MobSpawner).campsite = site
+	if not site.has_moon_lantern:
+		$MoonLantern.free()
 	for path: String in site.resources:
 		var scene: PackedScene = load(path) as PackedScene
 		for place: Vector3 in site.resources[path]:

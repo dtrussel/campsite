@@ -9,6 +9,7 @@ extends RefCounted
 
 const CAMPSITES_DIR: String = "res://resources/campsites/"
 const HOLLOW_WOOD: StringName = &"hollow_wood"
+const LAKESHORE: StringName = &"lakeshore"
 
 static var _all: Array[CampsiteDefinition] = []
 

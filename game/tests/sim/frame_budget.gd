@@ -11,6 +11,7 @@ extends Node
 ## but no graphics card, and a 1280x720 window (mesh detail follows it):
 ##   xvfb-run -a -s "-screen 0 1280x720x24" godot --path game \
 ##     --resolution 1280x720 --fixed-fps 60 res://tests/sim/frame_budget.tscn
+## `-- lakeshore` after it measures that campsite instead of Hollow Wood.
 ## Over budget on purpose? Raise the number here and say why in the commit.
 ## Exits 1 when a view is over or a check fails.
 
@@ -26,12 +27,13 @@ const BUDGET: Dictionary = {
 const MOBS: int = 14
 ## Lit round the campfire for one more look at the camp by night.
 const BIG_LANTERNS: int = 4
-## The groves, seen from where world_views.gd takes their pictures. One
+## How many of the places world_views.gd takes pictures from are groves. One
 ## may draw as much as the camp at that time.
-const GROVES: Array[String] = ["pine-grove", "pond", "woodlot", "fairy-ring"]
+const GROVES: int = 4
 const WorldViews: GDScript = preload("res://tests/sim/world_views.gd")
 
 var _over: int = 0
+var _campsite: StringName = &"hollow_wood"
 
 
 func _ready() -> void:
@@ -40,6 +42,10 @@ func _ready() -> void:
 	Profile.use_memory()
 	# Only the measured frames are drawn. This needs --fixed-fps.
 	RenderingServer.render_loop_enabled = false
+	for option in OS.get_cmdline_user_args():
+		if Campsites.get_campsite(option) != null:
+			_campsite = option
+	RunSession.config.campsite_id = _campsite
 	add_child((load("res://scenes/main/Main.tscn") as PackedScene).instantiate())
 	await _frames(6)
 	get_tree().get_first_node_in_group("controls_overlay").close()
@@ -84,8 +90,9 @@ func _frames(count: int) -> void:
 func _measure_groves(time: String) -> void:
 	var leo: Hero = Party.player_hero()
 	var camp: Vector3 = leo.global_position
-	for grove: String in GROVES:
-		leo.global_position = WorldViews.PLACES[grove]
+	var places: Dictionary = WorldViews.PLACES[_campsite]
+	for grove: String in places.keys().slice(0, GROVES):
+		leo.global_position = places[grove]
 		await _frames(150)  # the camera eases after him
 		await _measure(time, grove)
 	leo.global_position = camp
@@ -124,7 +131,7 @@ func _check_ground() -> void:
 	var material: ShaderMaterial = ground.get_surface_override_material(0) as ShaderMaterial
 	var dirt: Image = (material.get_shader_parameter("plan_dirt") as Texture2D).get_image()
 	var yard: Vector2 = Vector2(3.0, 0.0)
-	var meadow: Vector2 = Vector2(4.0, -9.0)
+	var meadow: Vector2 = Vector2(4.0, -9.0) if _campsite == &"hollow_wood" else Vector2(8.6, 2.0)
 	var painted: bool = _at(dirt, yard) > 0.9 and _at(dirt, meadow) < 0.1
 	print("frame_budget: %s the ground is painted: dirt in the yard %.2f, in the meadow %.2f" % [
 		"ok  " if painted else "FAIL", _at(dirt, yard), _at(dirt, meadow)])

@@ -12,7 +12,7 @@ extends Node3D
 ##   - a forest wall that matches the grove before it, with gaps where
 ##     the mob lanes come in (dead trees and jack-o'-lanterns there).
 ## What only one campsite has is built by a script that extends this one,
-## on the root of its scene (HollowWoodDressing): the camp's props in
+## on the root of its scene (HollowWoodDressing, LakeshoreDressing): the camp's props in
 ## _build_camp(), the groves' own things in _build_groves(), and plants of
 ## its own in _grove_plants().
 ## Nothing here affects gameplay except the colliders of the few solid
@@ -181,7 +181,7 @@ func _place_far(models: Array, p: Vector2) -> void:
 	var pick: Array = models[_rng.randi() % models.size()]
 	var size: float = _rng.randf_range(pick[1], pick[2])
 	var yaw: float = _rng.randf() * TAU
-	if _hides_play(p):
+	if _hides_play(p) or campsite.in_water(p, size):
 		return
 	_add_far(pick[0], p, size, yaw)
 
@@ -203,7 +203,8 @@ func close_horizon() -> void:
 		var angle: float = TAU * (float(i) + woods.randf_range(-0.4, 0.4)) / HORIZON_TREES
 		var p: Vector2 = _square_ring(angle, border_outer + woods.randf_range(-7.0, 1.0))
 		var pick: PackedStringArray = campsite.corner_grove(p).horizon
-		_add_far(pick[woods.randi() % pick.size()], p, woods.randf_range(1.3, 1.8), woods.randf() * TAU)
+		if not campsite.in_water(p, 2.0):
+			_add_far(pick[woods.randi() % pick.size()], p, woods.randf_range(1.3, 1.8), woods.randf() * TAU)
 
 
 # --- Haunted lane mouths near the mob spawns -------------------------------
@@ -242,6 +243,34 @@ func _bearing(lane: CampsiteLane) -> float:
 
 
 # --- Helpers for a campsite's own things ---------------------------------------
+
+## The heroes' tent, in the colour a badge unlocked (Cosmetics).
+func _pitch_tent(at: Vector3, yaw: float) -> Node3D:
+	var tent: Node3D = _spawn_model("custom/tent.glb", at, 1.25, yaw)
+	if tent != null:
+		tent.set_meta(Stylize.TINT_META, Cosmetics.tent_tint())  # styled a frame later
+		tent.add_to_group(&"tent")
+	_add_blocker(tent, Vector3(2.8, 2.0, 2.4))
+	return tent
+
+
+func _camp_lantern(at: Vector3) -> void:
+	var lantern: Node3D = _spawn_model("custom/camp_lantern.glb", at, 1.0, _rng.randf() * TAU)
+	if lantern != null:
+		var light: OmniLight3D = OmniLight3D.new()
+		light.light_color = Color(1.0, 0.75, 0.4)
+		light.light_energy = 0.9
+		light.omni_range = 4.0
+		light.position = Vector3(0, 0.75, 0)
+		lantern.add_child(light)
+
+
+## Marks where a path leaves the yard, and lights it by night.
+func _lantern_post(at: Vector3) -> void:
+	var lamp: Node3D = _spawn_model("custom/lantern_post.glb", at, 1.0, _rng.randf_range(-0.6, 0.6) + PI)
+	if lamp != null:
+		lamp.add_child(_warm_light(Vector3(0.44, 1.36, 0.0), 1.6, 5.5))
+
 
 ## A large landmark model; reserves its footprint so nothing else
 ## crowds it.

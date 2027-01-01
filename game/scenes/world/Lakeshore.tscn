@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3 uid="uid://b0campsitelakesdress"]
+
+[ext_resource type="Script" path="res://scripts/world/lakeshore_dressing.gd" id="1_dressing"]
+
+[node name="WorldDressing" type="Node3D"]
+script = ExtResource("1_dressing")

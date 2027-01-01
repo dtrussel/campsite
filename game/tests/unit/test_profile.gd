@@ -131,6 +131,15 @@ func test_run_end_records_the_chapter_won_and_the_hero_won_with() -> void:
 	check_eq(profile.endless_best_night(), 0, "a story run keeps no endless record")
 
 
+func test_a_win_of_no_chapter_wins_no_chapter() -> void:
+	var told: Array = []
+	profile.chapter_won.connect(func(chapter: int) -> void: told.append(chapter))
+	var result: RunOutcome.Result = profile.record_run_end(RunOutcome.new(RunConfig.for_lakeshore(), true, 3, {}))
+	check(told.is_empty() and not profile.is_chapter_won(RunConfig.NO_CHAPTER), "a Lakeshore win is no chapter's")
+	check(result.unlocked.is_empty(), "and opens nothing")
+	check(profile.has_won_with(&"leo"), "but Leo has won")
+
+
 func test_run_end_returns_record_beaten_only_for_a_better_night() -> void:
 	check(profile.record_run_end(RunOutcome.new(_endless(&"leo"), false, 6, {})).record_beaten,
 		"a first endless run beats the record")

@@ -1,18 +1,12 @@
 class_name HollowWoodYard
-extends RefCounted
+extends CampYard
 
 ## HollowWoodYard
 ##
 ## The small things that make Hollow Wood's yard a home, each beside the prop it
 ## belongs to: what the kids were just busy with, and stones where feet
-## have worn the ground. All are below the knee and none has a collider,
-## and the floor south of the fire stays free to fight on. The models are
-## in one file with one texture (art/props/yard.py); every kind is one
-## YardThings. tools/validate_project.gd holds it to these rules.
+## have worn the ground.
 
-const MODELS: PackedScene = preload("res://assets/custom/yard.glb")
-## Kind -> each one's place (x, z), degrees it is turned, and height off
-## the ground, for what lies on something else.
 const PLAN: Dictionary = {
 	# A story and an apple before the tent; the boots stay outside.
 	"Blanket": [[-1.95, -1.5, -38.0, 0.0]],
@@ -41,7 +35,6 @@ const GROVES: Dictionary = {
 	"FlagstoneB": [[9.3, -9.65, 120.0, 0.0]],
 	"Pebbles": [[8.7, -10.6, 0.0, 0.0], [10.3, -8.6, 70.0, 0.0], [11.6, -8.45, 140.0, 0.0], [15.6, -10.6, 200.0, 0.0], [8.15, -11.6, 310.0, 0.0]],
 }
-const FLAT: PackedStringArray = ["FlagstoneA", "FlagstoneB", "Pebbles", "CuttingBoard"]
 ## Paving round the well: metres from its middle, how many stones, and how
 ## many of them time has left.
 const WELL: Vector2 = Vector2(6.8, 3.7)
@@ -55,56 +48,13 @@ const NOOKS: Array[Vector2] = [Vector2(3.7, -2.95), Vector2(2.35, -2.75), Vector
 	Vector2(-4.95, 0.55), Vector2(-4.3, -1.6), Vector2(-3.6, -1.15), Vector2(-0.45, -3.85), Vector2(-1.35, -3.75), Vector2(-2.4, 3.2),
 	Vector2(3.4, 1.5)]
 
-var _room: Array = []  # [Vector2 middle, float reach] of every thing
 
-var _campsite: CampsiteDefinition
-var _taken: Callable
-var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
-var _spots: Dictionary = {}  # kind -> Array[Transform3D]
-var _shades: Dictionary = {}  # kind -> Array[Color]
-
-
-## `taken` tells whether something stands within a margin of a spot:
-## func(spot: Vector2, margin: float) -> bool.
-func _init(campsite: CampsiteDefinition, taken: Callable) -> void:
-	_campsite = campsite
-	_taken = taken
-	_rng.seed = 909
-
-
-func build(world: Node3D) -> void:
-	var models: Node = MODELS.instantiate()
-	for kind: String in PLAN:
-		for place: Array in PLAN[kind]:
-			_lay(models, kind, Vector2(place[0], place[1]), deg_to_rad(place[2]), 1.0, place[3])
+func _lay_out(models: Node) -> void:
+	_lay_all(models, PLAN)
 	_pave(models)
-	_strew_pebbles(models)
+	_strew_pebbles(models, PEBBLES)
 	_shade()
-	for kind: String in GROVES:
-		for place: Array in GROVES[kind]:
-			_lay(models, kind, Vector2(place[0], place[1]), deg_to_rad(place[2]), 1.0, place[3])
-	_shade()
-	for kind: String in _spots:
-		var spots: Array[Transform3D] = []
-		spots.assign(_spots[kind])
-		var shades: Array[Color] = []
-		shades.assign(_shades[kind])
-		world.add_child(YardThings.new(kind, models.get_node(kind) as MeshInstance3D, spots, shades, not FLAT.has(kind)))
-	models.free()
-
-
-## Gives each thing that has none its own shade.
-func _shade() -> void:
-	for kind: String in _spots:
-		var shades: Array = _shades.get_or_add(kind, [])
-		while shades.size() < _spots[kind].size():
-			shades.append(Color.WHITE * _rng.randf_range(0.9, 1.08))
-
-
-func _lay(models: Node, kind: String, p: Vector2, turn: float, size: float, height: float = 0.0) -> void:
-	var box: AABB = (models.get_node(kind) as MeshInstance3D).mesh.get_aabb()
-	_spots.get_or_add(kind, []).append(Transform3D(Basis(Vector3.UP, turn).scaled(Vector3.ONE * size), Vector3(p.x, height, p.y)))
-	_room.append([p, maxf(box.size.x, box.size.z) * 0.5 * size])
+	_lay_all(models, GROVES)
 
 
 ## Uneven rings of flagstones, their long sides along the ring.
@@ -125,25 +75,3 @@ func _lay_stone(models: Node, p: Vector2, turn: float, size: float, is_left: boo
 	var kind: String = "FlagstoneA" if _rng.randf() < 0.6 else "FlagstoneB"
 	if is_left and not _taken.call(p, 0.25):
 		_lay(models, kind, p, turn, size)
-
-
-## Kicked to the edge of the dirt.
-func _strew_pebbles(models: Node) -> void:
-	for i in PEBBLES * 20:
-		if _spots.get("Pebbles", []).size() == PEBBLES:
-			return
-		var p: Vector2 = Vector2.from_angle(_rng.randf() * TAU) * _rng.randf_range(3.6, 6.2)
-		var edge: float = _campsite.dirt_edge(p)
-		if edge < -0.55 or edge > -0.08 or _taken.call(p, 0.1) or _is_laid(p, 0.15, _room):
-			continue
-		_lay(models, "Pebbles", p, _rng.randf() * TAU, _rng.randf_range(0.7, 1.1))
-
-
-## Whether a thing lies at `p`, for what would grow there.
-func covers(p: Vector2) -> bool:
-	return _room.any(func(thing: Array) -> bool: return p.distance_to(thing[0]) < float(thing[1]))
-
-
-## Whether one of `things` lies there; the corners of a big one do not count.
-func _is_laid(p: Vector2, margin: float, things: Array) -> bool:
-	return things.any(func(thing: Array) -> bool: return p.distance_to(thing[0]) < minf(thing[1], 0.45) + margin)

@@ -79,7 +79,8 @@ them in `test-plan.md` files, archived in `docs/history/features/`.)
 - **Frame budget** (`game/tests/sim/frame_budget.tscn`, the last step of
   `tools/check.sh`, about 20 s). It draws a set day view and a set night
   view with 14 mobs, on each graphics quality, and the four groves at both times, and fails when their draw calls or triangles pass
-  the budget in its script, or when the ground was not painted, or not
+  the budget in its script (`-- lakeshore` measures that campsite instead
+  of Hollow Wood), or when the ground was not painted, or not
   painted anew for another campsite. The counts are the same on every run, but
   for a draw call or two in the groves and at night, and
   need no graphics card, only `xvfb-run`: without it the step says
@@ -126,6 +127,11 @@ them in `test-plan.md` files, archived in `docs/history/features/`.)
   They open every campsite and hold what is only there to look at to its rules:
   no colliders, makes way for buildings, below the knee where they fight,
   hides no mob in a lane, off what can be gathered, the same every time.
+- **Campsite checks** (in the validator, `game/tools/campsite_checks.gd`).
+  They bake every campsite's paths and walk its plan: what can be gathered,
+  the day chest's spots and where mobs rise are on dry land and can be
+  walked to from the fire, the lanes are open ground, and no path leads
+  into the water.
 - **Hero clip checks** (in the validator, `game/tools/clip_checks.gd`).
   For every hero, each mapped state must have its clip in the model
   (always enforced). Then, measured as data with no scene or Blender:
@@ -194,7 +200,7 @@ them in `test-plan.md` files, archived in `docs/history/features/`.)
   Xvfb for visual review; `-- <out folder> help` takes only the help
   screens and every loading tip, to see that the words still fit.
 - **World views** (review, not pass/fail): `tools/world_views.sh <out folder>
-  [low|medium|high] [view ...]` takes the camp by day, at sunset, at night
+  [low|medium|high] [campsite] [view ...]` takes the camp by day, at sunset, at night
   and in a staged night fight, always from the same spots, in about 25 s.
   Two runs of the same build give the same pictures, so what differs
   between two builds is the change. It also prints the day's brightness
@@ -202,8 +208,8 @@ them in `test-plan.md` files, archived in `docs/history/features/`.)
   down each mob lane, and the forest edge) are taken when asked for. The
   options are in its header.
 - Exported builds support `-- --selftest` to prove the PCK loads its
-  data, that every campsite opens with its plan, and that the ground's
-  material kept its paintings. Exporting can
+  data, that every campsite opens with its plan, dressing and its own
+  ground, and that the ground's material kept its paintings. Exporting can
   lose things that running from source never shows: text resources are
   shipped as text (`project.godot`, `[editor]`), because their binary
   form dropped every setting of a material whose shader reads a global
@@ -227,6 +233,8 @@ them in `test-plan.md` files, archived in `docs/history/features/`.)
   `_start_fresh_run`, `_continue_from`, `_config`, `_wait`,
   `_wait_until`, `_check`, `_spawn_mob` and the rest. Move a helper
   there only once a second script needs it.
+- **At the Lakeshore:** `_start_fresh_run(_run_of(RunConfig.for_lakeshore()))`.
+  Every other run is in Hollow Wood.
 - **Smoke runs have no omens** unless a scenario sets its config's
   `omen_override` (`_run_of` switches them off), so the mobs of a night
   are the ones its lists say. `omens.gd` checks the omens,

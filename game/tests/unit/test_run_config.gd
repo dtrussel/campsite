@@ -49,6 +49,58 @@ func test_endless_rules() -> void:
 	check(not run.plays_intro(), "an endless run plays no intro")
 
 
+func test_lakeshore_rules() -> void:
+	var run: RunConfig = RunConfig.for_lakeshore()
+	check_eq(run.campsite().id, &"lakeshore", "a Lakeshore run is played at the Lakeshore")
+	check_eq(run.nights_to_win, 3, "it is 3 nights")
+	check(not run.dawn_wins(2) and run.dawn_wins(3), "and its dawn 3 wins")
+	check(run.chapter != 1 and run.chapter != 2, "it belongs to no chapter")
+	check(not run.endless and not run.has_moon_eater(), "it is no endless run and has no Moon-Eater")
+	check(not run.has_moon_lantern(), "no Moon Lantern stands there")
+	for made: RunConfig in [RunConfig.for_chapter(1), RunConfig.for_chapter(2), RunConfig.for_endless()]:
+		check(made.campsite().id == &"hollow_wood" and made.has_moon_lantern(), "the other runs are in Hollow Wood, with its Moon Lantern")
+
+
+func test_the_lakeshores_omens_start_easy_as_chapter_1s_do() -> void:
+	for omen_seed in 40:
+		var omens: Array[Array] = []
+		for run: RunConfig in [RunConfig.for_chapter(1), RunConfig.for_lakeshore()]:
+			run.omen_seed = omen_seed
+			omens.append([run.omen_on(1), run.omen_on(2), run.omen_on(3)])
+		check(omens[0] == omens[1] and omens[1][0] == null and omens[1][1] != null, "the same omens as Chapter 1 from seed %d" % omen_seed)
+
+
+func test_the_campsite_is_kept_by_again_and_the_save() -> void:
+	check_eq(RunConfig.for_lakeshore().again().campsite().id, &"lakeshore", "Again stays at the Lakeshore")
+	check_eq(RunConfig.for_chapter(1).again().campsite().id, &"hollow_wood", "Again stays in Hollow Wood")
+	for run: RunConfig in [RunConfig.for_lakeshore(), RunConfig.for_endless()]:
+		if run.endless:
+			run.campsite_id = &"lakeshore"
+		var data: Dictionary = _small_save()
+		run.write_save(data)
+		var back: RunConfig = RunConfig.from_save(SaveManager.parse(SaveManager.serialize(data)))
+		check(back.campsite() == run.campsite() and back.campsite().id == &"lakeshore", "the campsite reads back")
+		check(back.chapter == run.chapter and back.endless == run.endless and back.nights_to_win == run.nights_to_win,
+			"and so do the chapter, or none, and the mode")
+
+
+func test_a_save_without_a_campsite_is_in_hollow_wood() -> void:
+	var data: Dictionary = SaveManager.parse(FileAccess.get_file_as_string(V2_SAVE_FIXTURE))
+	check(not data.is_empty(), "the old save can be read")
+	check_eq(RunConfig.from_save(data).campsite().id, &"hollow_wood", "it goes on in Hollow Wood")
+
+
+func test_a_save_naming_an_unknown_campsite_is_unreadable() -> void:
+	for named: Variant in ["the_moon", "", 7, null]:
+		var data: Dictionary = _small_save()
+		data["campsite"] = named
+		check(SaveManager.parse(SaveManager.serialize(data)).is_empty(), "a save at campsite '%s' is ignored" % named)
+
+
+func _small_save() -> Dictionary:
+	return SaveManager.parse(FileAccess.get_file_as_string(V2_SAVE_FIXTURE))
+
+
 func test_a_config_for_a_chapter_gets_its_nights() -> void:
 	var one: RunConfig = RunConfig.for_chapter(1)
 	check_eq(one.chapter, 1, "a config for Chapter 1 is Chapter 1")

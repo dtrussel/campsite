@@ -60,7 +60,7 @@ static func serialize(snapshot: Dictionary) -> String:
 
 
 ## A snapshot from JSON text, or {} if it is damaged, from another
-## version or missing one of REQUIRED_KEYS.
+## version, missing one of REQUIRED_KEYS, or on a campsite nobody knows.
 static func parse(text: String) -> Dictionary:
 	var parsed: Variant = JSON.parse_string(text)
 	if not parsed is Dictionary:
@@ -71,6 +71,8 @@ static func parse(text: String) -> Dictionary:
 	for key in REQUIRED_KEYS:
 		if not data.has(key):
 			return {}
+	if not RunConfig.knows_campsite_of(data):
+		return {}
 	return data
 
 

@@ -262,6 +262,8 @@ Footpaths lead to each grove, and the old road runs south.
 
 This is Hollow Wood, the first campsite. Its plan is its campsite definition, `game/resources/campsites/hollow_wood.tres` (`CampsiteDefinition`), and its own props and plants are in `HollowWoodDressing`, `HollowWoodYard` and `HollowWoodPlants`. `GroundPaint` paints the plan on the ground when a run (or the title) opens the campsite (`ground_plan.gdshader`); change paths, groves and their tints there, not in `painted_ground.gdshader`, which holds only the overall tint of each texture (the knobs for the day's brightness). The rules and the map are in [`docs/history/features/032-world-layout/plan.md`](../history/features/032-world-layout/plan.md).
 
+The Lakeshore is the second (`lakeshore.tres`, `LakeshoreDressing`, `LakeshoreYard`, `LakeshorePlants`): a lake along the whole north side (`Lake`), drawn with the pond's water, and a corner each of reeds, boulders, an old camp and stumps. So far it has existing models only.
+
 ### Ground, grass and lamplight
 
 - **Calm, and visibly painted.** Broad brush strokes and little fans of blades, no grain, no thin single blades. Dark tufts are few and soft, so that heroes, mobs and pickups stand out.

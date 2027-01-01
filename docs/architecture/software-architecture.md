@@ -313,6 +313,7 @@ Recommended scenes (current and planned):
 game/scenes/main/Main.tscn                  # Entry scene
 game/scenes/world/TestWorld.tscn            # What every campsite shares
 game/scenes/world/HollowWood.tscn           # One campsite's dressing
+game/scenes/world/Lakeshore.tscn            # The other's
 game/scenes/player/PlayerBoy.tscn           # The boy
 game/scenes/companions/Companion.tscn       # Generic companion
 game/scenes/mobs/ShadowImp.tscn             # First mob
@@ -336,7 +337,7 @@ game/scenes/ui/HUD.tscn                     # Heads-up display
 A campsite is one `CampsiteDefinition`
 (`game/resources/campsites/*.tres`) and its dressing scene.
 
-- **The definition** is the plan: groves, mob lanes, paths, the pond, what
+- **The definition** is the plan: groves, mob lanes, paths, the pond or lake, what
   can be gathered and where, the day chest's spots, and what the forest
   wall is made of. It also answers questions about the ground (`in_lane`,
   `in_water`, `dirt_edge`, ...). `Campsites` lists them all.
@@ -347,11 +348,24 @@ A campsite is one `CampsiteDefinition`
   `MobSpawner` its lanes. Whatever needs the plan is given it, and never
   looks it up by itself. The title and hero select always show Hollow Wood.
 - **Shared by all:** `TestWorld.tscn` has the campfire, heroes, camera,
-  light, navigation, spawner and, so far, the Moon Lantern.
+  light, navigation, spawner and the Moon Lantern, which
+  `CampWorld.set_up` takes out where the definition has none
+  (`has_moon_lantern`). Rules ask `RunConfig.has_moon_lantern()`.
 - **What only one has** is built by a script that extends `WorldDressing`,
-  on the root of its dressing scene (`HollowWoodDressing`).
+  on the root of its dressing scene (`HollowWoodDressing`,
+  `LakeshoreDressing`), with its small things in a `CampYard` and its
+  plants in a `GrovePlants` of its own.
+- **Water** is where `in_water(p, margin)` says, for the pond and the lake
+  alike. `lake_edge(x)` is the lake's waterline (the same line is in
+  `ground_plan.gdshader`: change both). `Lake` draws it and puts a tall
+  collider on it, on the buildings' layer, so that bodies stop there, paths
+  go round and nothing can be built in it.
 - **The ground** is painted by `GroundPaint` when a campsite is opened, and
   again only when another one is.
+- **Starting one by hand:** `godot --path game -- --lakeshore` opens a run
+  at the Lakeshore (playtest builds take it too).
+- **Checks:** the validator holds every campsite's plan to what a run needs
+  (`game/tools/campsite_checks.gd`) and its dressing to its rules.
 
 ### The world's dressing and its light
 
@@ -968,15 +982,18 @@ night, or `NO_OMEN`).
   night `Omens.plain()`, whose numbers change nothing,
   `dawn_wins(night)` (the win check; never in endless),
   `nights_past_story(night)` (endless scaling), `lantern_starts_full()`
-  (the Moon Lantern) and `plays_intro()`.
+  and `has_moon_lantern()` (the Moon Lantern) and `plays_intro()`. A run
+  at the Lakeshore belongs to no chapter (`NO_CHAPTER`), so whatever asks
+  for the chapter does not answer to it.
 - **The day chest:** `roll_day_chest(chance)` rolls `day_chest_day`
   from `chest_seed` (`DAY_CHEST_CHANCE`, 50%; 0 means no chest), once,
   when the config is built.
 - **Save:** it is not a saving system: the run session writes its keys
-  (`write_save`: `"chapter"`, `"nights_to_win"`, `"endless"`, `"party"`,
+  (`write_save`: `"campsite"`, `"chapter"`, `"nights_to_win"`, `"endless"`, `"party"`,
   `"day_chest_day"`, `"omen_seed"`) and reads them back (`RunConfig.from_save`, which
   infers the chapter from the run length when `"chapter"` is missing).
-  The other seeds are not saved. A save without an omen seed gets one
+  A save without a campsite is in Hollow Wood; one naming a campsite there
+  is not is unreadable (`SaveManager.parse`). The other seeds are not saved. A save without an omen seed gets one
   made from the save itself, so loading it again gives the same omens;
   the next autosave keeps it.
 

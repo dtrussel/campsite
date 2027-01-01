@@ -42,6 +42,12 @@ static func apply_to(material: ShaderMaterial, campsite: CampsiteDefinition) -> 
 		material.set_shader_parameter(PARTS[i], _painted._textures[i])
 
 
+## Whether `material` has the paintings of `campsite`'s plan.
+static func shows(material: ShaderMaterial, campsite: CampsiteDefinition) -> bool:
+	return is_instance_valid(_painted) and _painted._campsite == campsite and range(PARTS.size()).all(func(i: int) -> bool:
+		return _painted._textures[i] != null and material.get_shader_parameter(PARTS[i]) == _painted._textures[i])
+
+
 func _paint() -> void:
 	for part in PARTS.size():
 		var plan: ShaderMaterial = ShaderMaterial.new()

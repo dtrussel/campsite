@@ -43,12 +43,7 @@ func _grove_plants() -> GrovePlants:
 # --- Camp ------------------------------------------------------------------
 
 func _build_camp() -> void:
-	var tent: Node3D = _spawn_model("custom/tent.glb", Vector3(-3.4, 0, -2.7), 1.25, deg_to_rad(125.0))
-	if tent != null:
-		# The badge-unlocked tent colour (Cosmetics), styled a frame later.
-		tent.set_meta(Stylize.TINT_META, Cosmetics.tent_tint())
-		tent.add_to_group(&"tent")
-	_add_blocker(tent, Vector3(2.8, 2.0, 2.4))
+	var tent: Node3D = _pitch_tent(Vector3(-3.4, 0, -2.7), deg_to_rad(125.0))
 	var logs: Node3D = _spawn_model("custom/woodpile.glb", Vector3(3.0, 0, -2.5), 1.0, deg_to_rad(-25.0))
 	_add_blocker(logs, Vector3(1.3, 0.8, 0.8))
 	_spawn_model("custom/crate.glb", Vector3(-5.3, 0, -0.8), 0.9, 0.4)
@@ -58,14 +53,7 @@ func _build_camp() -> void:
 	_build_homestead(tent)
 	_rng.state = GROVES_STATE
 	for pos in [Vector3(-2.1, 0, 2.9), Vector3(3.1, 0, 1.2)]:
-		var lantern: Node3D = _spawn_model("custom/camp_lantern.glb", pos, 1.0, _rng.randf() * TAU)
-		if lantern != null:
-			var light: OmniLight3D = OmniLight3D.new()
-			light.light_color = Color(1.0, 0.75, 0.4)
-			light.light_energy = 0.9
-			light.omni_range = 4.0
-			light.position = Vector3(0, 0.75, 0)
-			lantern.add_child(light)
+		_camp_lantern(pos)
 
 
 ## The cozy decor of concept 01/02. Lantern
@@ -80,9 +68,7 @@ func _build_homestead(tent: Node3D) -> void:
 	# The signpost stands where the road and the woodlot path part.
 	_spawn_model("custom/camp_sign.glb", Vector3(-2.5, 0, 5.4), 1.0, deg_to_rad(20.0))
 	for spot in [Vector3(3.2, 0, 5.7), Vector3(-3.0, 0, -7.0), Vector3(-0.9, 0, 6.6), Vector3(7.0, 0, -2.6)]:
-		var lamp: Node3D = _spawn_model("custom/lantern_post.glb", spot, 1.0, _rng.randf_range(-0.6, 0.6) + PI)
-		if lamp != null:
-			lamp.add_child(_warm_light(Vector3(0.44, 1.36, 0.0), 1.6, 5.5))
+		_lantern_post(spot)
 	var stall: Node3D = _spawn_model("custom/market_stall.glb", Vector3(3.9, 0, -5.7), 1.0, deg_to_rad(-15.0))
 	_add_blocker(stall, Vector3(2.0, 1.0, 1.1))
 	var well: Node3D = _spawn_model("custom/stone_well.glb", Vector3(6.8, 0, 3.7), 1.0, deg_to_rad(10.0))

@@ -26,6 +26,12 @@ func run() -> void:
 	await _load_camp(func() -> void: RunSession.start(chapter_2))
 	_check_ready(chapter_2)
 	await _leave_camp()
+
+	var lakeshore: RunConfig = _run_of(RunConfig.for_lakeshore())
+	await _load_camp(func() -> void: RunSession.start(lakeshore))
+	_check_ready(lakeshore)
+	_check((get_tree().get_first_node_in_group("base_core").get_parent() as CampWorld).campsite.id == &"lakeshore", "a Lakeshore run opens at the Lakeshore")
+	await _leave_camp()
 	get_tree().current_scene = runner
 
 

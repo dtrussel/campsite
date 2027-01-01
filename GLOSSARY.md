@@ -26,14 +26,14 @@ The words this project uses for its own concepts. Use them in code, tickets and 
 - **Run state:** everything that belongs to one run and is gone when it ends. That includes resources, levels, perks, the time of day, the campfire, buildings, blueprints, torches and the heroes. It lives in the run save.
 - **Saving system:** any module that holds run state. It saves, loads and resets its own state.
 - **Run session:** the one module that starts, continues and resets a run. It walks the saving systems in a declared order and says when a restore has finished.
-- **Run config:** what a run starts from, fixed until the run ends: the party, the chapter (or an endless run), the nights to win, the seeds, and test settings such as the perk auto-pick time. The run config also answers the run's rules: which night the Moon-Eater comes, which dawn wins, how far an endless run is past the story. *Avoid:* inferring the chapter from the run length.
+- **Run config:** what a run starts from, fixed until the run ends: the party, the campsite, the chapter (or an endless run, or neither), the nights to win, the seeds, and test settings such as the perk auto-pick time. The run config also answers the run's rules: which night the Moon-Eater comes, which dawn wins, how far an endless run is past the story. *Avoid:* inferring the chapter from the run length.
 - **Endless run:** a run with no win and no Moon-Eater, on the one campsite there is (once there are more, the player chooses); it ends only in a loss, and how far it got can set a record.
 - **Continue:** resuming a run from its save.
 - **Warm-up:** getting everything a run can show ready while the loading screen is up, so nothing has to load in the middle of a night.
 - **Run outcome:** how a run ended, as the profile hears it: the run config, whether it was won, the night it ended on and the run's stats.
 
-- **Campsite:** the map a run is played on: its camp, lanes, groves and resources. Every run is on one campsite from start to end. There is one so far, Hollow Wood; a second, the Lakeshore, is planned. *Not* a named place on it, like Pine Grove, nor the camp, which is what the heroes build there. *Avoid:* "map" or "place" for it.
-- **Campsite definition:** the data that makes one campsite: its groves, lanes, paths, water, resources and chest spots, and what its forest wall is made of. What only that campsite has, such as Hollow Wood's pond, is its own dressing. *Avoid:* "layout" or "map plan" in new code.
+- **Campsite:** the map a run is played on: its camp, lanes, groves and resources. Every run is on one campsite from start to end. There are two: Hollow Wood, where the chapters are played, and the Lakeshore, with a lake along its north side, three lanes and no Moon Lantern. A run of 3 nights at the Lakeshore belongs to no chapter. *Not* a named place on it, like Pine Grove, nor the camp, which is what the heroes build there. *Avoid:* "map" or "place" for it.
+- **Campsite definition:** the data that makes one campsite: its groves, lanes, paths, water, resources and chest spots, and what its forest wall is made of. What only that campsite has, such as Hollow Wood's tent and well, is its own dressing. *Avoid:* "layout" or "map plan" in new code.
 
 ## On screen
 

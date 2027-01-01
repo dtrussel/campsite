@@ -20,11 +20,14 @@ extends Node
 ##    Checks on "report" print one summary line; `-- --clips` prints
 ##    every number. Only enforced ones fail.
 ## 5. Opens every campsite and holds its dressing (WorldDressing) to the rules
-##    that keep it out of the way (tools/dressing_checks.gd).
+##    that keep it out of the way (tools/dressing_checks.gd), and its plan
+##    to what a run needs: everything on dry land and within reach, and the
+##    lanes open (tools/campsite_checks.gd).
 ## Exits 0 when clean, 1 otherwise.
 
 const ClipChecks: GDScript = preload("res://tools/clip_checks.gd")
 const DressingChecks: GDScript = preload("res://tools/dressing_checks.gd")
+const CampsiteChecks: GDScript = preload("res://tools/campsite_checks.gd")
 const UpgradeChecks: GDScript = preload("res://tools/upgrade_checks.gd")
 const ClipReviewData: GDScript = preload("res://tools/clip_review_data.gd")
 const SKIP_DIRS: Array[String] = ["res://.godot", "res://addons"]
@@ -103,7 +106,7 @@ func _ready() -> void:
 	_validate_hero_clips()
 	_validate_clip_review_data()
 	for campsite in Campsites.all():
-		for problem: String in DressingChecks.new().problems(self, campsite):
+		for problem: String in DressingChecks.new().problems(self, campsite) + CampsiteChecks.new().problems(self, campsite):
 			_fail(problem)
 	if _errors.is_empty():
 		print("validate_project: OK (%d files checked)" % files.size())

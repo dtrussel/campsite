@@ -3,7 +3,7 @@ extends MultiMeshInstance3D
 
 ## YardThings
 ##
-## All the things of one kind in the yard (HollowWoodYard), drawn in one go
+## All the things of one kind in a yard (CampYard), drawn in one go
 ## (yard.gdshader). `spots` says where each lies. Those under a building
 ## are hidden while it stands (MakesWay).
 

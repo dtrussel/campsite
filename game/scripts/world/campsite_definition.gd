@@ -11,7 +11,7 @@ extends Resource
 ## the axes as open, trodden corridors, and the corners between them are
 ## groves, each with its own ground and its own stretch of forest wall.
 ## Footpaths lead out from the yard. What only one campsite has (a camp's
-## props, a pond, a landmark) is built by its own dressing scene
+## props, a landmark) is built by its own dressing scene
 ## (WorldDressing). Positions are (x, z); north is -z, and the game camera
 ## looks north.
 
@@ -43,11 +43,18 @@ const KNEE: float = 0.24
 ## play area. Lanes are kept clear of anything solid, so every spot can be
 ## walked to. Empty for a campsite without one.
 @export var chest_spots: PackedVector2Array = PackedVector2Array()
+## Whether the Moon Lantern stands in its camp. Ask the run config.
+@export var has_moon_lantern: bool = true
+@export_group("Lake")
+## A lake takes the whole side north of this z, on average (see
+## lake_edge); 0 for none.
+@export var lake_line: float = 0.0
 @export_group("Pond")
 @export var pond_centre: Vector2 = Vector2.ZERO
 ## 0 for no pond.
 @export var pond_radius: float = 0.0
-## How far its bare, gravelly shore reaches from the water, on average.
+@export_group("")
+## How far the bare, gravelly shore of its water reaches, on average.
 @export var shore: float = 0.9
 @export_group("Plants")
 ## The bushes that frame the yard, in groups: [where, size, in flower].
@@ -115,7 +122,16 @@ func is_fought_on(p: Vector2) -> bool:
 	return p.length() < CAMP_RADIUS or in_lane(p)
 
 
+## The z of the lake's waterline at `x`; the lake is north of it. The same
+## line as ground_plan.gdshader draws. It bends so gently that north and
+## south of it are as good as straight out and in.
+func lake_edge(x: float) -> float:
+	return lake_line + 0.55 * sin(x * 0.26 + 0.8) + 0.3 * sin(x * 0.71 + 2.1)
+
+
 func in_water(p: Vector2, margin: float = 0.0) -> bool:
+	if lake_line != 0.0 and p.y < lake_edge(p.x) + margin:
+		return true
 	return pond_radius > 0.0 and p.distance_to(pond_centre) < pond_radius + margin
 
 
@@ -161,6 +177,7 @@ func apply_to_ground(material: ShaderMaterial) -> void:
 	material.set_shader_parameter("groves", circles)
 	material.set_shader_parameter("lane_sides", sides)
 	material.set_shader_parameter("pond", Vector3(pond_centre.x, pond_centre.y, pond_radius))
+	material.set_shader_parameter("lake_line", lake_line)
 	material.set_shader_parameter("shore", shore)
 	material.set_shader_parameter("ring_middle", ring_middle)
 	material.set_shader_parameter("ring_radius", ring_radius)
