@@ -338,8 +338,8 @@ A campsite is one `CampsiteDefinition`
 (`game/resources/campsites/*.tres`) and its dressing scene.
 
 - **The definition** is the plan: groves, mob lanes, paths, the pond or lake, what
-  can be gathered and where, the day chest's spots, and what the forest
-  wall is made of. It also answers questions about the ground (`in_lane`,
+  can be gathered and where, the day chest's spots, what the forest
+  wall is made of, and from how many sides a push comes each night. It also answers questions about the ground (`in_lane`,
   `in_water`, `dirt_edge`, ...). `Campsites` lists them all.
 - **Which one is in play** is the run config's to say
   (`RunConfig.campsite()`). `Main` hands it to the world
@@ -421,7 +421,7 @@ game/scripts/player/pointer_commands.gd
 game/scripts/companions/companion_controller.gd  # the companion role (Companion, extends Hero)
 
 game/scripts/mobs/mob_controller.gd
-game/scripts/mobs/mob_spawner.gd               # plans a night's pushes (counts, `least_push_sides`), then plays them
+game/scripts/mobs/mob_spawner.gd               # plans a night's pushes (counts, and the campsite's sides), then plays them
 game/scripts/mobs/mob_strength.gd              # MobStrength: what a night makes of a mob's HP, speed and damage (`MobSpawner.strength_on`)
 game/scripts/mobs/wave_push.gd                 # WavePush: one push's mobs, sides and latest start
 game/scripts/mobs/push_mark.gd                 # a push's side, marked in the world

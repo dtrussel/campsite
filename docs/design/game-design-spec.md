@@ -722,13 +722,21 @@ kids.
 ### Wave logic
 
 A night's **wave** arrives as **pushes**, planned by `MobSpawner` at
-nightfall. Its numbers live in `mob_spawner.gd` alone; the world scene
-sets only the mobs.
+nightfall. Its numbers live in `mob_spawner.gd`; the world scene sets only
+the mobs. What a campsite has of its own is in its definition: the fewest
+and the most sides of a push each night, and a list of imps a night if the
+shared one does not suit it.
 
 - **Pushes:** two on night 1 and three on later nights. Each comes from
-  one or two of the camp's four sides, picked from the run's seed. From
-  night 3 on it is always two, so one hero cannot meet a whole push and
-  what is built must hold the other side.
+  one or more of the camp's sides, picked from the run's seed:
+
+  | Sides of a push | Night 1 | Night 2 | Night 3 on |
+  |---|---|---|---|
+  | Hollow Wood (four sides) | 1&ndash;2 | 1&ndash;2 | 2 |
+  | The Lakeshore (three sides) | 1 | 2 | 2&ndash;3 |
+
+  With two or more, one hero cannot meet a whole push and what is built
+  must hold the other sides.
   Thieves come in the early pushes and Bramble Beasts in the late ones.
 - **Warning:** 5 s before a push, a badge at the screen's edge and a ring
   of light in the world mark each side it comes from, with a sound.

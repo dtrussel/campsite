@@ -1,7 +1,7 @@
 extends "res://tests/unit/unit_test.gd"
 
-## The balance sim's pure parts: what a prepared camp has on each night,
-## when its player presses Space, and the summary of a batch of runs. The sim itself is a tuning aid and
+## The balance sim's pure parts: what a prepared camp has on each night
+## and where, when its player presses Space, and the summary of a batch of runs. The sim itself is a tuning aid and
 ## is not tested here.
 
 const Prep = preload("res://tests/sim/sim_prep.gd")
@@ -22,19 +22,60 @@ func test_upgraded_camp_grows_from_the_prepared_one_after_night_3() -> void:
 	for night in [1, 2, 3]:
 		check_eq(Prep.upgraded_camp_for(night), Prep.camp_for(night), "night %d: the same as the prepared camp" % night)
 	check_eq(Prep.upgraded_camp_for(4)["camp_rank"], 3, "night 4: camp rank 3")
-	var groups: Array[String] = ["fences", "traps", "posts", "lanterns"]
+	var wood: CampsiteDefinition = Campsites.hollow_wood()
 	for night in [4, 5, 6, 7]:
 		var before: Dictionary = Prep.upgraded_camp_for(night - 1)
 		var camp: Dictionary = Prep.upgraded_camp_for(night)
-		check(groups.all(func(group: String) -> bool: return Prep.buildings(camp, group).size() >= Prep.buildings(before, group).size()),
+		check(Prep.GROUPS.all(func(group: String) -> bool: return Prep.buildings(camp, group, wood).size() >= Prep.buildings(before, group, wood).size()),
 			"night %d has no fewer buildings than the night before" % night)
 		check(camp["torches"] == 2 and camp["tool_tier"] == 1, "night %d: torches and tools stay, so only the camp differs" % night)
 	var last: Array = []
-	for group in groups:
-		last.append_array(Prep.buildings(Prep.upgraded_camp_for(6), group).values())
+	for group in Prep.GROUPS:
+		last.append_array(Prep.buildings(Prep.upgraded_camp_for(6), group, wood).values())
 	for id in [&"reinforced_wall", &"bramble_wall", &"wide_trap", &"long_sling_post", &"boulder_sling_post", &"big_lantern"]:
 		check(last.has(id), "night 6 has a %s" % id)
 	check_eq(Prep.upgraded_camp_for(10), Prep.upgraded_camp_for(7), "from night 7 it stays as it is")
+
+
+func test_walled_camp_is_the_prepared_one_with_upgraded_fences() -> void:
+	check_eq(Prep.walled_camp_for(1), Prep.camp_for(1), "night 1: the same camp")
+	var wood: CampsiteDefinition = Campsites.hollow_wood()
+	check_eq(Prep.buildings(Prep.walled_camp_for(3), "fences", wood).values(), [&"reinforced_wall", &"reinforced_wall", &"reinforced_wall", &"reinforced_wall"],
+		"night 3: each of its 4 fences is a wall")
+	for item in ["camp_rank", "traps", "torches", "tool_tier"]:
+		check_eq(Prep.walled_camp_for(3)[item], Prep.camp_for(3)[item], "night 3: %s as prepared, so only the walls differ" % item)
+	check_eq(Prep.walled_camp_for(2)["camp_rank"], 2, "night 2: camp rank 2, which walls need")
+	for night in [2, 3, 4, 5, 6, 7]:
+		for group in Prep.GROUPS:
+			var before: Dictionary = Prep.buildings(Prep.walled_camp_for(night - 1), group, wood)
+			var now: Dictionary = Prep.buildings(Prep.walled_camp_for(night), group, wood)
+			check(before.keys().all(func(spot: Vector3) -> bool: return now.has(spot) and Prep.path_to(now[spot]).has(before[spot])),
+				"night %d: every one of its %s stays or is upgraded" % [night, group])
+
+
+func test_hollow_woods_camp_stands_where_it_always_did() -> void:
+	var wood: CampsiteDefinition = Campsites.hollow_wood()
+	check_eq(Prep.buildings(Prep.camp_for(3), "fences", wood).keys(), [Vector3(0, 0, -4.5), Vector3(0, 0, 4.5), Vector3(4.5, 0, 0), Vector3(-4.5, 0, 0)],
+		"a fence across each lane, north and south first")
+	check_eq(Prep.buildings(Prep.camp_for(3), "traps", wood).keys(), [Vector3(0, 0, -6)], "the trap before the north one")
+
+
+func test_the_lakeshores_camp_closes_its_own_lanes() -> void:
+	var lakeshore: CampsiteDefinition = Campsites.get_campsite(&"lakeshore")
+	var fences: Array = Prep.buildings(Prep.camp_for(3), "fences", lakeshore).keys()
+	check_eq(fences.slice(0, 3), [Vector3(0, 0, 4.5), Vector3(4.5, 0, 0), Vector3(-4.5, 0, 0)], "south, east and west")
+	check(fences.size() == 4 and is_equal_approx(fences[3].z, 4.5) and is_equal_approx(absf(fences[3].x), 1.6),
+		"the fourth, as in Hollow Wood, makes the south's line longer, with no gap (%s)" % [fences.back()])
+	check_eq(Prep.buildings(Prep.camp_for(3), "traps", lakeshore).keys(), [Vector3(0, 0, 6)], "the trap is in the south")
+
+
+func test_every_camp_stands_on_dry_land() -> void:
+	for campsite in Campsites.all():
+		var spots: Array = Array(Prep.TORCH_SPOTS)
+		for group in Prep.GROUPS:
+			spots.append_array(Prep.buildings(Prep.upgraded_camp_for(7), group, campsite).keys())
+		var wet: Array = spots.filter(func(spot: Vector3) -> bool: return campsite.in_water(Vector2(spot.x, spot.z), 0.8))
+		check_eq(wet, [], "%s: nothing stands in the water" % campsite.id)
 
 
 func test_upgrades_follow_the_games_own() -> void:

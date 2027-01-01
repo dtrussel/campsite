@@ -4,6 +4,7 @@
 # game/tests/sim/balance_sim.gd (its header lists them), quoted together.
 #
 #   tools/balance_sim.sh "hero=leo" "hero=leo prepared"
+#   tools/balance_sim.sh "hero=leo campsite=lakeshore walled"
 #   SEEDS=40 JOBS=2 tools/balance_sim.sh "hero=nela chapter=2 prepared"
 #
 # SEEDS  how many seeds each setup plays (default 20)

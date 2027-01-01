@@ -110,6 +110,12 @@ them in `test-plan.md` files, archived in `docs/history/features/`.)
   - `endless last=10` plays an endless run to night 10. `FIRST=101` starts
     at another seed: explore on some seeds, and take the final numbers on
     fresh ones.
+  - `campsite=lakeshore` plays a run there (3 nights, of no chapter), or
+    with `endless` an endless one; the camp is built across that campsite's
+    lanes. `walled` is the prepared camp with every fence a Reinforced Wall
+    by night 3, so the two differ in the walls (and in rank 2 a day
+    earlier):
+    `tools/balance_sim.sh "hero=leo campsite=lakeshore walled" "hero=leo campsite=lakeshore prepared"`.
   - The options, and what the prepared camp has on each night, are in the
     header of `balance_sim.gd`, with what the sim leaves out. Read that
     before trusting a number.
@@ -121,7 +127,7 @@ them in `test-plan.md` files, archived in `docs/history/features/`.)
     `omen_seed` (`omen=swarm` forces one, `omen=none` switches them off). Gameplay code that draws from
     the global random stream (`randi()`, `randf()`) needs its node watched
     there; code with its own seeded generator needs nothing.
-  - Its pure parts (the two camps, the summary) have a unit test,
+  - Its pure parts (the three camps, the summary) have a unit test,
     `test_balance_sim.gd`.
 - **Dressing checks** (in the validator, `game/tools/dressing_checks.gd`).
   They open every campsite and hold what is only there to look at to its rules:

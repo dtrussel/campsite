@@ -10,8 +10,11 @@ extends Node
 ##
 ##   hero=leo|nela  who is played (default leo; the other is the sibling)
 ##   prepared       a modestly prepared camp (below); else nothing is built
+##   campsite=ID    where: hollow_wood (default) or lakeshore, which is a run
+##                  of 3 nights of no chapter; with endless, on either
+##   walled         a camp of rank 2 with upgraded fences by night 3 (below)
 ##   upgraded       a camp that goes on growing after night 3 (below)
-##   without=ID     the upgraded camp without this upgrade (bramble_wall,
+##   without=ID     the walled or upgraded camp without this upgrade (bramble_wall,
 ##                  wide_trap ...): what it is made from stays
 ##   seed=N         fixes everything random: the pushes' sides, the omens,
 ##                  loot, perks (1)
@@ -40,6 +43,11 @@ extends Node
 ##   night 2   4 fences (one per lane), 2 torches
 ##   night 3+  camp rank 2 (raised that day, which heals the campfire),
 ##             4 fences, 1 Snap Trap (N), 2 torches, tool tier 1
+## Walled, the same on night 1, then:
+##   night 2   camp rank 2, 2 of the 4 fences are Reinforced Walls (N, S),
+##             2 torches
+##   night 3   4 Reinforced Walls, 1 Snap Trap, 2 torches, tool tier 1
+##   night 4+  what the upgraded camp has a night later
 ## Upgraded, the same up to night 3, then:
 ##   night 4   camp rank 3 (heals the campfire again), 2 of the fences are
 ##             Reinforced Walls (N, S), the trap is a Wide Trap, 1 Watch Post
@@ -48,6 +56,9 @@ extends Node
 ##   night 6   2 of the walls are Bramble Walls, a second post, a Boulder
 ##             Sling Post, and the lantern is a Big Lantern
 ##   night 7+  4 Bramble Walls
+## That is in Hollow Wood. Elsewhere the lanes are taken in the campsite's own
+## order: at the Lakeshore S, E, W, and the fourth fence beside the one in
+## the south.
 ## Torches and tools stay as they are, so only the camp makes the
 ## difference. It has no Gate: nobody has to walk out of this open camp.
 ## Each day whatever broke is built (and upgraded) again, buildings are
@@ -88,7 +99,7 @@ const RESCUE_CLEARANCE: float = 5.0
 ## Game seconds after which a night is given up as stuck (the Moon-Eater
 ## holds its night until it is calmed).
 const NIGHT_LIMIT: float = 600.0
-const OPTIONS: PackedStringArray = ["hero", "prepared", "upgraded", "without", "seed", "chapter", "endless", "nights", "last", "start", "level", "task", "idle", "hold", "no_moves", "no_beasts", "omen"]
+const OPTIONS: PackedStringArray = ["hero", "campsite", "prepared", "walled", "upgraded", "without", "seed", "chapter", "endless", "nights", "last", "start", "level", "task", "idle", "hold", "no_moves", "no_beasts", "omen"]
 const TASKS: PackedStringArray = ["idle", "follow", "guard", "gather", "repair"]
 
 var _options: Dictionary = {}
@@ -125,6 +136,14 @@ func _ready() -> void:
 		return
 	if _options.has("without") and not Prep.UPGRADED_FROM.has(StringName(_options["without"])):
 		printerr("balance_sim: no upgrade '%s'" % _options["without"])
+		get_tree().quit(1)
+		return
+	if Campsites.get_campsite(_campsite_id()) == null:
+		printerr("balance_sim: no campsite '%s'" % _campsite_id())
+		get_tree().quit(1)
+		return
+	if _options.has("chapter") and _campsite_id() != Campsites.HOLLOW_WOOD:
+		printerr("balance_sim: the chapters are played in Hollow Wood only")
 		get_tree().quit(1)
 		return
 	await _frames(2)
@@ -178,7 +197,7 @@ func _play() -> Dictionary:
 
 	var nights: Array[Dictionary] = []
 	while GameManager.is_playing():
-		if _options.has("prepared") or _options.has("upgraded"):
+		if _camp_kind() != "unprepared":
 			_prepare(TimeManager.day_number)
 		await _frames(60)  # the paths take in the new fences
 		var night: Dictionary = await _play_night()
@@ -194,7 +213,14 @@ func _play() -> Dictionary:
 
 
 func _run_config(seed_number: int) -> RunConfig:
-	var config: RunConfig = RunConfig.for_endless() if _options.has("endless") else RunConfig.for_chapter(_option("chapter", 1))
+	var config: RunConfig = null
+	if _options.has("endless"):
+		config = RunConfig.for_endless()
+	elif _campsite_id() == Campsites.LAKESHORE:
+		config = RunConfig.for_lakeshore()
+	else:
+		config = RunConfig.for_chapter(_option("chapter", 1))
+	config.campsite_id = _campsite_id()
 	config.nights_to_win = _option("nights", config.nights_to_win)
 	config.set_party(StringName(_options.get("hero", "leo")))
 	config.perk_seed = seed_number
@@ -209,11 +235,25 @@ func _run_config(seed_number: int) -> RunConfig:
 	return config
 
 
+func _campsite_id() -> StringName:
+	return StringName(_options.get("campsite", Campsites.HOLLOW_WOOD))
+
+
+## What its player builds.
+func _camp_kind() -> String:
+	for kind in ["walled", "upgraded", "prepared"]:
+		if _options.has(kind):
+			return kind
+	return "unprepared"
+
+
 func _run_record(seed_number: int, nights: Array[Dictionary], won: bool, reason: String) -> Dictionary:
+	var run: RunConfig = RunSession.config
 	var parts: PackedStringArray = [
-		String(RunSession.config.hero_id),
-		"upgraded" if _options.has("upgraded") else "prepared" if _options.has("prepared") else "unprepared",
-		"endless" if RunSession.config.endless else "chapter %d" % RunSession.config.chapter,
+		run.campsite().display_name,
+		String(run.hero_id),
+		_camp_kind(),
+		"endless" if run.endless else "no chapter" if run.chapter == RunConfig.NO_CHAPTER else "chapter %d" % run.chapter,
 		"sibling on %s" % TASKS[_companion.get_task()],
 	]
 	# Whatever else was changed belongs in the setup's name too.
@@ -337,13 +377,18 @@ func _walk_back(distance: float) -> void:
 
 ## Brings the camp up to what its player has on `night`.
 func _prepare(night: int) -> void:
-	var camp: Dictionary = Prep.upgraded_camp_for(night) if _options.has("upgraded") else Prep.camp_for(night)
+	var camp: Dictionary = Prep.camp_for(night)
+	match _camp_kind():
+		"walled":
+			camp = Prep.walled_camp_for(night)
+		"upgraded":
+			camp = Prep.upgraded_camp_for(night)
 	for recipe in CraftingManager.get_recipes():
 		if recipe.camp_rank > _fire.rank and recipe.camp_rank <= int(camp["camp_rank"]):
 			_fire.raise_rank()
 			_earn_recipe_xp(recipe.id)
-	for group in Prep.SPOTS.keys():
-		var wanted: Dictionary = Prep.buildings(camp, group)
+	for group in Prep.GROUPS:
+		var wanted: Dictionary = Prep.buildings(camp, group, RunSession.config.campsite())
 		for spot in wanted.keys():
 			_bring_up(spot, Prep.path_to(wanted[spot], StringName(_options.get("without", ""))))
 	for building in _built.values():

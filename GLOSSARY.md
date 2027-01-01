@@ -21,7 +21,7 @@ The words this project uses for its own concepts. Use them in code, tickets and 
 
 - **Run:** one play from hero select to a win or a loss. A run ends at the end screen. It is made of days and **nights**, and each night ends at **dawn**, when the game autosaves.
 - **Wave:** all the mobs of one night. It arrives as pushes.
-- **Push:** one group of mobs within a wave, coming from one or two sides after a warning, with a breather before the next. *Avoid:* "wave" for a single group.
+- **Push:** one group of mobs within a wave, coming from one or more sides (how many is the campsite's) after a warning, with a breather before the next. *Avoid:* "wave" for a single group.
 - **Omen:** the twist a night will have (such as Swarm Night), made known that morning so the day can be spent preparing. Night 1 and the Moon-Eater's night have none.
 - **Run state:** everything that belongs to one run and is gone when it ends. That includes resources, levels, perks, the time of day, the campfire, buildings, blueprints, torches and the heroes. It lives in the run save.
 - **Saving system:** any module that holds run state. It saves, loads and resets its own state.
