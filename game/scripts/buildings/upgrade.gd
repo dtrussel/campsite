@@ -134,8 +134,7 @@ func reason_not_taken_back() -> String:
 func take_back() -> bool:
 	if reason_not_taken_back() != "" or _building.upgrade != self or not _building.is_standing():
 		return false
-	for id in _paid:
-		ResourceManager.add(id, int(_paid[id]))
+	ResourceManager.refund(_paid)
 	_look.clear()
 	_shape.queue_free()
 	_building.remove_from_group(GROUP)

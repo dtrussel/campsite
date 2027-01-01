@@ -52,6 +52,14 @@ func test_a_badge_can_open_one() -> void:
 	check(_known().has(&"watch_post"), "open with it")
 
 
+func test_the_gatherer_badge_opens_the_berry_planter() -> void:
+	check(not BuildingUnlocks.is_open(&"berry_planter"), "locked without the badge")
+	Profile.grant_badge_for_tests(&"gatherer")
+	check(BuildingUnlocks.is_open(&"berry_planter"), "open with it")
+	check_eq(BuildOffer.reason_off(BuildManager.get_definition(&"berry_planter")), "Needs camp rank 2", "from camp rank 2 on")
+	check(StartingPerks.unlocked().has(&"quick_hands"), "and the badge still gives Quick Hands")
+
+
 func test_the_badge_tells_of_it() -> void:
 	BuildingUnlocks.list = {&"scarecrow": {BuildingUnlocks.CHAPTER: 1}, &"watch_post": {BuildingUnlocks.BADGE: &"gatherer"}}
 	check_eq(_told_by(&"chapter_1"), [&"scarecrow"], "the chapter's badge tells what the chapter opens")

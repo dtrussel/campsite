@@ -398,8 +398,7 @@ func remove_blueprint(building: Building) -> bool:
 		return false
 	if building.definition != null:
 		var paid: Dictionary = building.paid_cost() if building.has_paid_cost() else cost_of(building.definition)
-		for id in paid.keys():
-			ResourceManager.add(StringName(id), int(paid[id]))
+		ResourceManager.refund(paid)
 	Fx.burst(&"dust", building.global_position)
 	AudioManager.play_sfx(&"ui_click")
 	building.remove_from_group(Building.BLUEPRINT_GROUP)

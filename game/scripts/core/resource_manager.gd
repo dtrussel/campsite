@@ -18,6 +18,8 @@ const STORAGE_GROUP: StringName = &"storage"
 
 const ITEM_DIR: String = "res://resources/items/"
 
+## True while a refund goes into the stash.
+var is_refunding: bool = false
 var _definitions: Array[ResourceDefinition] = []
 var _by_id: Dictionary = {}        # StringName -> ResourceDefinition
 var _inventory: Dictionary = {}    # StringName -> int
@@ -88,6 +90,14 @@ func add(id: StringName, amount: int) -> int:
 	_inventory[id] = new_value
 	resource_changed.emit(id, new_value, added)
 	return new_value
+
+
+## Puts back what was paid. It does not count as gathered.
+func refund(costs: Dictionary) -> void:
+	is_refunding = true
+	for id in costs:
+		add(StringName(id), int(costs[id]))
+	is_refunding = false
 
 
 ## The stash limit for an item: base_cap per crate plus the camp's own

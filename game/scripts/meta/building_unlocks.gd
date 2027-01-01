@@ -18,6 +18,7 @@ const BADGE: StringName = &"badge"
 ## Tests put their own entries in.
 static var list: Dictionary = {
 	&"scarecrow": {CHAPTER: 1},
+	&"berry_planter": {BADGE: &"gatherer"},
 	&"camp_bell": {CHAPTER: 2},
 }
 

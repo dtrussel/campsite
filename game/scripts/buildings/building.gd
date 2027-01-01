@@ -208,7 +208,14 @@ static func rebuild(entry: Dictionary, parent: Node) -> Building:
 		building._refresh_hp_label()
 		if entry.get("upgrade") is Dictionary:
 			Upgrade.resume(building, entry["upgrade"])
+		building._load_entry(entry)
 	return building
+
+
+## What a finished building of its own kind reads from its line, once it is
+## back in place (what it added in save_entry).
+func _load_entry(_entry: Dictionary) -> void:
+	pass
 
 
 ## Switches the building on (also right away for a building that was

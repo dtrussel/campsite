@@ -59,6 +59,7 @@ func _ready() -> void:
 		["hearth", _camp_rank.bind(3), 3.2, 2.4, 0.25, 0.3],
 		# Buildings and Crafting Table recipes.
 		["scarecrow", func() -> Node3D: return _custom("scarecrow.glb", 1.0), 3.4, 1.8, 0.95, 0.35],
+		["planter", _planter, 2.6, 1.8, 0.4, 0.35],
 		["camp_bell", func() -> Node3D: return _custom("camp_bell.glb", 1.0), 1.6, 0.8, 0.9, 0.45],
 		["wall", func() -> Node3D: return _custom("reinforced_wall.glb", 1.0), 3.0, 1.6, 0.55, 0.35],
 		["crate", func() -> Node3D: return _custom("storage_crate.glb", 1.0), 2.6, 1.8, 0.35, 0.5],
@@ -523,6 +524,13 @@ func _snack() -> Node3D:
 
 
 ## Snap trap with its jaws open, as it sits in the world.
+func _planter() -> Node3D:
+	var planter: Node3D = (load("res://scenes/buildings/BerryPlanter.tscn") as PackedScene).instantiate() as Node3D
+	planter.set_script(null)
+	Stylize.apply(planter, "prop")
+	return planter
+
+
 func _gate(kind: String) -> Node3D:
 	var root: Node3D = _custom(kind + "gate_posts.glb", 1.0)
 	var leaf: Node3D = _custom(kind + "gate_leaf.glb", 1.0)

@@ -160,11 +160,13 @@ player is never far behind.
   Quick Hands (Gatherer), Builder's Knack (Builder), Ember Heart
   (Torch Bearer). The row is hidden until one is unlocked.
 - **Unlocked buildings:** winning Chapter 1 opens the **Scarecrow** for
-  good, from the next run on, and winning Chapter 2 the **Camp Bell**. Until then it is not on the build bar; the
-  scrapbook says on the badge what opens it. The end screen names what a
+  good, from the next run on, and winning Chapter 2 the **Camp Bell**.
+  Until then they are not on the build bar; the scrapbook says on the
+  badge what opens each. The end screen names what a
   run unlocked, and a building opened by a badge mid-run is told by toast
   and can be built at once. A run keeps one it has, whatever the profile
-  says.
+  says. The Gatherer badge opens the **Berry Planter**, beside Quick
+  Hands.
 - **Delete profile:** under the pause menu's settings, it asks for
   confirmation, saying plainly that it erases all progress, then
   forgets badges, pages, unlocks, records, picks and the story beats
@@ -330,8 +332,8 @@ Pine trees give wood, and mushroom patches are now only scenery.
 |-------------|----------|-----|--------|------|
 | Wood        | Common   | 20  | Trees and pines | Every building, torches, Feed the Fire, repairs, table crafts |
 | Stone       | Common   | 20  | Rocks | Watch Post, Crate, Table, Reinforced Wall, both camp ranks |
-| Berries     | Common   | 20  | Berry bushes | Eat (R), Berry Snack, Bandage |
-| Clay        | Uncommon | 20  | Clay pits in the NE and SW corners | Reinforced Wall, camp rank 3, tier 3 tools |
+| Berries     | Common   | 20  | Berry bushes, the Berry Planter | Eat (R), Berry Snack, Bandage |
+| Clay        | Uncommon | 20  | Clay pits in the NE and SW corners | Reinforced Wall, Berry Planter, camp rank 3, tier 3 tools |
 | Scrap       | Rare     | 20  | Junk piles near the E and S spawn lanes | Trap, Lantern, Table, Scarecrow, every tool tier, Trap Refill |
 | Glow Shards | Rare     | 10  | Imps (12% chance per kill, and at least every 7th) and every bramble beast | Glow Lantern, the Moon Lantern, tier 2 and 3 tools |
 
@@ -376,6 +378,7 @@ These are stored as `ResourceDefinition` `.tres` files; see the architecture doc
 | Wide Trap      | Upgrade of a Snap Trap, from rank 2: a snap catches the imp on it and the two nearest others within 1.5 m, and uses one of its 5 snaps. 2 Wood + 2 Scrap on top of the trap. |
 | Glow Lantern   | *(017)* A torch that never burns out: slows imps within 5 m and burns them for 2 damage/s. 2 Glow Shards + 1 Scrap + 2 Wood. |
 | Scarecrow      | Unlocked by winning Chapter 1; one at a time. Imps within 6 m go for it instead of the campfire until it falls, but still turn on a hero who comes close. Beasts treat it as any building; gremlins and the Moon-Eater ignore it. 80 HP. 6 Wood + 1 Scrap. |
+| Berry Planter  | Unlocked by the Gatherer badge. Grows 2 Berries every 40 s, by day and by night, and holds 6; as many show on it. Either hero picks them as from a bush: what the stash has room for, the rest stay. A gremlin goes for one with berries before the stash and takes them all. A right-click picks first; with nothing to pick or a full stash, it repairs. 60 HP. 5 Wood + 2 Clay. |
 | Camp Bell      | Unlocked by winning Chapter 2; one at a time. The player's hero rings it once a night, by night only (E beside it, or a right-click): mobs within 8 m are stunned for 3 s, but not the Moon-Eater. It glints while it can be rung and goes dull once it has been, until dawn. 80 HP. 5 Wood + 2 Scrap. |
 
 ### Prototype subset
