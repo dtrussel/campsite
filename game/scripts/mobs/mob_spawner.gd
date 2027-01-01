@@ -21,6 +21,11 @@ extends Node3D
 ##
 ## The numbers live here only: the world scene sets the mobs, no numbers.
 ##
+## Nights 1 to 3 are Chapter 1's. From night 4 each night presses the camp
+## harder up to night 6, and then stays as it is: the mobs are tougher,
+## quicker and bite the campfire harder (strength_on), and the pushes
+## follow closer on each other. Not on the Moon-Eater's night.
+##
 ## The night's omen (the run config's) changes the counts and the imps'
 ## HP; its own numbers are in its OmenDefinition.
 ##
@@ -68,6 +73,15 @@ signal mob_spawned(mob: Node3D, definition: MobDefinition)
 ## The most mobs on the field: a push's mobs wait for room, and summons
 ## bring no more than fit.
 @export var mob_cap: int = 14
+@export_group("Later nights")
+## Factors on the mobs' numbers per night (index = night - 1; later nights
+## reuse the last): HP, speed, and damage to the campfire and to heroes.
+## Tougher mobs get to bite more often, so each bite hurts a hero less.
+## Thieves, who bite nobody, stay as they are and can be caught.
+@export var hp_factors: PackedFloat32Array = PackedFloat32Array([1.0, 1.0, 1.0, 1.4, 2.5, 3.8])
+@export var speed_factors: PackedFloat32Array = PackedFloat32Array([1.0, 1.0, 1.0, 1.2, 1.4, 1.6])
+@export var campfire_damage_factors: PackedFloat32Array = PackedFloat32Array([1.0, 1.0, 1.0, 2.0, 2.75, 3.5])
+@export var hero_damage_factors: PackedFloat32Array = PackedFloat32Array([1.0, 1.0, 1.0, 0.8, 0.6, 0.45])
 @export_group("Pushes")
 ## Pushes per night (index = night - 1); later nights reuse the last.
 @export var push_counts: PackedInt32Array = PackedInt32Array([2, 3])
@@ -76,13 +90,15 @@ signal mob_spawned(mob: Node3D, definition: MobDefinition)
 ## cannot meet the whole push, so what is built has to hold the other side.
 @export var least_push_sides: PackedInt32Array = PackedInt32Array([1, 1, 2])
 ## The first push starts this many seconds into the night, and each other
-## one at most `push_gap_seconds` after the latest start of the one
-## before. The night lasts 120 s, so the last must leave time to fight.
+## one at most this much (`push_gap_seconds`, index = night - 1; later
+## nights reuse the last) after the latest start of the one before. The
+## night lasts 120 s, so the last must leave time to fight.
 @export var first_push_seconds: float = 7.0
-@export var push_gap_seconds: float = 38.0
+@export var push_gap_seconds: PackedFloat32Array = PackedFloat32Array([38.0, 38.0, 38.0, 30.0, 25.0, 20.0])
 ## A beaten push is followed by the next one this much later (unless its
-## latest start comes first).
-@export var breather_seconds: float = 12.0
+## latest start comes first), per night as above. Not under
+## `warning_seconds`, or the warning would be cut short.
+@export var breather_seconds: PackedFloat32Array = PackedFloat32Array([12.0, 12.0, 12.0, 6.0, 5.0])
 ## Each push is warned of this long before it starts.
 @export var warning_seconds: float = 5.0
 ## Mobs of one push come this far apart.
@@ -139,7 +155,7 @@ func _process(delta: float) -> void:
 	if not _pushes.is_empty():
 		# All beaten so far. Later frames only ask for a later start, so
 		# the first one's stands.
-		_push_at = minf(_push_at, _clock + breather_seconds)
+		_push_at = minf(_push_at, _clock + breather_on(TimeManager.day_number))
 		return
 	_end_wave()
 	# Whole wave defeated: dawn comes early (roadmap Phase 5 rule).
@@ -270,12 +286,31 @@ func endless_nights_past(night: int) -> int:
 	return RunSession.config.nights_past_story(night)
 
 
-## What the HP of a `definition` is multiplied by on `night`: 1, more
-## past the story in endless, and for an imp what the omen makes of it.
-func hp_multiplier(night: int, definition: MobDefinition = null) -> float:
-	var is_imp: bool = definition != null and definition == mob_definition
-	return (1.0 + endless_hp_per_night * endless_nights_past(night)) \
-		* (RunSession.config.omen_effects(night).imp_hp_factor if is_imp else 1.0)
+## What `night` makes of a `definition`'s numbers: those of the later
+## nights, more HP past the story in endless, and for an imp what the omen
+## makes of its HP.
+func strength_on(night: int, definition: MobDefinition) -> MobStrength:
+	var strength: MobStrength = MobStrength.new()
+	var is_thief: bool = definition != null and definition.steals_resources
+	if not is_thief and not is_boss_night(night):
+		strength.hp = _of_night(hp_factors, night)
+		strength.speed = _of_night(speed_factors, night)
+		strength.campfire_damage = _of_night(campfire_damage_factors, night)
+		strength.hero_damage = _of_night(hero_damage_factors, night)
+	strength.hp *= 1.0 + endless_hp_per_night * endless_nights_past(night)
+	if definition != null and definition == mob_definition:
+		strength.hp *= RunSession.config.omen_effects(night).imp_hp_factor
+	return strength
+
+
+## Seconds from a beaten push to the next on `night`.
+func breather_on(night: int) -> float:
+	return _of_night(breather_seconds, night)
+
+
+## The entry for `night` of a list by night; past its end, the last.
+static func _of_night(by_night: PackedFloat32Array, night: int) -> float:
+	return by_night[clampi(night - 1, 0, by_night.size() - 1)]
 
 
 ## Imps turned into one `definition` each (heavy or thief) in endless:
@@ -305,7 +340,8 @@ func plan_night(night: int) -> Array[WavePush]:
 	rng.seed = hash([RunSession.config.wave_seed, night])
 	var count: int = push_counts[clampi(night - 1, 0, push_counts.size() - 1)]
 	var least_sides: int = least_push_sides[clampi(night - 1, 0, least_push_sides.size() - 1)]
-	var pushes: Array[WavePush] = WavePush.split(wave, count, _sides(), least_sides, rng, first_push_seconds, push_gap_seconds)
+	var pushes: Array[WavePush] = WavePush.split(wave, count, _sides(), least_sides, rng,
+		first_push_seconds, _of_night(push_gap_seconds, night))
 	_share_out_loot(pushes, _plain_imps(night))
 	return pushes
 
@@ -381,7 +417,7 @@ func _spawn_one(definition: MobDefinition, side: StringName = &"", carries_loot:
 		return
 	var instance: Node = definition.get_scene().instantiate()
 	if instance is Mob:
-		(instance as Mob).hp_multiplier = hp_multiplier(TimeManager.day_number, definition)
+		(instance as Mob).strength = strength_on(TimeManager.day_number, definition)
 		(instance as Mob).carries_loot = carries_loot
 	var mob: Node3D = instance as Node3D
 	if mob == null:

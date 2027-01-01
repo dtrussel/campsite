@@ -37,10 +37,9 @@ const PICKUP_SCENE: PackedScene = preload("res://scenes/world/ItemPickup.tscn")
 @export var hp_bar_height: float = 1.75
 
 var current_hp: int = 0
-## Set by the spawner before the mob enters the tree: endless nights
-## past the story make mobs tougher, and an omen can make imps weaker
-## (1 = the definition's HP).
-var hp_multiplier: float = 1.0
+## What tonight makes of its definition's numbers. Set by the spawner
+## before the mob enters the tree.
+var strength: MobStrength = MobStrength.new()
 ## Set by the spawner: whether it may drop its loot (Swarm Night's extra
 ## imps have none).
 var carries_loot: bool = true
@@ -87,9 +86,9 @@ func _ready() -> void:
 	_play_spawn_fx.call_deferred()
 
 
-## Full health: the definition's HP times hp_multiplier.
+## Full health: the definition's HP, as the night has it.
 func max_hp() -> int:
-	return maxi(1, roundi(definition.max_hp * hp_multiplier)) if definition != null else 1
+	return maxi(1, roundi(definition.max_hp * strength.hp)) if definition != null else 1
 
 
 func _play_spawn_fx() -> void:
@@ -198,7 +197,7 @@ func _tick_thief(delta: float) -> void:
 				_visual.set_move_clip(&"flee")
 			return
 	var to_target: Vector3 = _flat_to(target)
-	var speed: float = definition.move_speed * _slow_factor()
+	var speed: float = definition.move_speed * strength.speed * _slow_factor()
 	velocity = to_target.normalized() * speed + _knockback
 	velocity.y = 0.0
 	move_and_slide()
@@ -393,7 +392,7 @@ func _physics_process(delta: float) -> void:
 		move_and_slide()
 		_try_attack(direct_target)
 	else:
-		var speed: float = definition.move_speed * _slow_factor()
+		var speed: float = definition.move_speed * strength.speed * _slow_factor()
 		velocity = (to_dest / distance) * speed if distance > 0.05 else Vector3.ZERO
 		velocity += _knockback
 		velocity.y = 0.0
@@ -457,12 +456,12 @@ func _land_attack(target_or_freed: Variant) -> void:
 		if _is_character(target) and toward.length() > definition.attack_range + DODGE_MARGIN:
 			PlaytestLog.write("attack_dodged mob=%s" % definition.id)
 			return
-	var damage: int = definition.attack_damage
+	var factor: float = strength.hero_damage
 	if target is Building:
-		damage = int(round(damage * definition.building_damage_multiplier))
+		factor = definition.building_damage_multiplier
 	elif target is BaseCore:
-		damage = int(round(damage * definition.campfire_damage_multiplier))
-	target.take_damage(damage, self)
+		factor = definition.campfire_damage_multiplier * strength.campfire_damage
+	target.take_damage(roundi(definition.attack_damage * factor), self)
 	# A beast that flattens a building beats its chest.
 	if delayed and target is Building and (target as Building).current_hp <= 0 and _visual != null:
 		_visual.play_action(&"roar", 1.2)

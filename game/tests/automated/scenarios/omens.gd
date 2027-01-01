@@ -185,7 +185,7 @@ func _open_camp(omen: StringName, day: int = 3) -> void:
 func _play_wave(omen: StringName) -> void:
 	await _open_camp(omen)
 	_spawner.first_push_seconds = 0.1
-	_spawner.push_gap_seconds = 0.1
+	_spawner.push_gap_seconds = PackedFloat32Array([0.1])
 	_spawner.mob_interval_seconds = 0.0
 	_spawner.mob_cap = 99
 	_skip_to_night()

@@ -41,7 +41,7 @@ func test_spawner_in_endless() -> void:
 	check(not spawner.is_boss_night(7) and not spawner.is_eyes_night(5), "endless: no Moon-Eater and no eyes")
 	check_eq(spawner.endless_nights_past(7), 0, "endless: night 7 is the story's last")
 	check_eq(spawner.endless_nights_past(9), 2, "endless: night 9 is 2 past the story")
-	check(spawner.hp_multiplier(9) > spawner.hp_multiplier(7), "endless: mobs on night 9 are tougher than on night 7")
+	check(spawner.strength_on(9, spawner.mob_definition).hp > spawner.strength_on(7, spawner.mob_definition).hp, "endless: mobs on night 9 are tougher than on night 7")
 
 
 func test_lantern_stages_per_chapter() -> void:

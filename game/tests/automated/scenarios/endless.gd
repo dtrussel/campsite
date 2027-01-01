@@ -92,12 +92,12 @@ func _run_endless_scenario() -> void:
 		and (get_tree().get_first_node_in_group("mob_spawner") as MobSpawner).is_boss_night(7),
 		"a Chapter 2 run after endless has its dark lantern and its Moon-Eater")
 	var story_spawner: MobSpawner = get_tree().get_first_node_in_group("mob_spawner") as MobSpawner
-	var story_hp: Array[int] = await _summoned_hp(story_spawner, [7, 9])
+	var story_hp: Array[int] = await _summoned_hp(story_spawner, [8, 9])
 	var story_10: Array[MobDefinition] = story_spawner.build_wave(10)
-	_check(story_hp[1] == story_hp[0] and story_hp[0] == story_spawner.mob_definition.max_hp
+	_check(story_hp[1] == story_hp[0]
 		and story_10.count(story_spawner.heavy_definition) == 12 and story_10.count(story_spawner.sneak_definition) == 8
 		and story_10.count(story_spawner.mob_definition) == 42,
-		"a story run's mobs keep their HP and its night 10 keeps 42 imps, 12 beasts, 8 gremlins")
+		"a story run's mobs get no extra HP past its nights, and its night 10 keeps 42 imps, 12 beasts, 8 gremlins")
 	StoryLibrary.forget_progress()
 
 
