@@ -56,7 +56,7 @@ func _run_order_scenario() -> void:
 	await get_tree().process_frame
 	_check(_action_button("Take back").disabled and _says("Work has started") and not fence.upgrade.take_back(),
 		"once it is worked on it cannot be taken back")
-	await _press_esc()
+	await _press_key(KEY_ESCAPE)
 
 	await _skip_to_night()
 	var other: Building = await _fence_at(AWAY)
@@ -64,7 +64,7 @@ func _run_order_scenario() -> void:
 	await _click(other, MOUSE_BUTTON_LEFT)
 	await _press_action(WALL)
 	_check(TimeManager.is_night() and other.is_build_site(), "one can be ordered at night")
-	await _press_esc()
+	await _press_key(KEY_ESCAPE)
 
 
 func _run_hero_scenario() -> void:
@@ -75,7 +75,7 @@ func _run_hero_scenario() -> void:
 	var fence: Building = await _fence_at(NEAR)
 	fence.take_damage(20)
 	await _paths_avoid([NEAR])
-	var dressing: int = _dressing_hidden()
+	var dressing: int = _dressing_hidden().size()
 	# Placed before the upgrade is ordered, though the fence is older.
 	var crate: Building = BuildManager.place_blueprint(BuildManager.get_definition(&"storage_crate"), Transform3D(Basis(), AWAY), {})
 	_order(fence)
@@ -109,7 +109,7 @@ func _run_hero_scenario() -> void:
 		"the hero gets the build XP, and it does not count as built")
 	_check(await _wait_until(func() -> bool:
 		return wall.get_node_or_null("Ghost") == null and wall.get_node_or_null("Site") == null, 3.0), "the site is cleared away")
-	_check(_dressing_hidden() >= dressing, "the dressing still makes way")
+	_check(_dressing_hidden().size() >= dressing, "the dressing still makes way")
 	await _paths_avoid([NEAR])
 	wall.take_down()
 	var map: RID = get_viewport().find_world_3d().navigation_map
@@ -256,9 +256,3 @@ func _wall_at(where: Vector3) -> Building:
 func _buildings_at(where: Vector3) -> int:
 	return get_tree().get_nodes_in_group(Building.BUILDINGS_GROUP).filter(func(node: Node) -> bool:
 		return (node as Node3D).global_position.distance_to(where) < 0.1 and not node.is_queued_for_deletion()).size()
-
-
-## How many patches of dressing something stands on.
-func _dressing_hidden() -> int:
-	return get_tree().get_nodes_in_group(MakesWay.GROUP).filter(func(part: MakesWay) -> bool:
-		return Array(part.get("_covers")).max() > 0).size()

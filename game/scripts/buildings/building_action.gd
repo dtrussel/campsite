@@ -24,9 +24,9 @@ var reason_off: String = ""
 var run: Callable = Callable()
 
 
-func _init(caption: String, picture: String, on_run: Callable) -> void:
+func _init(caption: String, glyph_kind: String, on_run: Callable) -> void:
 	label = caption
-	glyph = picture
+	glyph = glyph_kind
 	run = on_run
 
 

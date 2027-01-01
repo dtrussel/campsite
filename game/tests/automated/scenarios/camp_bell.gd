@@ -35,7 +35,7 @@ func _run_opened_scenario() -> void:
 	_check(BuildOffer.reason_off(bell) == BuildOffer.ONE_AT_A_TIME, "not a second while it is under construction")
 	await _to_night()
 	Party.player_hero().global_position = SPOT + BESIDE
-	await _press_e()
+	await _press_key(KEY_E)
 	_check(not CampBell.is_rung_tonight(), "a blueprint cannot be rung")
 	blueprint.complete_construction()
 	_check(BuildOffer.reason_off(bell) == BuildOffer.ONE_AT_A_TIME, "nor while it stands")
@@ -138,14 +138,14 @@ func _run_by_hand_scenario() -> void:
 	_check(await _wait_until(func() -> bool: return CampBell.is_rung_tonight(), 10.0)
 		and Ground.distance(hero.global_position, SPOT) < 2.5, "and rings it")
 	_check(not player.has_command(), "and is done")
-	await _press_e()
+	await _press_key(KEY_E)
 	_check(_said(CampBell.ALREADY_RUNG), "E beside it says it has been rung")
 
 	await _to_dawn()
 	await _to_night()
 	hero.set_physics_process(false)
 	hero.global_position = Vector3(0, 0, 5)
-	await _press_e()
+	await _press_key(KEY_E)
 	_check(not CampBell.is_rung_tonight(), "E away from it does not ring it")
 	bell.take_damage(30)
 	ResourceManager.add(&"wood", 10)
@@ -157,7 +157,7 @@ func _run_by_hand_scenario() -> void:
 	bell.take_damage(30)
 	hero.set_physics_process(false)
 	hero.global_position = SPOT + BESIDE
-	await _press_e()
+	await _press_key(KEY_E)
 	_check(CampBell.is_rung_tonight() and bell.current_hp < bell.get_max_hp(), "E rings it, damaged as it is")
 
 	# With the mobs about, when it is wanted.
@@ -229,16 +229,6 @@ func _to_dawn() -> void:
 	TimeManager.stop()
 	await get_tree().process_frame
 
-
-func _press_e() -> void:
-	for pressed in [true, false]:
-		var key: InputEventKey = InputEventKey.new()
-		key.keycode = KEY_E
-		key.physical_keycode = KEY_E
-		key.pressed = pressed
-		Input.parse_input_event(key)
-	Input.flush_buffered_events()
-	await get_tree().process_frame
 
 
 ## Whether `text` floats somewhere in the camp.

@@ -50,7 +50,7 @@ func _run_card_scenario() -> void:
 	await _click(post, MOUSE_BUTTON_LEFT)
 	_check(_card().building == post and post.definition.id == &"boulder_sling_post" and _action_button(LONG) == null
 		and _action_button("Dismantle") != null, "finished, it never offers the other")
-	await _press_esc()
+	await _press_key(KEY_ESCAPE)
 
 
 func _run_reach_scenario() -> void:

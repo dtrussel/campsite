@@ -76,7 +76,7 @@ func _run_cancel_scenario() -> void:
 	var own_look: Array = _looks(fence)
 	await _pick_up(fence)
 	await _aim(THERE)
-	await _press_esc()
+	await _press_key(KEY_ESCAPE)
 	_check(_is_left(fence, own_look) and not get_tree().paused, "Esc leaves it where it was, without the pause menu")
 	await _pick_up(fence)
 	await _aim(THERE)
@@ -103,7 +103,7 @@ func _run_cancel_scenario() -> void:
 		await _click(fence, MOUSE_BUTTON_LEFT)
 		_check(_action_button("Move").disabled and _label_on_screen(_card(), "By day only"), "at %s Move is off, and says why" % phase)
 		_check(not BuildManager.start_move(fence), "and cannot be started")
-		await _press_esc()
+		await _press_key(KEY_ESCAPE)
 		TimeManager.skip_phase()
 		await get_tree().process_frame
 
@@ -181,23 +181,7 @@ func _looks(building: Building) -> Array:
 		func(mesh: MeshInstance3D) -> Material: return mesh.material_override)
 
 
-## The dressing something stands on.
-func _dressing_hidden() -> Array[Node]:
-	return get_tree().get_nodes_in_group(MakesWay.GROUP).filter(func(part: MakesWay) -> bool:
-		return Array(part.get("_covers")).max() > 0)
-
 
 func _bar() -> BuildBar:
 	var bar: BuildBar = _hud().find_child("BuildBar", true, false) as BuildBar
 	return bar if bar != null and bar.is_visible_in_tree() else null
-
-
-func _press_key(code: Key) -> void:
-	for pressed in [true, false]:
-		var key: InputEventKey = InputEventKey.new()
-		key.keycode = code
-		key.physical_keycode = code
-		key.pressed = pressed
-		Input.parse_input_event(key)
-		Input.flush_buffered_events()
-	await get_tree().process_frame

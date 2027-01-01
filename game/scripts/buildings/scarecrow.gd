@@ -17,14 +17,10 @@ func _on_built() -> void:
 	add_to_group(GROUP)
 
 
+func draws_mob_at(point: Vector3) -> bool:
+	return Ground.distance(global_position, point) <= lure_radius
+
+
 ## The nearest finished scarecrow whose lure reaches `point`, or null.
 static func luring(tree: SceneTree, point: Vector3) -> Scarecrow:
-	var best: Scarecrow = null
-	var best_d: float = INF
-	for node in tree.get_nodes_in_group(GROUP):
-		var scarecrow: Scarecrow = node as Scarecrow
-		var d: float = Ground.distance(scarecrow.global_position, point)
-		if scarecrow.is_standing() and d <= scarecrow.lure_radius and d < best_d:
-			best_d = d
-			best = scarecrow
-	return best
+	return nearest_drawing(tree, GROUP, point) as Scarecrow

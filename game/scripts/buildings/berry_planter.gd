@@ -61,17 +61,13 @@ func card_hint() -> String:
 	return "Right-click it to pick %d Berries" % berries() if is_ripe_for_picking() else super()
 
 
+func draws_mob_at(_point: Vector3) -> bool:
+	return berries() > 0
+
+
 ## The nearest standing planter with berries on it, or null.
 static func tempting(tree: SceneTree, point: Vector3) -> BerryPlanter:
-	var best: BerryPlanter = null
-	var best_d: float = INF
-	for node in tree.get_nodes_in_group(GROUP):
-		var planter: BerryPlanter = node as BerryPlanter
-		var d: float = Ground.distance(planter.global_position, point)
-		if planter.is_standing() and planter.berries() > 0 and d < best_d:
-			best_d = d
-			best = planter
-	return best
+	return nearest_drawing(tree, GROUP, point) as BerryPlanter
 
 
 func save_entry() -> Dictionary:

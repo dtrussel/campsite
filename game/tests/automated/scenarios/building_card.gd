@@ -40,11 +40,11 @@ func _run_card_scenario() -> void:
 	player.global_position = Vector3(0, 0, 5)
 	await _camera_settles()
 
-	await _press_esc()
+	await _press_key(KEY_ESCAPE)
 	_check(not _card().is_open() and not get_tree().paused, "Esc closes the card, not opening the pause menu")
-	await _press_esc()
+	await _press_key(KEY_ESCAPE)
 	_check(get_tree().paused, "the next Esc opens the pause menu")
-	await _press_esc()
+	await _press_key(KEY_ESCAPE)
 	_check(not get_tree().paused, "and the one after closes it")
 
 	await _click(fence, MOUSE_BUTTON_LEFT)

@@ -58,7 +58,7 @@ func _run_upgrade_scenario() -> void:
 	await _click(trap, MOUSE_BUTTON_LEFT)
 	await _press_action("Wide Trap")
 	_check(trap.is_build_site(), "its card orders the Wide Trap")
-	await _press_esc()
+	await _press_key(KEY_ESCAPE)
 	trap.add_build_progress(1.0, player)
 	_imps_beside(NEAR, [0.3])
 	_check(await _wait_until(func() -> bool: return trap.current_hp == 3, 5.0), "half-way it still snaps")

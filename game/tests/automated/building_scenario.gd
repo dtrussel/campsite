@@ -81,14 +81,3 @@ func _click_screen(point: Vector2, button: MouseButton) -> void:
 		Input.parse_input_event(event)
 		Input.flush_buffered_events()
 	await get_tree().process_frame
-
-
-func _press_esc() -> void:
-	for pressed in [true, false]:
-		var key: InputEventKey = InputEventKey.new()
-		key.keycode = KEY_ESCAPE
-		key.physical_keycode = KEY_ESCAPE
-		key.pressed = pressed
-		Input.parse_input_event(key)
-	Input.flush_buffered_events()
-	await get_tree().process_frame

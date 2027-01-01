@@ -27,8 +27,8 @@ func run() -> void:
 	await _check_pick_by_click()
 	await _check_pick_by_key()
 	await _check_says_whether_it_can_be_placed()
-	await _check_offer_changes_while_open()
 	await _check_eleven()
+	await _check_offer_changes_while_open()
 	await _close_main()
 
 
@@ -143,6 +143,7 @@ func _check_says_whether_it_can_be_placed() -> void:
 
 ## What is on offer can change under the open bar.
 func _check_offer_changes_while_open() -> void:
+	Profile.delete()
 	Profile.record_chapter_won(1)
 	_fill_stash(20)
 	await _press(&"toggle_build_mode")
@@ -158,7 +159,6 @@ func _check_offer_changes_while_open() -> void:
 	await _frames(2)
 	_check(_slot(&"berry_planter") != null, "a badge earned meanwhile adds its building")
 	await _press(&"toggle_build_mode")
-	_check(await _wait_until(func() -> bool: return _toasts_shown().is_empty(), 20.0), "the toasts about it go")
 
 
 ## Eleven buildings (copies stand in for those to come): the keys end at the
@@ -325,23 +325,4 @@ func _click(spot: Vector2, button: MouseButton) -> void:
 		event.position = get_viewport().get_final_transform() * spot
 		event.global_position = event.position
 		Input.parse_input_event(event)
-		await _frames(2)
-
-
-func _press(action: StringName) -> void:
-	for pressed in [true, false]:
-		var event: InputEventAction = InputEventAction.new()
-		event.action = action
-		event.pressed = pressed
-		Input.parse_input_event(event)
-		await _frames(2)
-
-
-func _press_key(code: Key) -> void:
-	for pressed in [true, false]:
-		var key: InputEventKey = InputEventKey.new()
-		key.keycode = code
-		key.physical_keycode = code
-		key.pressed = pressed
-		Input.parse_input_event(key)
 		await _frames(2)

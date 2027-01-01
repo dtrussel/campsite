@@ -145,7 +145,7 @@ func _check_dropped_drags() -> void:
 		await _drag(_middle + Vector3(-2.4, 0, 0), _middle + Vector3(1.0, 0, 0))
 		_check(_ghosts().size() == 3, "a row is shown")
 		if action == &"pause":
-			await _press_escape()
+			await _press_key(KEY_ESCAPE)
 		else:
 			await _button(MOUSE_BUTTON_RIGHT, true)
 			await _button(MOUSE_BUTTON_RIGHT, false)
@@ -273,23 +273,6 @@ func _let_go() -> void:
 	await _button(MOUSE_BUTTON_LEFT, false)
 
 
-func _press_escape() -> void:
-	for pressed in [true, false]:
-		var key: InputEventKey = InputEventKey.new()
-		key.keycode = KEY_ESCAPE
-		key.physical_keycode = KEY_ESCAPE
-		key.pressed = pressed
-		Input.parse_input_event(key)
-		await _frames()
-
-
-func _press(action: StringName) -> void:
-	for pressed in [true, false]:
-		var event: InputEventAction = InputEventAction.new()
-		event.action = action
-		event.pressed = pressed
-		Input.parse_input_event(event)
-		await _frames()
 
 
 ## Long enough for an event to arrive and what was placed to be solid.

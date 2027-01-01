@@ -248,6 +248,25 @@ func is_build_site() -> bool:
 	return is_blueprint() or upgrade != null
 
 
+## Whether it draws a mob at `point` to itself (a Scarecrow, a Berry
+## Planter).
+func draws_mob_at(_point: Vector3) -> bool:
+	return false
+
+
+## The nearest building of `group` that draws a mob at `point`, or null.
+static func nearest_drawing(tree: SceneTree, group: StringName, point: Vector3) -> Building:
+	var best: Building = null
+	var best_d: float = INF
+	for node in tree.get_nodes_in_group(group):
+		var building: Building = node as Building
+		var d: float = Ground.distance(building.global_position, point)
+		if d < best_d and building.is_standing() and building.draws_mob_at(point):
+			best_d = d
+			best = building
+	return best
+
+
 # --- Under the pointer -------------------------------------------------------
 
 ## What a right-click on it would have a hero do now.

@@ -372,3 +372,36 @@ func _press_space() -> void:
 		key.physical_keycode = KEY_SPACE
 		key.pressed = pressed
 		Input.parse_input_event(key)
+
+
+## Presses and lets go of the input action `action`.
+func _press(action: StringName) -> void:
+	for pressed in [true, false]:
+		var event: InputEventAction = InputEventAction.new()
+		event.action = action
+		event.pressed = pressed
+		await _send(event)
+
+
+## Presses and lets go of a key.
+func _press_key(code: Key) -> void:
+	for pressed in [true, false]:
+		var key: InputEventKey = InputEventKey.new()
+		key.keycode = code
+		key.physical_keycode = code
+		key.pressed = pressed
+		await _send(key)
+
+
+## The event, and time for it to show on the screen.
+func _send(event: InputEvent) -> void:
+	Input.parse_input_event(event)
+	Input.flush_buffered_events()
+	for i in 2:
+		await get_tree().process_frame
+
+
+## The dressing something stands on.
+func _dressing_hidden() -> Array[Node]:
+	return get_tree().get_nodes_in_group(MakesWay.GROUP).filter(func(part: MakesWay) -> bool:
+		return Array(part.get("_covers")).max() > 0)
