@@ -384,6 +384,7 @@ game/scripts/companions/companion_controller.gd  # the companion role (Companion
 
 game/scripts/mobs/mob_controller.gd
 game/scripts/mobs/mob_spawner.gd               # plans a night's pushes (counts, `least_push_sides`), then plays them
+game/scripts/mobs/mob_strength.gd              # MobStrength: what a night makes of a mob's HP, speed and damage (`MobSpawner.strength_on`)
 game/scripts/mobs/wave_push.gd                 # WavePush: one push's mobs, sides and latest start
 game/scripts/mobs/push_mark.gd                 # a push's side, marked in the world
 game/scripts/game_loop/omen_definition.gd      # data class: one omen and its numbers

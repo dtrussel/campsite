@@ -72,7 +72,8 @@ story ([spec](../../.scratch/endless-mode/spec.md)).
   Lanterns and tool tiers.
 - **Tougher nights:** wave sizes keep growing past their lists as in the
   chapters. On top of that, each night after 7 gives mobs **+10% HP**
-  (`MobSpawner.hp_multiplier`; an imp has 18 HP on night 9 against 15),
+  (`MobSpawner.strength_on`; an imp has 67 HP on night 9 against 56 on
+  night 7),
   and turns one imp into a beast and one into a gremlin, so heavy and
   sneaky mobs make up a growing share of each wave (42% on night 10
   against 28% on night 7). There are no new mob types, and the story
@@ -499,14 +500,14 @@ the next rank.
   | Wooden Fence | Reinforced Wall | the difference: 3 stone, 2 clay | 150 HP instead of 50 | 2 |
   | Gate | Reinforced Gate | the difference: 2 stone, 1 clay, 1 scrap | 150 HP instead of 40 | 2 |
   | Snap Trap | Wide Trap | the difference: 2 wood, 2 scrap | up to 3 imps a snap | 2 |
-  | Reinforced Wall | Bramble Wall | the difference: 4 wood, 2 scrap | a mob that bites it takes 2 damage a bite; still 150 HP | 3 |
-  | Glow Lantern | Big Lantern | the difference: 2 glow shards, 2 scrap, 1 clay | reaches 7 m instead of 5 m: its light, its slow and its zaps | 3 |
-  | Watch Post | Long Sling Post | 4 wood, 2 scrap | reach 8 m instead of 5 m | 3 |
-  | Watch Post | Boulder Sling Post | 2 wood, 5 stone, 2 clay | hits every mob within 1.5 m of its target | 3 |
+  | Reinforced Wall | Bramble Wall | the difference: 4 wood, 2 scrap | a mob that bites it takes 4 damage a bite; still 150 HP | 3 |
+  | Glow Lantern | Big Lantern | the difference: 2 glow shards, 2 scrap, 1 clay | reaches 7 m instead of 5 m: its light, its slow and its zaps, which do 3 damage/s instead of 2 | 3 |
+  | Watch Post | Long Sling Post | 4 wood, 2 scrap | reach 8 m instead of 5 m, 4 damage a shot instead of 2 | 3 |
+  | Watch Post | Boulder Sling Post | 2 wood, 5 stone, 2 clay | hits every mob within 1.5 m of its target, 4 damage instead of 2 | 3 |
 
 - A Watch Post becomes one of the two. Its card shows them side by side;
   ordering one takes the other off, unless it is taken back. Both keep the
-  Watch Post's 80 HP and 2 damage every 1.2 s.
+  Watch Post's 80 HP and its shot every 1.2 s.
 
 - Ordering one pays for it, by day or at night, and makes the building a
   **work site**: the new shape rises as a ghost over the old one, with a
@@ -734,11 +735,35 @@ sets only the mobs.
   come with it, from its sides, so the marks always tell the truth.
 - **Breather:** the next push comes 12 s after the last one is beaten.
   If one drags on, the next comes anyway: by 45 s and 83 s into the
-  120 s night.
+  120 s night. From night 4 on they follow closer (below).
 - **Dawn** comes early once the last push is beaten. Mobs still about at
   the end of the night are gone at dawn.
 - **The Moon-Eater's night** has no pushes: it rises 2 s in, and its
   escort follows from any side, one every 2.5 s.
+
+### Nights from 4 on
+
+Nights 1 to 3 are the same in every run. Then each night presses the camp
+harder, up to night 6, so that a camp has to go on growing to hold. Later
+nights stay as night 6 is and only bring more mobs (and, in endless, 10%
+more HP a night past night 7).
+
+| | Nights 1&ndash;3 | Night 4 | Night 5 | Night 6 on |
+|---|---|---|---|---|
+| The breather after a push | 12 s | 6 s | 5 s | 5 s |
+| The latest start of the second and third push | 45 and 83 s | 37 and 67 s | 32 and 57 s | 27 and 47 s |
+| HP | &times;1 | &times;1.3 | &times;2.2 | &times;3.7 |
+| Speed | &times;1 | &times;1.2 | &times;1.4 | &times;1.6 |
+| Damage to the campfire | &times;1 | &times;1.6 | &times;2.5 | &times;3.4 |
+| Damage to heroes | &times;1 | &times;0.8 | &times;0.55 | &times;0.4 |
+
+- The factors are for imps and Bramble Beasts. A bite hurts a hero less
+  because a tougher mob lives to bite more often: what grows is the danger
+  to the campfire, which is what a better camp protects.
+- Gremlins stay as they are, so that they can be caught, and the
+  Moon-Eater's night has none of this.
+- As many mobs come as before, so a night gives about as much XP and as
+  many Glow Shards.
 
 ### Omens
 
@@ -799,6 +824,12 @@ of preference:
 - what preparing is worth (a torch burns imps for 2 damage/s, the trap,
   the first tool tier, fences that imps chew slowly);
 - how many mobs come. Their HP hardly changed.
+
+Nights 4 to 7 are tuned the same way, for two players who were equal at
+dawn 3: one goes on to camp rank 3 and upgrades, the other keeps the
+"prepared" camp. The first should mostly dawn on night 6, the second
+mostly not ([ticket 14](../../.scratch/camp-building/issues/14-harder-nights.md)
+has the measured rates).
 
 XP and Glow Shards per imp were cut as the imps became more, so a run
 gives about as much of both as before. There is no difficulty menu. The

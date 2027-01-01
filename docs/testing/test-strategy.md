@@ -90,7 +90,7 @@ them in `test-plan.md` files, archived in `docs/history/features/`.)
   plays `game/tests/sim/balance_sim.tscn` over many seeds, one process
   per seed, and sums each setup up: wins, the night and reason of each
   loss, night lengths in game seconds, HP at each dawn, and mobs that
-  never arrived, uses of the signature moves and rescues a run, with a
+  never arrived, the XP and Glow Shards a night gave, uses of the signature moves and rescues a run, with a
   line for each omen a night had. With no arguments it plays Chapter 1 as Leo and as
   Nela, prepared and unprepared, 20 seeds each (about a minute a setup
   on 4 cores). Each argument is one setup:
@@ -100,6 +100,10 @@ them in `test-plan.md` files, archived in `docs/history/features/`.)
     reaction time (`sim_reflex.gd`) and helps the sibling up. `idle` is
     the weaker player: stays by the fire, only auto-fights, never presses
     Space. Tune against both; `hold` and `no_moves` lie between.
+  - `upgraded` is the camp that goes on growing after night 3, to camp rank
+    3 and upgrades; `without=wide_trap` (or another) leaves one upgrade out.
+    Up to night 3 it is the `prepared` camp, so with the same seeds the two
+    start night 4 alike. `start=4 level=5` skips to there while tuning.
   - `endless last=10` plays an endless run to night 10. `FIRST=101` starts
     at another seed: explore on some seeds, and take the final numbers on
     fresh ones.
@@ -114,7 +118,7 @@ them in `test-plan.md` files, archived in `docs/history/features/`.)
     `omen_seed` (`omen=swarm` forces one, `omen=none` switches them off). Gameplay code that draws from
     the global random stream (`randi()`, `randf()`) needs its node watched
     there; code with its own seeded generator needs nothing.
-  - Its pure parts (the prepared camp, the summary) have a unit test,
+  - Its pure parts (the two camps, the summary) have a unit test,
     `test_balance_sim.gd`.
 - **Dressing checks** (in the validator, `game/tools/dressing_checks.gd`).
   They open the world and hold what is only there to look at to its rules:
