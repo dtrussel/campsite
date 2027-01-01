@@ -8,7 +8,7 @@
 script = ExtResource("2_upgrade")
 becomes = &"big_lantern"
 needs_camp_rank = 3
-effect = "Reaches 7 m instead of 5 m"
+effect = "Reaches 7 m and zaps harder"
 
 [resource]
 script = ExtResource("1_def")

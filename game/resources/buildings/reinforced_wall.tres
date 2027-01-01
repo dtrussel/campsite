@@ -8,7 +8,7 @@
 script = ExtResource("2_upgrade")
 becomes = &"bramble_wall"
 needs_camp_rank = 3
-effect = "Mobs that bite it take 2 damage a bite"
+effect = "Mobs that bite it take 4 damage a bite"
 
 [resource]
 script = ExtResource("1_def")

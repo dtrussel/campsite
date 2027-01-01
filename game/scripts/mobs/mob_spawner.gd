@@ -78,10 +78,10 @@ signal mob_spawned(mob: Node3D, definition: MobDefinition)
 ## reuse the last): HP, speed, and damage to the campfire and to heroes.
 ## Tougher mobs get to bite more often, so each bite hurts a hero less.
 ## Thieves, who bite nobody, stay as they are and can be caught.
-@export var hp_factors: PackedFloat32Array = PackedFloat32Array([1.0, 1.0, 1.0, 1.4, 2.5, 3.8])
+@export var hp_factors: PackedFloat32Array = PackedFloat32Array([1.0, 1.0, 1.0, 1.3, 2.2, 3.7])
 @export var speed_factors: PackedFloat32Array = PackedFloat32Array([1.0, 1.0, 1.0, 1.2, 1.4, 1.6])
-@export var campfire_damage_factors: PackedFloat32Array = PackedFloat32Array([1.0, 1.0, 1.0, 2.0, 2.75, 3.5])
-@export var hero_damage_factors: PackedFloat32Array = PackedFloat32Array([1.0, 1.0, 1.0, 0.8, 0.6, 0.45])
+@export var campfire_damage_factors: PackedFloat32Array = PackedFloat32Array([1.0, 1.0, 1.0, 1.6, 2.5, 3.4])
+@export var hero_damage_factors: PackedFloat32Array = PackedFloat32Array([1.0, 1.0, 1.0, 0.8, 0.55, 0.4])
 @export_group("Pushes")
 ## Pushes per night (index = night - 1); later nights reuse the last.
 @export var push_counts: PackedInt32Array = PackedInt32Array([2, 3])

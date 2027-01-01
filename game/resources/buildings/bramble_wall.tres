@@ -7,7 +7,7 @@
 script = ExtResource("1_def")
 id = &"bramble_wall"
 display_name = "Bramble Wall"
-description = "A Reinforced Wall grown over with brambles: whatever bites it gets pricked for 2 damage a bite."
+description = "A Reinforced Wall grown over with brambles: whatever bites it gets pricked for 4 damage a bite."
 scene_path = "res://scenes/buildings/BrambleWall.tscn"
 cost = {
 &"stone": 3,

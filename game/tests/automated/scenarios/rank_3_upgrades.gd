@@ -42,17 +42,17 @@ func _check_bites() -> void:
 	var wall: Building = _building_at(IN_THE_WAY)
 	for path in [IMP, BEAST]:
 		var mob: Mob = await _bite_twice(wall, path)
-		_check(_bites >= 2 and mob.current_hp == mob.max_hp() - _bites * 2,
-			"%s loses 2 HP a bite (%d bites, %d of %d HP)" % [mob.definition.display_name, _bites, mob.current_hp, mob.max_hp()])
+		_check(_bites >= 2 and mob.current_hp == mob.max_hp() - _bites * 4,
+			"%s loses 4 HP a bite (%d bites, %d of %d HP)" % [mob.definition.display_name, _bites, mob.current_hp, mob.max_hp()])
 		await _gone(mob)
 	var last: Mob = _spawn_mob(load(IMP) as MobDefinition, FROM)
-	last.current_hp = 2
+	last.current_hp = 4
 	_check(await _wait_until(func() -> bool: return not is_instance_valid(last) or not last.is_alive(), 15.0),
 		"the thorns can finish an imp")
 	await _gone(last)
 	var finisher: Mob = _still_mob(IMP, FROM)
 	wall.take_damage(9999, finisher)
-	_check(finisher.current_hp == finisher.max_hp() - 2, "the bite that brings it down pricks too")
+	_check(finisher.current_hp == finisher.max_hp() - 4, "the bite that brings it down pricks too")
 	await _gone(finisher)
 	var plain: Building = await _built(&"reinforced_wall", IN_THE_WAY, null)
 	var imp: Mob = await _bite_twice(plain, IMP)
@@ -76,6 +76,7 @@ func _check_lantern() -> void:
 	var zapped: Mob = _still_mob(IMP, LANTERN_AT + Vector3(6.0, 0, 0))
 	_check(await _wait_until(func() -> bool: return zapped.current_hp < zapped.max_hp(), 4.0), "it zaps an imp at 6 m")
 	await _gone(zapped)
+	_check(lantern.find_children("*", "Torch", true, false)[0].burn_damage == 3, "for 3 damage a second")
 	await _built(&"big_lantern", LANTERN_AT + Vector3(0, 0, 3.0), null)
 	await _built(&"glow_lantern", LANTERN_AT + Vector3(3.0, 0, 0), null)
 	_check(is_equal_approx(await _speed_at(6.0), speed * 0.4), "three lanterns slow it no more than one")

@@ -30,7 +30,7 @@ func _run_card_scenario() -> void:
 	_check(_action_button(LONG) != null and _action_button(LONG).disabled and _action_button(BOULDER) != null
 		and _action_button(BOULDER).disabled and _label_on_screen(_card(), "Needs camp rank 3"),
 		"at rank 2 the card lists both, and says they need rank 3")
-	_check(_label_on_screen(_card(), "Reaches 8 m instead of 5 m") and _label_on_screen(_card(), "Hits a whole group at once"),
+	_check(_label_on_screen(_card(), "Reaches 8 m and hits harder") and _label_on_screen(_card(), "Hits a whole group, harder"),
 		"with a line on what each does")
 	# Stacked, the four would run off the screen.
 	var left: Rect2 = _action_button(LONG).get_global_rect()
@@ -65,6 +65,9 @@ func _run_reach_scenario() -> void:
 	_check(await _wait_until(func() -> bool: return not by_long.is_alive(), 20.0), "it brings down a mob 7 m off")
 	_check(by_plain.current_hp == by_plain.max_hp(), "which a plain Watch Post does not hit")
 	_check(too_far.current_hp == too_far.max_hp(), "8.5 m is too far for it too")
+	var hit: Mob = _still_mob(IMP, EAST + Vector3(0, 0, 7))
+	await _wait_until(func() -> bool: return hit.current_hp < hit.max_hp(), 5.0)
+	_check(hit.current_hp == hit.max_hp() - 4, "its pebble does 4 damage (%d of %d HP left)" % [hit.current_hp, hit.max_hp()])
 	by_plain.global_position = WEST + Vector3(0, 0, 4)
 	_check(await _wait_until(func() -> bool: return by_plain.current_hp < by_plain.max_hp(), 5.0) and plain.is_standing(),
 		"at 4 m the plain one does hit")

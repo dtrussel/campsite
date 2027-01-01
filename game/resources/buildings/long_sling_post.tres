@@ -7,7 +7,7 @@
 script = ExtResource("1_def")
 id = &"long_sling_post"
 display_name = "Long Sling Post"
-description = "A Watch Post with a sling as tall as a hero: pelts mobs within 8 m."
+description = "A Watch Post with a sling as tall as a hero: pelts mobs within 8 m, twice as hard."
 scene_path = "res://scenes/buildings/LongSlingPost.tscn"
 cost = {
 &"wood": 9,

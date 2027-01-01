@@ -7,7 +7,7 @@
 script = ExtResource("1_def")
 id = &"big_lantern"
 display_name = "Big Lantern"
-description = "A Glow Lantern with a beacon on top. It never burns out: imps within 7 m slow down and get zapped."
+description = "A Glow Lantern with a beacon on top. It never burns out: imps within 7 m slow down and get zapped harder."
 scene_path = "res://scenes/buildings/BigLantern.tscn"
 cost = {
 &"glow_shards": 4,

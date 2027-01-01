@@ -7,7 +7,7 @@ extends Building
 ## that brings it down pricks too.
 
 ## What each bite costs the biter in HP.
-@export var thorn_damage: int = 2
+@export var thorn_damage: int = 4
 
 
 func take_damage(amount: int, source: Node = null) -> void:

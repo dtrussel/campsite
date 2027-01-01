@@ -12,7 +12,7 @@ cost = {
 &"scrap": 2
 }
 needs_camp_rank = 3
-effect = "Reaches 8 m instead of 5 m"
+effect = "Reaches 8 m and hits harder"
 
 [sub_resource type="Resource" id="to_boulder"]
 script = ExtResource("2_upgrade")
@@ -23,7 +23,7 @@ cost = {
 &"clay": 2
 }
 needs_camp_rank = 3
-effect = "Hits a whole group at once"
+effect = "Hits a whole group, harder"
 
 [resource]
 script = ExtResource("1_def")
