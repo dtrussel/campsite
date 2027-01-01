@@ -86,7 +86,7 @@ Each autoload is a single small node script registered in
 | `GameManager`        | High-level game state; coordinates day/night transitions.   |
 | `TimeManager`        | Drives the day/night cycle and emits time-of-day signals.   |
 | `ResourceManager`    | Tracks resource inventory; validates costs; adds/removes.   |
-| `BuildManager`       | Handles build mode, placement validation, blueprint spawn and completion. Leans on `BuildGhost` (the see-through building and what is in its way; traps block nothing, so it finds those by their footprints), `FenceSnap` (where a piece lines up with a standing one) and `FenceLine` (a dragged row and what of it is paid), all in `game/scripts/buildings/`. |
+| `BuildManager`       | Handles build mode, placement validation, blueprint spawn and completion. Leans on `BuildGhost` (the see-through building and what is in its way; traps block nothing, so it finds those by their footprints), `FenceSnap` (where a piece lines up with a standing one) `FenceLine` (a dragged row and what of it is paid), `FenceRow` (that row's ghosts) and `PartyDiscount` (Builder's Knack), all in `game/scripts/buildings/`. |
 | `ProgressionManager` | Handles XP totals and level-up rules.                       |
 | `PerkManager`        | Perk cards: deals cards on level-up, asks `Announcements` for the pick, answers perk hooks. |
 | `SaveManager`        | The save file only: path, version, JSON read and write, parse checks, delete. |
@@ -245,7 +245,8 @@ resource tray, the day dial, the lantern dial, tonight's omen (from the
 morning until dawn), the `BuildBar` (one `BuildSlot` for each building
 `BuildManager` offers; a click or a number key goes to
 `BuildManager.choose()`, and a slot wears a padlock while `BuildOffer`
-has a reason against it) and
+has a reason against it; the bar is drawn up again when something it
+shows changes, so a new condition needs its signal in `BuildBar._ready`) and
 the `RescuePlate`, which goes above the open bar. Push badges rise above
 both. It keeps the sunset vignette pulse, the
 boss's summoning pulse and the lantern chime, which are feedback, not
@@ -398,7 +399,7 @@ game/scripts/base/base_core.gd
 game/scripts/buildings/building.gd
 game/scripts/buildings/build_offer.gd          # BuildOffer: what can be built now, and why not
 game/scripts/buildings/build_ghost.gd          # BuildGhost: the see-through building and what is in its way
-game/scripts/buildings/fence_snap.gd           # FenceSnap, fence_line.gd: lining up, and a dragged row
+game/scripts/buildings/fence_snap.gd           # FenceSnap, fence_line.gd, fence_row.gd: lining up, and a dragged row
 game/scripts/buildings/building_action.gd      # BuildingAction: what the card offers
 game/scripts/buildings/building_move.gd        # BuildingMove, dismantle.gd, upgrade.gd: the rules of each
 game/scripts/buildings/scarecrow.gd            # berry_planter.gd, camp_bell.gd: the three unlocked buildings

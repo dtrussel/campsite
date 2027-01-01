@@ -9,7 +9,7 @@ extends Node
 ## after a placement so the player can drop several buildings in a row.
 ##
 ## Fences and walls snap to the ends of others (FenceSnap) and are drawn
-## as a row with a drag (FenceLine): the row is placed when the button is
+## as a row with a drag (FenceRow): the row is placed when the button is
 ## let go, so a plain click places its one piece then.
 ##
 ## A placed building is a *blueprint* (see
@@ -37,8 +37,6 @@ const GROUND_GROUP: StringName = &"ground"
 ## How many buildings have a number key.
 const NUMBER_KEYS: int = 10
 const BUILD_XP_REWARD: int = 5
-const WOOD_ID: StringName = &"wood"
-const BUILDERS_KNACK: StringName = &"builders_knack"
 
 var _definitions: Array[BuildingDefinition] = []
 var _by_id: Dictionary = {}                  # StringName -> BuildingDefinition
@@ -47,22 +45,17 @@ var _active_definition: BuildingDefinition = null
 var _ghost: BuildGhost = null
 ## The spot at another piece's end the ghost has snapped to, or null.
 var _snapped: FenceSnap.Spot = null
-## The row being drawn, or null; its ghosts after the first, and which of
-## its pieces would be placed.
-var _line: FenceLine = null
-var _line_ghosts: Array[BuildGhost] = []
-var _line_paid: Array[bool] = []
+## The row being drawn, or null.
+var _row: FenceRow = null
 ## The finished building the ghost stands for, or null for a new one.
 var _move: BuildingMove = null
 var _is_valid: bool = false
 var _has_ground_hit: bool = false
 var _cursor: Vector3 = Vector3.ZERO  # on the ground
 var _ghost_yaw_degrees: float = 0.0  # kept between placements
-## The party's Builder's Knack discount in Wood, or -1 when it must be
-## worked out again. The HUD asks cost_of() for every building each
-## frame, so it is cached; PerkManager.perks_changed (a card taken,
-## perks restored, a reset, a hero leaving) clears it.
-var _wood_off: int = -1
+## PerkManager.perks_changed (a card taken, perks restored, a reset, a
+## hero leaving) makes it be worked out again.
+var _discount: PartyDiscount = PartyDiscount.new()
 
 
 func _ready() -> void:
@@ -76,14 +69,12 @@ func _connect_perks() -> void:
 		PerkManager.perks_changed.connect(clear_cost_cache)
 
 
-## Forgets the cached Wood discount (cost_of works it out again).
+## Forgets the kept Wood discount (cost_of works it out again).
 func clear_cost_cache() -> void:
-	_wood_off = -1
+	_discount.forget()
 
 
-## What `definition` costs now: its `cost`, less the party's perks. The
-## Builder's Knack perk takes its `value` in Wood
-## off, never below 0; an item that drops to 0 is left out. Spending,
+## What `definition` costs now: its `cost`, less the party's perks. Spending,
 ## refunds, can-afford checks and the build bar all go through it.
 func cost_of(definition: BuildingDefinition) -> Dictionary:
 	if definition == null:
@@ -94,33 +85,7 @@ func cost_of(definition: BuildingDefinition) -> Dictionary:
 ## `price` as the party pays it. All that is built or upgraded is paid for
 ## through this.
 func less_perks(price: Dictionary) -> Dictionary:
-	var cost: Dictionary = price.duplicate()
-	var wood_off: int = _wood_discount()
-	if wood_off > 0:
-		for key in cost.keys():
-			if StringName(key) == WOOD_ID:
-				var left: int = maxi(0, int(cost[key]) - wood_off)
-				if left > 0:
-					cost[key] = left
-				else:
-					cost.erase(key)
-	return cost
-
-
-func _wood_discount() -> int:
-	if _wood_off < 0:
-		_wood_off = _party_wood_discount()
-	return _wood_off
-
-
-func _party_wood_discount() -> int:
-	var party: Array[Node] = get_tree().get_nodes_in_group("player")
-	party.append_array(get_tree().get_nodes_in_group("companions"))
-	for member in party:
-		if PerkManager.has_flag(member, BUILDERS_KNACK):
-			var perk: PerkDefinition = PerkManager.get_definition(BUILDERS_KNACK)
-			return roundi(perk.value) if perk != null else 0
-	return 0
+	return _discount.off(price, get_tree())
 
 
 ## The buildings on the build bar, in its order: all but those the profile
@@ -212,20 +177,20 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 
 	if event.is_action_pressed("rotate_building"):
-		if _line == null:
+		if _row == null:
 			_ghost_yaw_degrees = fmod(_ghost_yaw_degrees + 90.0, 360.0)
 		get_viewport().set_input_as_handled()
 	elif _selected_number(event) > 0:
 		_select_index(_selected_number(event) - 1)
 	elif event.is_action_pressed("confirm_build"):
 		if _active_definition.draws_lines and not is_moving():
-			_begin_line()
+			_begin_row()
 		else:
 			_try_confirm()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("cancel_build") or event.is_action_pressed("pause"):
-		if _line != null:
-			_drop_line()
+		if _row != null:
+			_drop_row()
 		else:
 			exit_build_mode()
 		get_viewport().set_input_as_handled()
@@ -238,14 +203,14 @@ func _process(_delta: float) -> void:
 		exit_build_mode()
 		return
 	_update_ghost_transform()
-	if _line == null:
+	if _row == null:
 		_update_validity(_compute_validity(), false)
 		return
-	_lay_line()
+	_lay_row()
 	# Asked for, not waited for as an event: the button may be let go over
 	# the HUD, or while the game is paused.
 	if not Input.is_action_pressed("confirm_build"):
-		_finish_line()
+		_finish_row()
 
 
 ## Which building the number key pressed stands for, counted along the build
@@ -281,59 +246,35 @@ func choose(definition: BuildingDefinition) -> void:
 		choice_refused.emit(definition, BuildOffer.reason_off(definition))
 
 
-func _begin_line() -> void:
+func _begin_row() -> void:
 	_update_ghost_transform()
 	if _has_ground_hit:
-		_line = FenceLine.new(_cursor, _ghost.global_transform, _active_definition.footprint_size, _snapped)
+		var line: FenceLine = FenceLine.new(_cursor, _ghost.global_transform, _active_definition.footprint_size, _snapped)
+		_row = FenceRow.new(_active_definition, line, _ghost)
 
 
-## Shows the row from where the drag began to the cursor: green what will
-## be placed, red what does not fit or cannot be paid for.
-func _lay_line() -> void:
-	var places: Array[Transform3D] = _line.places(_cursor, FenceSnap.standing(get_tree(), _active_definition.snap_family))
-	while _line_ghosts.size() < places.size() - 1:
-		_line_ghosts.append(_make_ghost(_active_definition))
-	while _line_ghosts.size() > places.size() - 1:
-		_line_ghosts.pop_back().queue_free()
-	var ghosts: Array[BuildGhost] = [_ghost]
-	ghosts.append_array(_line_ghosts)
-	var fits: Array[bool] = []
-	for i in ghosts.size():
-		ghosts[i].visible = true
-		ghosts[i].global_transform = places[i]
-		fits.append(ghosts[i].blockers().is_empty())
-	var cost: Dictionary = cost_of(_active_definition)
-	var stash: Dictionary = {}
-	for id in cost:
-		stash[id] = ResourceManager.get_count(StringName(id))
-	_line_paid = FenceLine.paid(fits, cost, stash)
-	_update_validity(_line_paid.has(true), false)
-	for i in ghosts.size():
-		ghosts[i].show_valid(_line_paid[i])
+func _lay_row() -> void:
+	_update_validity(_row.lay(_cursor, cost_of(_active_definition)), false)
+	_row.show_paid()
 
 
-func _finish_line() -> void:
-	var places: Array[Transform3D] = [_ghost.global_transform]
-	for ghost in _line_ghosts:
-		places.append(ghost.global_transform)
-	var is_placed: Array[bool] = _line_paid
-	_drop_line()
-	if places.size() == 1:
-		_try_confirm()  # a click, which may take a blueprint back
+func _finish_row() -> void:
+	var is_click: bool = _row.is_single()
+	var places: Array[Transform3D] = _row.paid_places()
+	_drop_row()
+	if is_click:
+		_try_confirm()  # which may take a blueprint back
 		return
-	for i in places.size():
-		if is_placed[i]:
-			_pay_and_place(places[i])
+	for place in places:
+		_pay_and_place(place)
 	_update_validity(_compute_validity(), true)
 
 
 ## Ends the drag and places nothing.
-func _drop_line() -> void:
-	_line = null
-	_line_paid = []
-	for ghost in _line_ghosts:
-		ghost.queue_free()
-	_line_ghosts.clear()
+func _drop_row() -> void:
+	if _row != null:
+		_row.drop()
+	_row = null
 
 
 func _pay_and_place(where: Transform3D) -> void:
@@ -454,21 +395,16 @@ func _blueprint_under_ghost() -> Building:
 func _spawn_ghost(definition: BuildingDefinition) -> bool:
 	if get_tree().current_scene == null:
 		return false
-	_ghost = _make_ghost(definition)
+	_ghost = BuildGhost.new(definition)
+	get_tree().current_scene.add_child(_ghost)
 	return true
-
-
-func _make_ghost(definition: BuildingDefinition) -> BuildGhost:
-	var ghost: BuildGhost = BuildGhost.new(definition)
-	get_tree().current_scene.add_child(ghost)
-	return ghost
 
 
 func _destroy_ghost() -> void:
 	if is_moving():
 		_move.end()
 		_move = null
-	_drop_line()
+	_drop_row()
 	if _ghost != null and is_instance_valid(_ghost):
 		_ghost.queue_free()
 	_ghost = null
@@ -509,8 +445,8 @@ func _update_ghost_transform() -> void:
 		return
 	_cursor = hit.position
 	_has_ground_hit = true
-	if _line != null:
-		return  # _lay_line puts the row's ghosts in place
+	if _row != null:
+		return  # _lay_row puts the row's ghosts in place
 	_ghost.visible = true
 	var yaw: float = deg_to_rad(_ghost_yaw_degrees)
 	_snapped = FenceSnap.find(_cursor, yaw, _active_definition.footprint_size,

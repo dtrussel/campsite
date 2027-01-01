@@ -227,6 +227,13 @@ The tables above hold the values agreed before building. Every other *start* val
 
 Values the spec left open (upgrade costs, the three unlocked buildings' costs and HP, snapping reach, the longest row, build times) are under the Comments of tickets 03 and 06&ndash;14.
 
+### Settled in review
+
+- **A stunned mob's blow is cancelled,** also one already on its way. That includes a Bramble Beast caught in a Snap Trap, so nights 2 and 3 are a touch easier.
+- **The card shows an upgrade's rank only while it is not reached.** After that only the price is left to say.
+- **Gremlins chew what shuts them out.** One that makes no headway for a second bites the building in its way, a closed Gate too, and one shut in with its loot bites its way out. They still slip round a fence they can pass.
+- **Corners are judged by the fence line,** not by how deep a wall is. Walls at a corner stand where fences would, so an upgraded ring has no hole that cannot be filled. A piece close alongside another still needs its full depth.
+
 ### Agreed for the second project: the Lakeshore
 
 Settled in the same session. It needs its own spec, which may change after the play session.
