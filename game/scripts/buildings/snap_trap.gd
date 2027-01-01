@@ -24,6 +24,8 @@ const CLOSED_DEGREES: float = 84.0
 @export var rearm_seconds: float = 1.6
 
 var _armed: bool = true
+## The mobs a snap could catch now, used again every tick.
+var _near: Array[Node3D] = []
 
 @onready var _jaws: Array[Node3D] = [$Visual/JawA as Node3D, $Visual/JawB as Node3D]
 
@@ -42,24 +44,30 @@ func _on_built() -> void:
 func _physics_process(_delta: float) -> void:
 	if not _armed:
 		return
-	var near: Array[Node3D] = _mobs_in_reach()
-	if not near.is_empty() and Ground.distance(near[0].global_position, global_position) <= trigger_radius:
-		_snap(near.slice(0, catches))
+	_find_mobs_in_reach()
+	if not _near.is_empty() and _distance_to(_near[0]) <= trigger_radius:
+		_snap(_near.slice(0, catches))
 
 
-## The mobs a snap could catch, the nearest first.
-func _mobs_in_reach() -> Array[Node3D]:
-	var near: Array[Node3D] = []
+## Fills _near, the nearest first.
+func _find_mobs_in_reach() -> void:
+	_near.clear()
 	for node in get_tree().get_nodes_in_group("mobs"):
 		var mob: Node3D = node as Node3D
 		if mob == null or (mob.has_method("is_stunned") and mob.is_stunned()):
 			continue
-		if Ground.distance(mob.global_position, global_position) <= maxf(trigger_radius, catch_radius):
-			near.append(mob)
-	if near.size() > 1:
-		near.sort_custom(func(a: Node3D, b: Node3D) -> bool:
-			return Ground.distance(a.global_position, global_position) < Ground.distance(b.global_position, global_position))
-	return near
+		if _distance_to(mob) <= maxf(trigger_radius, catch_radius):
+			_near.append(mob)
+	if _near.size() > 1:
+		_near.sort_custom(_is_nearer)
+
+
+func _is_nearer(a: Node3D, b: Node3D) -> bool:
+	return _distance_to(a) < _distance_to(b)
+
+
+func _distance_to(mob: Node3D) -> float:
+	return Ground.distance(mob.global_position, global_position)
 
 
 func _snap(mobs: Array[Node3D]) -> void:

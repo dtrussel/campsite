@@ -32,6 +32,8 @@ var _status: Label = null
 ## The building last refused, and how long that is still said.
 var _refused: BuildingDefinition = null
 var _refused_left: float = 0.0
+## Something it shows has changed since it was last drawn up.
+var _is_stale: bool = false
 
 
 func _init() -> void:
@@ -64,18 +66,50 @@ func _init() -> void:
 
 
 func _ready() -> void:
-	BuildManager.build_mode_entered.connect(func(_definition: BuildingDefinition) -> void:
-		_refused_left = 0.0
-		_refresh())
+	BuildManager.build_mode_entered.connect(_on_build_mode_entered)
 	BuildManager.choice_refused.connect(func(definition: BuildingDefinition, _reason: String) -> void:
 		_refused = definition
-		_refused_left = REFUSED_SECONDS)
+		_refused_left = REFUSED_SECONDS
+		_mark_stale())
 	BuildManager.build_mode_exited.connect(_refresh)
+	BuildManager.placement_validity_changed.connect(_mark_stale.unbind(1))
+	# What is on offer, and what it costs.
+	BuildManager.building_placed.connect(_mark_stale.unbind(1))
+	BuildManager.blueprint_removed.connect(_mark_stale.unbind(1))
+	BuildManager.building_removed.connect(_mark_stale.unbind(1))
+	Profile.chapter_won.connect(_mark_stale.unbind(1))
+	Profile.badge_earned.connect(_mark_stale.unbind(1))
+	ResourceManager.resource_changed.connect(_mark_stale.unbind(3))
+	PerkManager.perks_changed.connect(_mark_stale)
 
 
 func _process(delta: float) -> void:
-	_refused_left -= delta
+	if _refused_left > 0.0:
+		_refused_left -= delta
+		_is_stale = _is_stale or _refused_left <= 0.0
+	if _is_stale or visible != _belongs_on_screen():
+		_refresh()
+
+
+func _mark_stale() -> void:
+	_is_stale = true
+
+
+func _on_build_mode_entered(_definition: BuildingDefinition) -> void:
+	_refused_left = 0.0
+	var fire: BaseCore = get_tree().get_first_node_in_group("base_core") as BaseCore
+	if fire != null and not fire.rank_raised.is_connected(_on_rank_raised):
+		fire.rank_raised.connect(_on_rank_raised)
 	_refresh()
+	_mark_stale()  # a move is only known as one after this
+
+
+func _on_rank_raised(_rank: int) -> void:
+	_mark_stale()
+
+
+func _belongs_on_screen() -> bool:
+	return BuildManager.is_in_build_mode() and not PerkManager.is_picking()
 
 
 ## A right-click on the bar cancels, as anywhere else.
@@ -107,7 +141,8 @@ func make_room_for(card: Control) -> void:
 
 
 func _refresh() -> void:
-	visible = BuildManager.is_in_build_mode() and not PerkManager.is_picking()
+	_is_stale = false
+	visible = _belongs_on_screen()
 	if not visible:
 		return
 	_row.visible = not BuildManager.is_moving()

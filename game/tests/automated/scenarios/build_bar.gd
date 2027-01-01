@@ -27,6 +27,7 @@ func run() -> void:
 	await _check_pick_by_click()
 	await _check_pick_by_key()
 	await _check_says_whether_it_can_be_placed()
+	await _check_offer_changes_while_open()
 	await _check_eleven()
 	await _close_main()
 
@@ -138,6 +139,26 @@ func _check_says_whether_it_can_be_placed() -> void:
 	_fill_stash(0)
 	_check(await _wait_until(func() -> bool: return _bar().status_text() == BuildBar.TOO_DEAR, 3.0), "with an empty stash: not enough for it")
 	await _press(&"toggle_build_mode")
+
+
+## What is on offer can change under the open bar.
+func _check_offer_changes_while_open() -> void:
+	Profile.record_chapter_won(1)
+	_fill_stash(20)
+	await _press(&"toggle_build_mode")
+	_check(not _slot(&"scarecrow").is_locked() and _slot(&"berry_planter") == null, "the Scarecrow is on offer, the Berry Planter is not known")
+	await _click(_slot(&"scarecrow").get_global_rect().get_center(), MOUSE_BUTTON_LEFT)
+	await _place(SPOT + Vector3(0.0, 0.0, -3.0), &"scarecrow")
+	await _frames(2)
+	_check(_slot(&"scarecrow").is_locked() and _bar().status_text() == BuildOffer.ONE_AT_A_TIME, "once it is placed there is no second one")
+	(_blueprints().back() as Building).take_damage(9999)
+	await _frames(3)
+	_check(not _slot(&"scarecrow").is_locked(), "when it is gone there is")
+	GameManager.record(&"gathered", 500)
+	await _frames(2)
+	_check(_slot(&"berry_planter") != null, "a badge earned meanwhile adds its building")
+	await _press(&"toggle_build_mode")
+	_check(await _wait_until(func() -> bool: return _toasts_shown().is_empty(), 20.0), "the toasts about it go")
 
 
 ## Eleven buildings (copies stand in for those to come): the keys end at the

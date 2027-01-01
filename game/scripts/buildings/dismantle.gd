@@ -3,25 +3,26 @@ extends RefCounted
 
 ## Dismantle
 ##
-## Taking a finished building down: half of everything paid for it comes
-## back, rounded down per item, whatever its HP. Only by day, and what
-## does not fit in the stash is lost.
+## Taking a finished building down: a share of everything paid for it
+## (BuildingDefinition.refund_share) comes back, rounded down per item,
+## whatever its HP. Only by day, and what does not fit in the stash is
+## lost.
 
 
-## Half of `paid`, rounded down per item; an item that comes to nothing
+## `share` of `paid`, rounded down per item; an item that comes to nothing
 ## is left out.
-static func half_of(paid: Dictionary) -> Dictionary:
-	var half: Dictionary = {}
+static func share_of(paid: Dictionary, share: float) -> Dictionary:
+	var back: Dictionary = {}
 	for id in paid.keys():
-		var amount: int = floori(int(paid[id]) * 0.5)
+		var amount: int = floori(int(paid[id]) * share)
 		if amount > 0:
-			half[StringName(id)] = amount
-	return half
+			back[StringName(id)] = amount
+	return back
 
 
 ## What dismantling `building` is worth.
 static func refund_of(building: Building) -> Dictionary:
-	return half_of(building.total_paid())
+	return share_of(building.total_paid(), building.definition.refund_share)
 
 
 ## The part of the refund that the stash has room for now.

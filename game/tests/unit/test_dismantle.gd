@@ -18,9 +18,10 @@ func after_each() -> void:
 
 
 func test_half_comes_back_rounded_down_per_item() -> void:
-	check_eq(Dismantle.half_of({&"wood": 5, &"stone": 2, &"scrap": 1}), {&"wood": 2, &"stone": 1},
+	check_eq(Dismantle.share_of({&"wood": 5, &"stone": 2, &"scrap": 1}, 0.5), {&"wood": 2, &"stone": 1},
 		"half of each item, and nothing of a single one")
-	check_eq(Dismantle.half_of({}), {}, "nothing back for a building that cost nothing")
+	check_eq(Dismantle.share_of({}, 0.5), {}, "nothing back for a building that cost nothing")
+	check_eq(Dismantle.share_of({&"wood": 5, &"stone": 2}, 0.25), {&"wood": 1}, "a quarter, as the data may have it")
 
 
 func test_the_refund_follows_what_was_paid() -> void:

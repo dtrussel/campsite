@@ -8,6 +8,7 @@ extends ResourceNode
 ## for in one go, and the rest stay. `respawn_seconds` is the time between
 ## two growths.
 
+## There are `berries` on it now.
 signal berries_changed(berries: int)
 
 @export var most_berries: int = 6

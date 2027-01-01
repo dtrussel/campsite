@@ -11,6 +11,8 @@ extends Resource
 @export var display_name: String = ""
 @export var description: String = ""
 @export var cost: Dictionary = {}        # { &"wood": 4, &"stone": 2 }
+## The share of what was paid that dismantling gives back.
+@export_range(0.0, 1.0) var refund_share: float = 0.5
 @export var max_hp: int = 50
 @export var footprint_size: Vector3 = Vector3(1.0, 1.0, 1.0)
 @export var ui_color: Color = Color.WHITE
