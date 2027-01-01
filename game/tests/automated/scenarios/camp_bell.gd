@@ -160,6 +160,19 @@ func _run_by_hand_scenario() -> void:
 	await _press_e()
 	_check(CampBell.is_rung_tonight() and bell.current_hp < bell.get_max_hp(), "E rings it, damaged as it is")
 
+	# With the mobs about, when it is wanted.
+	await _to_dawn()
+	await _to_night()
+	bell.repair(100)
+	hero.global_position = Vector3(0, 0, 5)
+	hero.set_physics_process(true)
+	var behind: Mob = _still_mob(IMP, SPOT + Vector3(0, 0, -1.2))
+	await _click(bell, MOUSE_BUTTON_RIGHT)
+	_check(player.command == PlayerController.Command.RING, "a right-click on the bell is not taken for one on the imp just behind it")
+	_check(await _wait_until(func() -> bool: return is_instance_valid(behind) and behind.is_stunned(), 10.0), "and the imp is stunned")
+	await _clear_staged_mobs()
+	hero.set_physics_process(false)
+
 	# The companion leaves it alone, whatever its task.
 	await _to_dawn()
 	await _to_night()

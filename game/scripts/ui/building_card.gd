@@ -127,7 +127,7 @@ func _process(_delta: float) -> void:
 		close()
 		return
 	if building.current_hp != _shown_hp or Upgrade.stage_of(building) != _shown_stage \
-			or _right_click_hint() != _hint.text:
+			or building.card_hint() != _hint.text:
 		_refresh()
 	_place()
 
@@ -143,7 +143,7 @@ func _refresh() -> void:
 	_shown_hp = building.current_hp
 	_shown_stage = Upgrade.stage_of(building)
 	_hp.set_values(building.current_hp, building.get_max_hp())
-	_hint.text = _right_click_hint()
+	_hint.text = building.card_hint()
 	_hint.visible = _hint.text != ""
 	# The same rows stay, so a button under the mouse is not swapped out
 	# in the middle of a click.
@@ -172,20 +172,6 @@ func _clear_rows() -> void:
 	for row in _rows.get_children():
 		_rows.remove_child(row)
 		row.queue_free()
-
-
-func _right_click_hint() -> String:
-	if building.is_build_site():
-		return "Right-click it to work on it"
-	if building is BerryPlanter and (building as BerryPlanter).is_ripe_for_picking():
-		return "Right-click it to pick %d Berries" % (building as BerryPlanter).berries()
-	if Repair.needs_repair(building):
-		if building is CampBell and (building as CampBell).reason_off() == "":
-			return "Right-click it to repair, or E beside it to ring it"
-		return "Right-click it to repair"
-	if building is CampBell:
-		return (building as CampBell).card_hint()
-	return "Right-click it to craft" if building is CraftingTable else ""
 
 
 ## An action: its button, the items it costs or gives, what it does, and

@@ -32,6 +32,10 @@ const BLUEPRINT_GROUP: StringName = &"blueprints"
 ## Share of max HP a fresh blueprint has; the rest comes as it is built.
 const BLUEPRINT_START_HP: float = 0.2
 
+## What a hero can do at a building: nothing, pick from it, use it (craft,
+## ring), or hammer (build or repair).
+enum Errand { NONE, GATHER, USE, REPAIR }
+
 signal damaged(new_hp: int)
 signal repaired(new_hp: int)
 signal destroyed
@@ -242,6 +246,32 @@ func is_blueprint() -> bool:
 ## Something to hammer up: a blueprint, or an upgrade under way.
 func is_build_site() -> bool:
 	return is_blueprint() or upgrade != null
+
+
+# --- Under the pointer -------------------------------------------------------
+
+## What a right-click on it would have a hero do now.
+func errand() -> Errand:
+	return Errand.REPAIR if is_build_site() or Repair.needs_repair(self) else Errand.NONE
+
+
+## A right-click on it: sends `player` (PlayerController) on the errand, or
+## says why not. False when there is none, and they just walk over.
+func take_right_click(player: Node3D) -> bool:
+	if is_build_site():
+		player.command_build(self)
+	elif Repair.needs_repair(self):
+		player.command_repair(self)
+	else:
+		return false
+	return true
+
+
+## What a right-click does, as its card says it; "" for nothing.
+func card_hint() -> String:
+	if is_build_site():
+		return "Right-click it to work on it"
+	return "Right-click it to repair" if Repair.needs_repair(self) else ""
 
 
 ## Goes to the end of the line of sites waiting for a builder.

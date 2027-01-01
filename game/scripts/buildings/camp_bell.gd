@@ -103,11 +103,24 @@ func looks_ready() -> bool:
 	return _shine != null and _shine.emitting
 
 
+func errand() -> Errand:
+	var kind: Errand = super()
+	return Errand.USE if kind == Errand.NONE and reason_off() == "" else kind
+
+
+func take_right_click(player: Node3D) -> bool:
+	if not super(player):
+		player.command_ring(self)
+	return true
+
+
 # --- Look --------------------------------------------------------------------
 
-## What its card says about ringing it.
 func card_hint() -> String:
 	var reason: String = reason_off()
+	var hint: String = super()
+	if hint != "":
+		return "Right-click it to repair, or E beside it to ring it" if reason == "" and not is_build_site() else hint
 	if reason == BY_NIGHT_ONLY:
 		return "Ring it by night, once a night"
 	if reason != "":

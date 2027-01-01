@@ -31,6 +31,14 @@ const FLAT_PICK_SLACK: float = 0.2
 
 enum Hover { NONE, GROUND, MOB, RESOURCE, CAMPFIRE, REPAIR, RESCUE, BUILDING }
 
+## How a building shows what a click on it would do.
+const _ERRAND_HOVERS: Dictionary = {
+	Building.Errand.NONE: Hover.BUILDING,
+	Building.Errand.GATHER: Hover.RESOURCE,
+	Building.Errand.USE: Hover.CAMPFIRE,
+	Building.Errand.REPAIR: Hover.REPAIR,
+}
+
 var _player: Node3D = null
 var _hover_kind: int = Hover.NONE
 var _hover_target: Node3D = null
@@ -80,8 +88,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	_pick_at(button.position)
 	var is_right: bool = button.button_index == MOUSE_BUTTON_RIGHT
 	var building: Building = _hover_target as Building
-	if not is_right and building != null and building.is_built():
-		BuildingCard.open_for(building)
+	if building != null:
+		_click_building(building, is_right)
 		get_viewport().set_input_as_handled()
 		return
 	match _hover_kind:
@@ -89,34 +97,37 @@ func _unhandled_input(event: InputEvent) -> void:
 			_player.command_attack(_hover_target)
 			_spawn_marker(_hover_target.global_position, Color(1.0, 0.3, 0.25))
 		Hover.RESOURCE:
-			var planter: BerryPlanter = _hover_target as BerryPlanter
-			_player.command_gather(planter.patch() if planter != null else _hover_target)
+			_player.command_gather(_hover_target)
 			_spawn_marker(_hover_target.global_position, Color(1.0, 0.85, 0.35))
-		Hover.REPAIR:
-			if _hover_target is Building and (_hover_target as Building).is_build_site():
-				_player.command_build(_hover_target)
-			else:
-				_player.command_repair(_hover_target)
-			_spawn_marker(_hover_target.global_position, Color(0.45, 1.0, 0.5))
 		Hover.RESCUE:
 			_player.command_rescue(_hover_target)
 			_spawn_marker(_hover_target.global_position, _hover_color(Hover.RESCUE))
 		Hover.CAMPFIRE:
 			_player.command_campfire(_hover_target)
 			_spawn_marker(_hover_target.global_position, Color(0.3, 0.95, 0.9))
-		Hover.GROUND, Hover.BUILDING:
+		Hover.GROUND:
 			if not is_right:
 				return  # left click on plain ground does nothing (LoL)
-			if building is CampBell:
-				if _player.command_ring(building):
-					_spawn_marker(building.global_position, _hover_color(Hover.CAMPFIRE))
-				get_viewport().set_input_as_handled()
-				return
-			_player.command_move(_hover_point)
-			_spawn_marker(_hover_point, Color(0.45, 1.0, 0.5))
+			_walk_to_pointer()
 		_:
 			return
 	get_viewport().set_input_as_handled()
+
+
+## The left button opens a finished building's card. The right one, and on
+## a blueprint either, does what there is to do there.
+func _click_building(building: Building, is_right: bool) -> void:
+	if not is_right and building.is_built():
+		BuildingCard.open_for(building)
+	elif not building.take_right_click(_player):
+		_walk_to_pointer()
+	elif _hover_kind != Hover.BUILDING:
+		_spawn_marker(building.global_position, _hover_color(_hover_kind))
+
+
+func _walk_to_pointer() -> void:
+	_player.command_move(_hover_point)
+	_spawn_marker(_hover_point, Color(0.45, 1.0, 0.5))
 
 
 # --- Picking -----------------------------------------------------------------
@@ -156,15 +167,8 @@ func _pick_at(mouse: Vector2) -> void:
 		if collider.is_in_group("base_core"):
 			_set_hover(Hover.CAMPFIRE, collider as Node3D)
 			return
-		if collider is BerryPlanter and (collider as BerryPlanter).is_ripe_for_picking():
-			_set_hover(Hover.RESOURCE, collider as Node3D)
-			return
-		if collider is Building and ((collider as Building).is_build_site() or Repair.needs_repair(collider)):
-			_set_hover(Hover.REPAIR, collider as Node3D)
-			return
-		if collider is CraftingTable:
-			# A second crafting station: same "walk over and craft" as the fire.
-			_set_hover(Hover.CAMPFIRE, collider as Node3D)
+		if collider is Building and (collider as Building).errand() != Building.Errand.NONE:
+			_set_hover(_ERRAND_HOVERS[(collider as Building).errand()], collider as Node3D)
 			return
 	# Forgiving picks: small units near the cursor's ground point.
 	var mob: Node3D = _nearest_in_group("mobs", ground, MOB_PICK_RADIUS)
@@ -177,7 +181,7 @@ func _pick_at(mouse: Vector2) -> void:
 		return
 	var building: Building = collider as Building if collider is Building else _flat_building_at(ground)
 	if building != null:
-		_set_hover(Hover.REPAIR if building.is_build_site() else Hover.BUILDING, building)
+		_set_hover(_ERRAND_HOVERS[building.errand()], building)
 		return
 	_set_hover(Hover.GROUND, null)
 

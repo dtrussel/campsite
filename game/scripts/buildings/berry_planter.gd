@@ -46,6 +46,21 @@ func is_ripe_for_picking() -> bool:
 	return berries() > 0 and not _patch.is_stash_full()
 
 
+func errand() -> Errand:
+	return Errand.GATHER if is_ripe_for_picking() else super()
+
+
+func take_right_click(player: Node3D) -> bool:
+	if not is_ripe_for_picking():
+		return super(player)
+	player.command_gather(_patch)
+	return true
+
+
+func card_hint() -> String:
+	return "Right-click it to pick %d Berries" % berries() if is_ripe_for_picking() else super()
+
+
 ## The nearest standing planter with berries on it, or null.
 static func tempting(tree: SceneTree, point: Vector3) -> BerryPlanter:
 	var best: BerryPlanter = null
