@@ -11,13 +11,10 @@ render_mode specular_disabled;
 // meets dirt or litter they lap over in whole blades, with a plum shade
 // under them on the dirt. No grain, and no second sample to hide the
 // tiling: it would blur the brush strokes, and tints and plants break it.
-// Filtered like the props' textures, not anisotropic: on a Radeon 780M
-// under Windows the anisotropic ones, the only ones in the game, came out
-// white. From the game's camera the two look the same.
 
-uniform sampler2D grass_tex : source_color, filter_linear_mipmap, repeat_enable;
-uniform sampler2D dirt_tex : source_color, filter_linear_mipmap, repeat_enable;
-uniform sampler2D leaves_tex : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D grass_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D dirt_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D leaves_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float grass_tile = 7.6;
 uniform float dirt_tile = 8.0;
 uniform float leaves_tile = 7.0;
