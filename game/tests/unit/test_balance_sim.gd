@@ -18,6 +18,47 @@ func test_prepared_camp_builds_up_to_the_agreed_one_by_night_3() -> void:
 	check_eq(Prep.camp_for(6), Prep.camp_for(3), "later nights keep the modest camp")
 
 
+func test_upgraded_camp_grows_from_the_prepared_one_after_night_3() -> void:
+	for night in [1, 2, 3]:
+		check_eq(Prep.upgraded_camp_for(night), Prep.camp_for(night), "night %d: the same as the prepared camp" % night)
+	check_eq(Prep.upgraded_camp_for(4)["camp_rank"], 3, "night 4: camp rank 3")
+	var groups: Array[String] = ["fences", "traps", "posts", "lanterns"]
+	for night in [4, 5, 6, 7]:
+		var before: Dictionary = Prep.upgraded_camp_for(night - 1)
+		var camp: Dictionary = Prep.upgraded_camp_for(night)
+		check(groups.all(func(group: String) -> bool: return Prep.buildings(camp, group).size() >= Prep.buildings(before, group).size()),
+			"night %d has no fewer buildings than the night before" % night)
+		check(camp["torches"] == 2 and camp["tool_tier"] == 1, "night %d: torches and tools stay, so only the camp differs" % night)
+	var last: Array = []
+	for group in groups:
+		last.append_array(Prep.buildings(Prep.upgraded_camp_for(6), group).values())
+	for id in [&"reinforced_wall", &"bramble_wall", &"wide_trap", &"long_sling_post", &"boulder_sling_post", &"big_lantern"]:
+		check(last.has(id), "night 6 has a %s" % id)
+	check_eq(Prep.upgraded_camp_for(10), Prep.upgraded_camp_for(7), "from night 7 it stays as it is")
+
+
+func test_upgrades_follow_the_games_own() -> void:
+	check_eq(Prep.path_to(&"bramble_wall"), [&"wooden_fence", &"reinforced_wall", &"bramble_wall"], "a fence becomes a wall, then a Bramble Wall")
+	check_eq(Prep.path_to(&"snap_trap"), [&"snap_trap"], "a Snap Trap is built as it is")
+	for id in Prep.UPGRADED_FROM.keys():
+		var from: BuildingDefinition = BuildManager.get_definition(Prep.UPGRADED_FROM[id])
+		check(from.upgrades.any(func(option: UpgradeOption) -> bool: return option.becomes == id), "%s is an upgrade of %s in the game" % [id, from.id])
+
+
+func test_a_camp_without_one_upgrade_stops_short_of_it() -> void:
+	check_eq(Prep.path_to(&"bramble_wall", &"bramble_wall"), [&"wooden_fence", &"reinforced_wall"], "no Bramble Walls: walls")
+	check_eq(Prep.path_to(&"bramble_wall", &"reinforced_wall"), [&"wooden_fence"], "no walls: fences")
+	check_eq(Prep.path_to(&"wide_trap", &"bramble_wall"), [&"snap_trap", &"wide_trap"], "the others are upgraded as ever")
+
+
+func test_summary_says_what_a_night_gives() -> void:
+	var night: Dictionary = _night(4, 60.0, true)
+	night.merge({"kill_xp": 120, "shards": 9})
+	var other: Dictionary = _night(4, 60.0, true)
+	other.merge({"kill_xp": 100, "shards": 6})
+	check(Report.summary([_run("leo", 1, true, "", [night]), _run("leo", 2, true, "", [other])]).contains("gave 110 XP, 7.5 shards"), "means of both")
+
+
 func test_summary_counts_wins_and_says_where_runs_were_lost() -> void:
 	var text: String = Report.summary([
 		_run("leo", 1, true, "won", [_night(1, 60.0, true), _night(2, 80.0, true)]),
