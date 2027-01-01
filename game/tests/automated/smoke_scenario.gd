@@ -259,12 +259,12 @@ func _wait_until(condition: Callable, game_seconds: float) -> bool:
 
 ## Waits until the camera has caught up with where the hero was put.
 func _camera_settles() -> void:
-	var camera: Camera3D = get_viewport().get_camera_3d()
-	var last: Array[Vector3] = [Vector3.INF]
+	# Its place, not whether it moved since the last look: two looks can
+	# fall in one frame.
+	var rig: Node3D = get_viewport().get_camera_3d().get_parent() as Node3D
 	_check(await _wait_until(func() -> bool:
-		var settled: bool = camera.global_position.distance_to(last[0]) < 0.001
-		last[0] = camera.global_position
-		return settled, 5.0), "the camera settles on the hero")
+		return rig.global_position.distance_to(Party.player_hero().global_position + rig.get("offset")) < 0.01, 5.0),
+		"the camera settles on the hero")
 
 
 ## Waits until the heroes' paths go round what was built at each of
