@@ -27,12 +27,12 @@ The words this project uses for its own concepts. Use them in code, tickets and 
 - **Saving system:** any module that holds run state. It saves, loads and resets its own state.
 - **Run session:** the one module that starts, continues and resets a run. It walks the saving systems in a declared order and says when a restore has finished.
 - **Run config:** what a run starts from, fixed until the run ends: the party, the chapter (or an endless run), the nights to win, the seeds, and test settings such as the perk auto-pick time. The run config also answers the run's rules: which night the Moon-Eater comes, which dawn wins, how far an endless run is past the story. *Avoid:* inferring the chapter from the run length.
-- **Endless run:** a run with no win and no Moon-Eater, on a campsite of the player's choice; it ends only in a loss, and how far it got can set a record.
+- **Endless run:** a run with no win and no Moon-Eater, on the one campsite there is (once there are more, the player chooses); it ends only in a loss, and how far it got can set a record.
 - **Continue:** resuming a run from its save.
 - **Warm-up:** getting everything a run can show ready while the loading screen is up, so nothing has to load in the middle of a night.
 - **Run outcome:** how a run ended, as the profile hears it: the run config, whether it was won, the night it ended on and the run's stats.
 
-- **Campsite:** the map a run is played on: its camp, lanes, groves and resources. Every run is on one campsite from start to end. *Not* a named place on it, like Pine Grove, nor the camp, which is what the heroes build there. *Avoid:* "map" or "place" for it.
+- **Campsite:** the map a run is played on: its camp, lanes, groves and resources. Every run is on one campsite from start to end. There is one so far; a second, the Lakeshore, is planned. *Not* a named place on it, like Pine Grove, nor the camp, which is what the heroes build there. *Avoid:* "map" or "place" for it.
 
 ## On screen
 
@@ -47,13 +47,13 @@ The words this project uses for its own concepts. Use them in code, tickets and 
 - **Badge (Camp Badge):** a Scout-style milestone kept in the profile, such as First Night or Builder. Earned once, for good.
 - **Journal page:** a page of Mum's journal, kept in the profile once found. Mum's dawn notes are pages; the rest come from a **day chest** (at most one a run, at the map edge) or a badge. Read in the scrapbook's Journal tab.
 - **Scrapbook:** the screen the title's Journal button opens, with a Badges tab and a Journal tab.
-- **Unlock:** something the profile opens for good, such as Chapter 2 (by winning Chapter 1), Endless (by winning Chapter 2), a cosmetic tint or a starting perk (by a badge), a building or a campsite. Unlocks are sideways or small, never a big head start.
-- **Record:** a best value kept in the profile, like the furthest night an endless run reached on each campsite.
+- **Unlock:** something the profile opens for good, such as Chapter 2 (by winning Chapter 1), Endless (by winning Chapter 2), a cosmetic tint or a starting perk (by a badge), a building (the Scarecrow, the Berry Planter, the Camp Bell) or, later, a campsite. Unlocks are sideways or small, never a big head start.
+- **Record:** a best value kept in the profile, like the furthest night an endless run reached (once there are more campsites, on each).
 
 ## Building
 
 - **Blueprint:** a placed building that isn't finished yet. Heroes build it up, and refunds give back what was paid for it.
 - **Work site:** a blueprint being built, a building being upgraded, or a damaged building being repaired. A hero *works* a site the same way in either role; the role only chooses which site and walks the hero into reach.
-- **Shard:** the rare drop that feeds the Moon Lantern, Glow Lanterns and (later) tool tiers.
+- **Shard:** the rare drop that feeds the Moon Lantern, Glow Lanterns, the Big Lantern upgrade and tool tiers 2 and 3.
 - **Camp rank:** how far the camp has grown in this run. Improving the campfire raises it, each rank opens buildings and upgrades, and every run starts again at rank 1. *Avoid:* "camp level" (heroes have levels) and "stage" (the Moon Lantern's).
 - **Upgrade:** a better version of a standing building, worked up in place by a hero. It belongs to the run. *Not* an **unlock**, which the profile keeps for good.

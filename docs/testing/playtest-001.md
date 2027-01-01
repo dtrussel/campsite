@@ -39,9 +39,8 @@ Run 1 is **free play**: no instructions beyond the README.
 Run 2 is **guided**. Try each of these at least once and tick what
 worked:
 
-- [ ] Right-click the ground to walk; right-click a tree (Wood + Leaves),
-      an orange pine (Resin + Wood), a berry bush (Berries + Fiber) and a
-      rock (Stone) to walk over and gather.
+- [ ] Right-click the ground to walk; right-click a tree (Wood), a berry
+      bush (Berries) and a rock (Stone) to walk over and gather.
 - [ ] Mouse-wheel zoom in and out.
 - [ ] Press **B**, place a Wooden Fence with left click, and rotate
       one with **R** before placing.
@@ -53,9 +52,9 @@ worked:
 - [ ] Left-click a finished fence and upgrade it to a Reinforced Wall; by
       day, move one building and dismantle another.
 - [ ] Right-click the campfire (or press **C** next to it) and craft a Torch
-      (1 Wood, 1 Resin, 1 Leaves).
+      (2 Wood).
 - [ ] Plant the torch with **Q** somewhere imps will pass.
-- [ ] Gather clay, mushrooms and scrap from the far corners of the map.
+- [ ] Gather clay and scrap from the far corners of the map.
 - [ ] Right-click a damaged fence to fix it; give Nela the Repair task
       with **V**.
 - [ ] At the campfire: Feed the Fire, cook a Berry Snack (eat it with

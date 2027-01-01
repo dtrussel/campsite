@@ -332,11 +332,11 @@ Pine trees give wood, and mushroom patches are now only scenery.
 | Name        | Rarity   | Cap | Source | Uses |
 |-------------|----------|-----|--------|------|
 | Wood        | Common   | 20  | Trees and pines | Every building, torches, Feed the Fire, repairs, table crafts |
-| Stone       | Common   | 20  | Rocks | Watch Post, Crate, Table, Reinforced Wall, both camp ranks |
+| Stone       | Common   | 20  | Rocks | Watch Post, Crate, Table, Reinforced Wall, both camp ranks, Reinforced Gate, Boulder Sling Post |
 | Berries     | Common   | 20  | Berry bushes, the Berry Planter | Eat (R), Berry Snack, Bandage |
-| Clay        | Uncommon | 20  | Clay pits in the NE and SW corners | Reinforced Wall, Berry Planter, camp rank 3, tier 3 tools |
-| Scrap       | Rare     | 20  | Junk piles near the E and S spawn lanes | Trap, Lantern, Table, Scarecrow, every tool tier, Trap Refill |
-| Glow Shards | Rare     | 10  | Imps (12% chance per kill, and at least every 7th) and every bramble beast | Glow Lantern, the Moon Lantern, tier 2 and 3 tools |
+| Clay        | Uncommon | 20  | Clay pits in the NE and SW corners | Reinforced Wall, Berry Planter, camp rank 3, tier 3 tools, Reinforced Gate, Boulder Sling Post, Big Lantern |
+| Scrap       | Rare     | 20  | Junk piles near the E and S spawn lanes | Trap, Lantern, Table, Scarecrow, Camp Bell, camp rank 3, every tool tier, Trap Refill, every upgrade but the fence's and the Boulder Sling Post's |
+| Glow Shards | Rare     | 10  | Imps (12% chance per kill, and at least every 7th) and every bramble beast | Glow Lantern, Big Lantern, the Moon Lantern, tier 2 and 3 tools |
 
 Each Storage Crate adds another cap's worth. The crafted items (Torch,
 Berry Snack and Bandage) have no cap.
@@ -397,8 +397,8 @@ the next rank.
 | Rank | Recipe | Campfire | Opens |
 |------|--------|----------|-------|
 | 1 | &ndash; | 150 HP | Wooden Fence, Gate, Storage Crate, Crafting Table |
-| 2 | Stone Ring | 175 HP, a ring of big stones | Reinforced Wall, Watch Post, Snap Trap, the unlocked buildings |
-| 3 | Stone Hearth | 225 HP, a ring of clay bricks | Glow Lantern |
+| 2 | Stone Ring | 175 HP, a ring of big stones | Reinforced Wall, Watch Post, Snap Trap, the unlocked buildings; upgrades of the Wooden Fence, Gate and Snap Trap |
+| 3 | Stone Hearth | 225 HP, a ring of clay bricks | Glow Lantern; upgrades of the Watch Post, Reinforced Wall and Glow Lantern |
 
 - Raising the rank finishes at once and heals the campfire fully, so it
   works only in the day and sunset phases. At night and dawn the recipe
@@ -931,7 +931,8 @@ started losing night 3 (perk cards ticket 07).
 | Attack               | **Left mouse** (later) |
 | Toggle build mode    | **B**                  |
 | Choose a building    | **1&ndash;9, 0** / click on the build bar |
-| Place building       | **Left mouse**         |
+| Place building       | **Left mouse**; hold and drag for a row of fences or walls |
+| Turn it              | **R**                  |
 | Cancel build         | **Right mouse / Esc**  |
 | Open a building's card | **Left mouse**       |
 | Select companion     | **Left mouse**         |

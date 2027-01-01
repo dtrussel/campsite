@@ -396,6 +396,12 @@ game/scripts/mobs/telegraph.gd                 # ground warnings for big blows
 game/scripts/base/base_core.gd
 
 game/scripts/buildings/building.gd
+game/scripts/buildings/build_offer.gd          # BuildOffer: what can be built now, and why not
+game/scripts/buildings/build_ghost.gd          # BuildGhost: the see-through building and what is in its way
+game/scripts/buildings/fence_snap.gd           # FenceSnap, fence_line.gd: lining up, and a dragged row
+game/scripts/buildings/building_action.gd      # BuildingAction: what the card offers
+game/scripts/buildings/building_move.gd        # BuildingMove, dismantle.gd, upgrade.gd: the rules of each
+game/scripts/buildings/scarecrow.gd            # berry_planter.gd, camp_bell.gd: the three unlocked buildings
 game/scripts/buildings/gate.gd                 # heroes pass, mobs do not: physics layer 6 ("gates"), a NavigationLink3D
 
 game/scripts/resources/resource_node.gd
@@ -668,6 +674,12 @@ extends Resource
 @export var scene: PackedScene
 @export var cost: Dictionary  # { "wood": 4, "stone": 2 } keyed by ResourceDefinition.id
 @export var max_hp: int = 50
+@export var needs_camp_rank: int = 1        # BuildOffer
+@export var one_at_a_time: bool = false
+@export var in_build_bar: bool = true       # off for one that only an upgrade makes
+@export var upgrades: Array[UpgradeOption]  # becomes, cost, needs_camp_rank, effect
+@export var snap_family: StringName         # lines up end to end with its family (FenceSnap)
+@export var draws_lines: bool = false       # a drag places a row (FenceLine)
 ```
 
 ```gdscript
@@ -755,6 +767,10 @@ Initial signal vocabulary (declared on the relevant autoload or scene):
 | `base_damaged`           | `BaseCore`           | `(new_hp: int)`                   |
 | `building_placed`        | `BuildManager`       | `(building_node: Node3D)` (a blueprint since 044) |
 | `building_completed`     | `BuildManager`       | `(building_node: Node3D)`         |
+| `building_upgraded`      | `BuildManager`       | `(building: Node)`, the new building, which stands in the old one's place |
+| `building_moved`, `building_removed` | `BuildManager` | `(building: Node)`; the paths are baked again on both |
+| `choice_refused`         | `BuildManager`       | `(definition: BuildingDefinition, reason: String)` |
+| `rank_raised`            | `BaseCore`           | `(rank: int)`                     |
 | `wave_started`           | `MobSpawner`         | `(night_number: int, mob_count: int)` |
 | `push_warned`            | `MobSpawner`         | `(points: Array[Vector3], seconds: float)` |
 | `mob_spawned`            | `MobSpawner`         | `(mob: Node3D, definition: MobDefinition)` |

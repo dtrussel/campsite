@@ -214,6 +214,19 @@ Numbers marked *start* are first values to tune. They live in data or exported f
 - **The sim gathers nothing,** so it cannot tell whether rank 2 is affordable by day 2 and rank 3 by day 3 or 4. A person has to play that.
 - **Play before the next project.** When this is built, the user plays Chapter 1, ideally with a kid, before work on the campsite starts. The questions for that sheet: Did you know what to do next each day? Did you notice what a new rank opened? Did you upgrade, and which? Did you find Move and Dismantle? Did you close a ring, and use the gate? Is night 3 still fair? The older sheet in the hand-play backlog (ticket 11, fun nights) is still open and can be played in the same sitting.
 
+### *Start* values that changed
+
+The tables above hold the values agreed before building. Every other *start* value in them was built as written; these were changed in tuning (ticket 14), and the design spec has the final numbers:
+
+| What | *Start* | Now | Ticket |
+|---|---|---|---|
+| Bramble Wall, damage to a mob a bite | 2 | 4 | 14 |
+| Long and Boulder Sling Post, damage a shot | as the Watch Post, 2 | 4 | 09, 14 |
+| Big Lantern, damage a second | as the Glow Lantern, 2 | 3 | 10, 14 |
+| Night 4 on: "waves grow faster" | more mobs | as many mobs, but tougher, quicker and closer together, up to night 6 | 14 |
+
+Values the spec left open (upgrade costs, the three unlocked buildings' costs and HP, snapping reach, the longest row, build times) are under the Comments of tickets 03 and 06&ndash;14.
+
 ### Agreed for the second project: the Lakeshore
 
 Settled in the same session. It needs its own spec, which may change after the play session.

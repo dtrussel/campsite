@@ -189,7 +189,8 @@ them in `test-plan.md` files, archived in `docs/history/features/`.)
   no longer matches the game (`game/tools/clip_review_data.gd`), and
   `-- --write-clip-review` writes it again.
 - `game/tests/sim/screenshots.tscn` captures the key screens under
-  Xvfb for visual review.
+  Xvfb for visual review; `-- <out folder> help` takes only the help
+  screens and every loading tip, to see that the words still fit.
 - **World views** (review, not pass/fail): `tools/world_views.sh <out folder>
   [low|medium|high] [view ...]` takes the camp by day, at sunset, at night
   and in a staged night fight, always from the same spots, in about 25 s.
@@ -226,6 +227,10 @@ them in `test-plan.md` files, archived in `docs/history/features/`.)
 - **Who guards the fire** is in `camp_defence.gd`: the companion on Guard
   and a hero on auto-fight each get to a mob at the far side of it, and
   the companion does not run out to a bunch meanwhile.
+- **Camp building** has a script per feature (`build_bar.gd`, `camp_rank.gd`,
+  `fence_lines.gd`, `building_card.gd`, `move_building.gd`, `gate.gd`,
+  `upgrades.gd` and so on). Those about finished buildings extend
+  `building_scenario.gd`, which has the card and the mouse.
 - **No script depends on another.** Every script starts from a clean
   slate: no camp, nothing left on the test root, no save, a fresh
   profile and story, Leo with Nela on a 3-night story run. The scripts
