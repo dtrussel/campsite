@@ -285,7 +285,7 @@ func _hover_color(kind: int) -> Color:
 		Hover.RESCUE:
 			return Color(1.0, 0.65, 0.8)
 		Hover.BUILDING:
-			return Color(0.75, 0.85, 1.0)
+			return Color(0.55, 0.8, 1.0)
 	return Color.WHITE
 
 
