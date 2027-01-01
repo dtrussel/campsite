@@ -78,15 +78,15 @@ fi
 
 run_scene validate res://tools/validate_project.tscn
 run_scene unit res://tests/unit/unit_run.tscn
-# Plays each named smoke pass in two halves (--shard), all side by side,
+# Plays each named smoke pass in three parts (--shard), all side by side,
 # then prints their reports. The part before "--" is for the engine.
 smoke_passes() {
 	local pids=() names=() failed=0 pass name shard engine user
 	for pass in "$@"; do
 		IFS='|' read -r name engine user <<<"$pass"
-		for shard in 1 2; do
+		for shard in 1 2 3; do
 			# shellcheck disable=SC2086  # the options are words
-			run_scene "$name-$shard" res://tests/automated/smoke_run.tscn $engine -- $user --shard "$shard/2" \
+			run_scene "$name-$shard" res://tests/automated/smoke_run.tscn $engine -- $user --shard "$shard/3" \
 				>"$LOG_DIR/$name-$shard.out" 2>&1 &
 			pids+=($!)
 			names+=("$name-$shard")
