@@ -10,7 +10,7 @@ extends Node3D
 ## come: `get_wave_size()` imps with `get_heavy_count()` heavy mobs
 ## (Bramble Beasts) mixed into its second half and `get_sneak_count()`
 ## thieves (Mushroom Gremlins) in its first half. `plan_night(night)`
-## cuts that into pushes (WavePush), each from one or two sides: the lanes
+## cuts that into pushes (WavePush), each from one or more of the lanes
 ## of the campsite in play. Each push is warned of
 ## (`push_warned`), then its mobs come one by one while there is room
 ## under mob_cap. The next one starts `breather_seconds` after they are
@@ -20,6 +20,8 @@ extends Node3D
 ## the night.
 ##
 ## The numbers live here only: the world scene sets the mobs, no numbers.
+## What a campsite has of its own, the sides of a push and perhaps its imps
+## a night, is in its CampsiteDefinition.
 ##
 ## Nights 1 to 3 are Chapter 1's. From night 4 each night presses the camp
 ## harder up to night 6, and then stays as it is: the mobs are tougher,
@@ -45,6 +47,7 @@ signal mob_spawned(mob: Node3D, definition: MobDefinition)
 @export var mob_definition: MobDefinition
 ## Mobs per night, indexed by night - 1. Nights past the end of the
 ## list reuse the last entry plus per_night_extra for each extra night.
+## A campsite may have its own list.
 @export var wave_sizes: PackedInt32Array = PackedInt32Array([4, 9, 28])
 @export var per_night_extra: int = 2
 ## Heavy mobs per night (index = night - 1); nights past the list add
@@ -85,10 +88,6 @@ signal mob_spawned(mob: Node3D, definition: MobDefinition)
 @export_group("Pushes")
 ## Pushes per night (index = night - 1); later nights reuse the last.
 @export var push_counts: PackedInt32Array = PackedInt32Array([2, 3])
-## The fewest sides each push of a night comes from (index = night - 1;
-## later nights reuse the last), never more than two. With 2, one hero
-## cannot meet the whole push, so what is built has to hold the other side.
-@export var least_push_sides: PackedInt32Array = PackedInt32Array([1, 1, 2])
 ## The first push starts this many seconds into the night, and each other
 ## one at most this much (`push_gap_seconds`, index = night - 1; later
 ## nights reuse the last) after the latest start of the one before. The
@@ -253,14 +252,10 @@ func get_wave_size(night: int) -> int:
 ## Imps on a night without its omen (in endless, less the ones turned
 ## into heavies and thieves).
 func _plain_imps(night: int) -> int:
-	if wave_sizes.is_empty():
+	var sizes: PackedInt32Array = wave_sizes if campsite.wave_sizes.is_empty() else campsite.wave_sizes
+	if sizes.is_empty():
 		return 3
-	var index: int = night - 1
-	var imps: int
-	if index < wave_sizes.size():
-		imps = wave_sizes[max(0, index)]
-	else:
-		imps = wave_sizes[wave_sizes.size() - 1] + per_night_extra * (index - wave_sizes.size() + 1)
+	var imps: int = _count_for(sizes, per_night_extra, night)
 	return maxi(0, imps - _endless_bonus(heavy_definition, night) - _endless_bonus(sneak_definition, night))
 
 
@@ -336,9 +331,8 @@ func plan_night(night: int) -> Array[WavePush]:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = hash([RunSession.config.wave_seed, night])
 	var count: int = push_counts[clampi(night - 1, 0, push_counts.size() - 1)]
-	var least_sides: int = least_push_sides[clampi(night - 1, 0, least_push_sides.size() - 1)]
-	var pushes: Array[WavePush] = WavePush.split(wave, count, _sides(), least_sides, rng,
-		first_push_seconds, _of_night(push_gap_seconds, night))
+	var pushes: Array[WavePush] = WavePush.split(wave, count, _sides(),
+		campsite.least_sides_on(night), campsite.most_sides_on(night), rng, first_push_seconds, _of_night(push_gap_seconds, night))
 	_share_out_loot(pushes, _plain_imps(night))
 	return pushes
 

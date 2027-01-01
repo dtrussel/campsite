@@ -110,6 +110,8 @@ resources = {
 "res://scenes/resources/JunkPile.tscn": PackedVector3Array(3.6, 12.6, -36.8699, -3.6, 15.2, 0)
 }
 chest_spots = PackedVector2Array(1.8, -17.5, 17.5, 1.8, -2.2, 17, -17.5, -1.8)
+least_push_sides = PackedInt32Array(1, 1, 2)
+most_push_sides = PackedInt32Array(2)
 pond_centre = Vector2(12, -12)
 pond_radius = 3.1
 shore = 0.9

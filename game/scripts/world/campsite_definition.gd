@@ -45,6 +45,17 @@ const KNEE: float = 0.24
 @export var chest_spots: PackedVector2Array = PackedVector2Array()
 ## Whether the Moon Lantern stands in its camp. Ask the run config.
 @export var has_moon_lantern: bool = true
+@export_group("Nights")
+## The fewest and the most sides a push of a night comes from (index =
+## night - 1; later nights reuse the last), as far as there are lanes and
+## mobs for them. With 2 or more, one hero cannot meet the whole push, so
+## what is built has to hold the other sides. Changing
+## them changes the sides a seed gives.
+@export var least_push_sides: PackedInt32Array = PackedInt32Array([1, 1, 2])
+@export var most_push_sides: PackedInt32Array = PackedInt32Array([2])
+## Its own MobSpawner.wave_sizes (the imps of each night); empty for the
+## shared ones.
+@export var wave_sizes: PackedInt32Array = PackedInt32Array()
 @export_group("Lake")
 ## A lake takes the whole side north of this z, on average (see
 ## lake_edge); 0 for none.
@@ -73,6 +84,14 @@ func scene_paths() -> Array[String]:
 	var out: Array[String] = [dressing_path]
 	out.append_array(resources.keys())
 	return out
+
+
+func least_sides_on(night: int) -> int:
+	return least_push_sides[clampi(night - 1, 0, least_push_sides.size() - 1)]
+
+
+func most_sides_on(night: int) -> int:
+	return most_push_sides[clampi(night - 1, 0, most_push_sides.size() - 1)]
 
 
 ## Distance from `p` to the nearest path centre line minus that path's

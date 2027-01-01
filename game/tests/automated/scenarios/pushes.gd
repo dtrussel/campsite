@@ -151,14 +151,14 @@ func _beat_mobs() -> void:
 		(mob as Mob).take_damage(99999, null)
 
 
-## A fresh run at the start of night `night`, with a recorder as the
+## A fresh run (`run_config`, or one in Hollow Wood) at the start of night `night`, with a recorder as the
 ## display. The companion stands idle.
-func _start_night(night: int) -> void:
+func _start_night(night: int, run_config: RunConfig = null) -> void:
 	# The mobs of the run before stand on the test root, not in its camp;
 	# with the camp closed no more of them come.
 	await _close_main()
 	await _clear_staged_mobs()
-	await _start_fresh_run()
+	await _start_fresh_run(run_config)
 	_recorder = AnnouncementRecorder.new()
 	Announcements.register_display(_recorder)
 	(Party.companion() as Companion).set_task(Companion.Task.IDLE)
