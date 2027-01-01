@@ -398,6 +398,9 @@ func _run_perk_edge_cases_scenario() -> void:
 	# A blueprint paid for with the discount, and a burning Ember Heart
 	# torch that has seen one dawn, both through save and Continue.
 	ResourceManager.add(&"wood", full_wood)
+	# Well away from the hero: it builds at once after Continue, and a
+	# blueprint that is being built can't be taken back.
+	_move_mouse(get_viewport().get_camera_3d().unproject_position(player.global_position + Vector3(9, 0, 0)))
 	_check(BuildManager.enter_build_mode(fence), "build mode with the fence")
 	await get_tree().process_frame
 	BuildManager.set("_is_valid", true)
