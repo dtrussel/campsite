@@ -83,14 +83,6 @@ func _click_screen(point: Vector2, button: MouseButton) -> void:
 	await get_tree().process_frame
 
 
-func _move_mouse(point: Vector2) -> void:
-	var motion: InputEventMouseMotion = InputEventMouseMotion.new()
-	motion.position = get_viewport().get_final_transform() * point
-	motion.global_position = motion.position
-	Input.parse_input_event(motion)
-	Input.flush_buffered_events()
-
-
 func _press_esc() -> void:
 	for pressed in [true, false]:
 		var key: InputEventKey = InputEventKey.new()

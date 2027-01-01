@@ -267,6 +267,15 @@ func _camera_settles() -> void:
 		"the camera settles on the hero")
 
 
+## Moves the pointer to `point` in the viewport.
+func _move_mouse(point: Vector2) -> void:
+	var motion: InputEventMouseMotion = InputEventMouseMotion.new()
+	motion.position = get_viewport().get_final_transform() * point
+	motion.global_position = motion.position
+	Input.parse_input_event(motion)
+	Input.flush_buffered_events()
+
+
 ## Waits until the heroes' paths go round what was built at each of
 ## `spots`: the navigation mesh is baked again a moment after.
 func _paths_avoid(spots: Array[Vector3]) -> void:

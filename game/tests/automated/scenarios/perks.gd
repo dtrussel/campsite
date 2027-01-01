@@ -398,6 +398,9 @@ func _run_perk_edge_cases_scenario() -> void:
 	# A blueprint paid for with the discount, and a burning Ember Heart
 	# torch that has seen one dawn, both through save and Continue.
 	ResourceManager.add(&"wood", full_wood)
+	# Well away from the hero: it builds at once after Continue, and a
+	# blueprint that is being built can't be taken back.
+	_move_mouse(get_viewport().get_camera_3d().unproject_position(player.global_position + Vector3(9, 0, 0)))
 	_check(BuildManager.enter_build_mode(fence), "build mode with the fence")
 	await get_tree().process_frame
 	BuildManager.set("_is_valid", true)
@@ -415,9 +418,6 @@ func _run_perk_edge_cases_scenario() -> void:
 	if blueprint == null or torch == null:
 		_check(false, "placed a blueprint and planted a torch")
 		return
-	# It went where the mouse was. Near the heroes they would have started
-	# on it by the time it is taken back, and then it gives nothing back.
-	blueprint.global_position = Vector3(14, 0, 14)
 	torch.call("_on_dawn_started", TimeManager.day_number + 1)
 	var radius: float = float(torch.get("radius"))
 	var ring: float = (torch.get_node("Radius") as Node3D).scale.x
