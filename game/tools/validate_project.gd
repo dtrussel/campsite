@@ -187,6 +187,7 @@ func _validate_data() -> void:
 	_validate_hero_contact_times()
 	_validate_hero_clip_records()
 	_validate_hero_models()
+	_validate_prop_models()
 	_validate_perks()
 	_validate_hero_perks()
 	_validate_perk_problems()
@@ -479,6 +480,38 @@ func _validate_hero_models() -> void:
 			_validate_face_atlas("Mum", mum, load(MumArrival.FACE_PATH) as FaceAtlas,
 				[FaceAtlas.NEUTRAL, FaceAtlas.BLINK] as Array[StringName])
 		mum.free()
+
+
+## The triangle budgets of trees and props (art/README.md).
+const TREE_TRIANGLE_BUDGET: int = 5200
+const PROP_TRIANGLE_BUDGET: int = 1500
+const CUSTOM_MODELS: String = "res://assets/custom/%s.glb"
+## The Lakeshore's own models -> the budget of each.
+const LAKESHORE_MODELS: Dictionary = {
+	"rowing_boat": PROP_TRIANGLE_BUDGET, "jetty": PROP_TRIANGLE_BUDGET, "torn_awning": PROP_TRIANGLE_BUDGET,
+	"birch_a": TREE_TRIANGLE_BUDGET, "birch_b": TREE_TRIANGLE_BUDGET,
+}
+
+
+## Each of the Lakeshore's models is there, within its budget, and painted
+## (so that Stylize gives it the props' look).
+func _validate_prop_models() -> void:
+	for model_name: String in LAKESHORE_MODELS:
+		var path: String = CUSTOM_MODELS % model_name
+		if not ResourceLoader.exists(path):
+			_fail("%s: no such model" % path)
+			continue
+		var model: Node = (load(path) as PackedScene).instantiate()
+		var tris: int = _model_triangles(model)
+		if tris == 0 or tris > LAKESHORE_MODELS[model_name]:
+			_fail("%s: has %d triangles; its budget is %d" % [path, tris, LAKESHORE_MODELS[model_name]])
+		for node in model.find_children("*", "MeshInstance3D", true, false):
+			var mesh: Mesh = (node as MeshInstance3D).mesh
+			for surface in mesh.get_surface_count():
+				var material: Material = mesh.surface_get_material(surface)
+				if material == null or not material.resource_name.ends_with(Stylize.PAINTED_SUFFIX):
+					_fail("%s: '%s' is not painted (art/lib/paint_bake.py)" % [path, node.name])
+		model.free()
 
 
 ## The hero texture budget (art/README.md): a face atlas is one small

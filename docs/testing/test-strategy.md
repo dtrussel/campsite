@@ -124,6 +124,8 @@ them in `test-plan.md` files, archived in `docs/history/features/`.)
   They open the world and hold what is only there to look at to its rules:
   no colliders, makes way for buildings, below the knee where they fight,
   hides no mob in a lane, off what can be gathered, the same every time.
+- **Prop models** (`_validate_prop_models` in the validator): each of the
+  Lakeshore's models is there, painted, and within its triangle budget.
 - **Hero clip checks** (in the validator, `game/tools/clip_checks.gd`).
   For every hero, each mapped state must have its clip in the model
   (always enforced). Then, measured as data with no scene or Blender:

@@ -1,0 +1,37 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://c6g2or0ttb8mb"
+path="res://.godot/imported/birch_a_birch_a_paint.png-d0387bff58b08e15138ab0b2fcc3a1df.ctex"
+metadata={
+"vram_texture": false
+}
+generator_parameters={
+"md5": "6e41f8575f0828a0f53b61628ec5b89c"
+}
+
+[deps]
+
+source_file="res://assets/custom/birch_a_birch_a_paint.png"
+dest_files=["res://.godot/imported/birch_a_birch_a_paint.png-d0387bff58b08e15138ab0b2fcc3a1df.ctex"]
+
+[params]
+
+compress/mode=0
+compress/high_quality=false
+compress/lossy_quality=0.7
+compress/hdr_compression=1
+compress/normal_map=0
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+roughness/mode=0
+roughness/src_normal=""
+process/fix_alpha_border=true
+process/premult_alpha=false
+process/normal_map_invert_y=false
+process/hdr_as_srgb=false
+process/hdr_clamp_exposure=false
+process/size_limit=0
+detect_3d/compress_to=1
