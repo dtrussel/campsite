@@ -144,6 +144,7 @@ func _check_says_whether_it_can_be_placed() -> void:
 ## tenth, and the bar stays clear of the rest of the HUD.
 func _check_eleven() -> void:
 	Profile.record_chapter_won(1)  # everything on the list is on the bar
+	Profile.record_chapter_won(2)
 	Profile.grant_badge_for_tests(&"gatherer")
 	var known: Array[BuildingDefinition] = BuildManager.get("_definitions")
 	var real: int = known.size()

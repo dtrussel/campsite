@@ -69,8 +69,8 @@ them in `test-plan.md` files, archived in `docs/history/features/`.)
     plays a whole won and a lost Chapter 1 run, `tool_tiers.gd`,
     `endless.gd`, `badges.gd` and so on), sorted by file name, each
     from a clean slate. `-- --scenario <name>` plays just one, and
-    `-- --shard 1/2` every other one: `tools/check.sh` plays each pass as
-    two halves side by side, so neither nears the 300 s limit.
+    `-- --shard 1/3` every third one: `tools/check.sh` plays each pass as
+    three parts side by side, so none nears the 300 s limit.
   - The same scene again with `-- --frame-stall 150`, beside the
     plain pass: it blocks 150 ms on every 4th frame, so the frame after
     is long. It adds about 25 s to `tools/check.sh`.

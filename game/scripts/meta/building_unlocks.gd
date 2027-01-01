@@ -19,6 +19,7 @@ const BADGE: StringName = &"badge"
 static var list: Dictionary = {
 	&"scarecrow": {CHAPTER: 1},
 	&"berry_planter": {BADGE: &"gatherer"},
+	&"camp_bell": {CHAPTER: 2},
 }
 
 

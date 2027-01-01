@@ -17,8 +17,8 @@ extends "res://tests/automated/smoke_scenario.gd"
 ##                       tweens, so a fixed _wait() racing a tween loses.
 ##
 ##   --shard <i>/<n>     play only every n-th script, starting at the i-th
-##                       (1/2 and 2/2 together play each one once), so
-##                       tools/check.sh can play the halves side by side.
+##                       (1/3, 2/3 and 3/3 together play each one once), so
+##                       tools/check.sh can play the parts side by side.
 ##
 ## Exits 0 on success, 1 on any failed check (or on timeout).
 

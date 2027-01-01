@@ -180,7 +180,11 @@ func _right_click_hint() -> String:
 	if building is BerryPlanter and (building as BerryPlanter).is_ripe_for_picking():
 		return "Right-click it to pick %d Berries" % (building as BerryPlanter).berries()
 	if Repair.needs_repair(building):
+		if building is CampBell and (building as CampBell).reason_off() == "":
+			return "Right-click it to repair, or E beside it to ring it"
 		return "Right-click it to repair"
+	if building is CampBell:
+		return (building as CampBell).card_hint()
 	return "Right-click it to craft" if building is CraftingTable else ""
 
 

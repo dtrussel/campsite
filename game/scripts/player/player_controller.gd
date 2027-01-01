@@ -9,7 +9,7 @@ extends Hero
 ## then gather), use the campfire (walk to it, open crafting), or
 ## repair a damaged building (walk to it, then hammer until it is fixed
 ## or the wood runs out; see Repair), or build a blueprint (walk to
-## it, then hammer it up). An idle hero takes the oldest
+## it, then hammer it up), or ring the Camp Bell. An idle hero takes the oldest
 ## waiting blueprint on its own.
 ## Paths come from the world's navigation mesh; WASD still works as a
 ## direct override and cancels the current command.
@@ -31,7 +31,7 @@ extends Hero
 
 signal command_changed(command: int, target: Node)
 
-enum Command { NONE, MOVE, ATTACK, GATHER, CAMPFIRE, REPAIR, BUILD, RESCUE }
+enum Command { NONE, MOVE, ATTACK, GATHER, CAMPFIRE, REPAIR, BUILD, RESCUE, RING }
 
 const TORCH_ITEM_ID: StringName = &"torch"
 const BERRY_ITEM_ID: StringName = &"berries"
@@ -112,7 +112,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if is_down() or BuildManager.is_in_build_mode():
 		return
 	if event.is_action_pressed("interact"):
-		if not try_feed_lantern():
+		if not try_feed_lantern() and not try_ring_bell():
 			_try_begin_gather()
 	elif event.is_action_pressed("signature_move"):
 		_try_signature_move()
@@ -178,6 +178,20 @@ func command_build(target: Building) -> void:
 	_resume_node = null
 	_set_command(Command.BUILD, target)
 	_agent.target_position = target.global_position
+
+
+## Walk to the Camp Bell and ring it. When it cannot be rung now it says
+## why at once, and this is false.
+func command_ring(bell: CampBell) -> bool:
+	if not _can_command():
+		return false
+	if bell.reason_off() != "":
+		return bell.ring()
+	cancel_gather()
+	_resume_node = null
+	_set_command(Command.RING, bell)
+	_agent.target_position = bell.global_position
+	return true
 
 
 ## Walk to a downed companion and stay until they are up.
@@ -331,6 +345,16 @@ func _tick_command(delta: float) -> Vector3:
 					panel.open()
 				return Vector3.ZERO
 			return _path_velocity(command_target.global_position)
+		Command.RING:
+			var bell: CampBell = command_target as CampBell if is_instance_valid(command_target) else null
+			if bell == null or not bell.is_standing():
+				_set_command(Command.NONE, null)
+				return Vector3.ZERO
+			if bell.in_reach(global_position):
+				_set_command(Command.NONE, null)
+				_ring(bell)
+				return Vector3.ZERO
+			return _path_velocity(bell.global_position)
 		Command.REPAIR, Command.BUILD:
 			# Hero works the site; anything but WORKING (built, whole,
 			# out of wood, gone) drops the command and the hero stands idle.
@@ -406,6 +430,23 @@ func try_feed_lantern() -> bool:
 	_visual.face_instantly(lantern.global_position - global_position)
 	lantern.deliver(self)
 	return true
+
+
+## E beside the Camp Bell rings it. When it cannot be rung now, a resource
+## in reach is gathered instead (false), or else the bell says why.
+func try_ring_bell() -> bool:
+	var bell: CampBell = CampBell.in_reach_of(get_tree(), global_position)
+	if bell == null or (bell.reason_off() != "" and _interactor.get_closest() != null):
+		return false
+	cancel_gather()
+	_ring(bell)
+	return true
+
+
+func _ring(bell: CampBell) -> void:
+	_visual.face_instantly(bell.global_position - global_position)
+	if bell.ring():
+		_visual.play_action(&"cheer", hero.cheer_play_speed)
 
 
 func _try_begin_gather() -> void:

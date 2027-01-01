@@ -1,0 +1,27 @@
+[gd_scene load_steps=6 format=3 uid="uid://b0campsitebuildcampbell001"]
+
+[ext_resource type="Script" path="res://scripts/buildings/camp_bell.gd" id="1_build"]
+[ext_resource type="Resource" uid="uid://b0campsitebuilddefcampbell" path="res://resources/buildings/camp_bell.tres" id="2_def"]
+[ext_resource type="PackedScene" path="res://assets/custom/camp_bell_frame.glb" id="3_frame"]
+[ext_resource type="PackedScene" path="res://assets/custom/camp_bell.glb" id="4_bell"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_bell"]
+size = Vector3(1.5, 1.8, 0.5)
+
+[node name="CampBell" type="StaticBody3D"]
+collision_layer = 4
+collision_mask = 1
+script = ExtResource("1_build")
+definition = ExtResource("2_def")
+hp_label_height = 2.2
+
+[node name="Visual" type="Node3D" parent="."]
+
+[node name="Frame" parent="Visual" instance=ExtResource("3_frame")]
+
+[node name="Bell" parent="Visual" instance=ExtResource("4_bell")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.7, 0)
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+shape = SubResource("BoxShape3D_bell")
