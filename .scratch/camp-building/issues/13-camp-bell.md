@@ -1,6 +1,6 @@
 # 13: Camp Bell
 
-Status: claimed
+Status: done
 Blocked by: 11
 
 **What to build:** Winning Chapter 2 opens the Camp Bell. Once a night a hero rings it and the mobs around it are stunned for a moment.
@@ -14,7 +14,7 @@ Blocked by: 11
 - [x] Only one can stand or be under construction at a time. Dismantling and rebuilding, or moving, does not make it ready again in the same night.
 - [x] It has a model, an icon, a sound and a place in the warm-up. Its *start* cost and HP are noted under Comments.
 - [x] Smoke checks cover the stun, its reach, the second ring refused, the boss unmoved, and dawn.
-- [ ] `tools/check.sh` passes.
+- [x] `tools/check.sh` passes.
 
 ## Comments
 
