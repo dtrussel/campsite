@@ -25,7 +25,7 @@ var _stage: Node3D = null
 func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT_DIR))
 	_setup_stage()
-	# name -> [builder Callable, camera distance, camera height, look height, yaw]
+	# name -> [builder Callable, camera distance, camera height, look height, yaw, how near (1 fits its bounds' sphere)]
 	var jobs: Array = [
 		["stone", func() -> Node3D: return _custom("rock_a.glb", 1.0), 2.6, 1.6, 0.4, 0.5],
 		["berries", _berries, 1.6, 1.0, 0.25, 0.0],
@@ -37,6 +37,8 @@ func _ready() -> void:
 		["gate", _gate.bind(""), 3.0, 1.6, 0.55, 0.35],
 		["reinforced_gate", _gate.bind("reinforced_"), 3.0, 1.6, 0.55, 0.35],
 		["tower", func() -> Node3D: return _custom("watch_post.glb", 1.0), 5.2, 3.2, 1.35, 0.6],
+		["tower_long", func() -> Node3D: return _custom("long_sling_post.glb", 1.0), 5.2, 1.6, 1.35, 0.6, 0.64],
+		["tower_boulder", func() -> Node3D: return _custom("boulder_sling_post.glb", 1.0), 5.2, 1.6, 1.35, 0.6, 0.64],
 		["axe", func() -> Node3D: return _prop("adventurers/axe_1handed.gltf", 1.6, Vector3(0, 0, 0.6)), 2.2, 0.4, 0.4, 0.0],
 		["campfire", _campfire_custom, 2.9, 2.2, 0.25, 0.3],
 		["tent", func() -> Node3D: return _custom("tent.glb", 1.0), 4.6, 2.8, 0.9, 2.3],
@@ -69,7 +71,7 @@ func _ready() -> void:
 	var only: PackedStringArray = OS.get_cmdline_user_args()
 	for job in jobs:
 		if only.is_empty() or only.has(job[0]):
-			await _render(job[0], (job[1] as Callable).call(), job[2], job[3], job[4], job[5])
+			await _render(job[0], (job[1] as Callable).call(), job[2], job[3], job[4], job[5], job[6] if job.size() > 6 else 1.0)
 	# The tool tiers: the head of each hero's tool, as it looks in the game.
 	for hero: HeroDefinition in HeroRoster.all():
 		for n in range(1, hero.tier_count() + 1):
@@ -136,7 +138,7 @@ func _setup_stage() -> void:
 	_viewport.add_child(_stage)
 
 
-func _render(name: String, subject: Node3D, _distance: float, height: float, _look_y: float, yaw: float) -> void:
+func _render(name: String, subject: Node3D, _distance: float, height: float, _look_y: float, yaw: float, near: float = 1.0) -> void:
 	for child in _stage.get_children():
 		child.queue_free()
 	subject.rotation.y = yaw
@@ -148,7 +150,7 @@ func _render(name: String, subject: Node3D, _distance: float, height: float, _lo
 	var center: Vector3 = bounds.get_center()
 	var radius: float = bounds.size.length() * 0.5
 	var direction: Vector3 = Vector3(0.0, clampf(height / 2.5, 0.2, 0.9), 1.0).normalized()
-	var fit: float = radius / tan(deg_to_rad(_camera.fov * 0.5)) * 1.02
+	var fit: float = radius / tan(deg_to_rad(_camera.fov * 0.5)) * 1.02 * near
 	_camera.position = center + direction * fit
 	_camera.look_at(center)
 	for i in range(4):
